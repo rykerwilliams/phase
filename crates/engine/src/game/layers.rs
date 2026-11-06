@@ -3833,7 +3833,7 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
                         && !state.stack.iter().any(|live| live.id == entry.id)
                 })
                 // CTRL read 6 | absence=n/a | → the same `stack_bases` local;
-                // same meaning, same `local` closure shape, same alias
+                // same meaning, same closure shape `local`, same alias
                 // enumeration.
                 .map(|e| (e.id, e.by_default_controller())),
         )

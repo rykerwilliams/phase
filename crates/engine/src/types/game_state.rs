@@ -59436,8 +59436,20 @@ mod by_default_controller_accessor_family {
 
     /// Term 1b's absent-controller answer, pinned at the VALUE level because no
     /// phase-1 BOARD can supply it: `by_default_controller()` is unconditionally
-    /// `Some` until phase 3. CR 102.2 + CR 102.3 — with no controller there is no
-    /// other seat, so "controlled by a seat other than `seat`" is FALSE.
+    /// `Some` until phase 3. CR 112.2 + CR 113.8 are the authority for the
+    /// `Option`'s PRESENCE and ABSENCE — CR 112.2's "Every spell has a
+    /// controller", and CR 113.8's activated/triggered-ability controller with its
+    /// owner fallback — so a stack object outside those two rules' subjects is
+    /// what an absent controller MEANS here, and with no controller there is no
+    /// other seat: "controlled by a seat other than `seat`" is FALSE.
+    ///
+    /// CR 102.2 / CR 102.3 bear on ONE thing here and are cited for nothing else:
+    /// they distinguish 1b from term 2, defining `opponent` as a relation between
+    /// **players** and saying nothing about who controls an object, while 1b's
+    /// other seat need not be an opponent at all. They are NOT the authority for
+    /// the verdict above — the predicate's own `DEVIATION FROM THE PLAN` block
+    /// records the grep that settled that, and citing them for the
+    /// presence/absence verdict is the exact construction that block ruled out.
     ///
     /// THIS IS THE DISCRIMINATOR. Respell the predicate as the boolean negation
     /// of term 1a (`!matches!(controller, Some(c) if c == seat)`) and the first

@@ -3667,13 +3667,18 @@ fn stack_entry_controller_matches(
         // CTRL read 1a | absence=false | "controlled by the source's seat?"
         ControllerRef::You => by_default.is_some_and(|c| c == source_controller),
         // CTRL read 1b | absence=false | "controlled by a seat OTHER than the
-        // source's?" NOT `!…`: CR 102.2 + CR 102.3 make the other seat a relation
-        // between players, so with no controller there is no other seat and the
-        // answer is false. The negation of the 1a arm would answer TRUE. The
-        // answer is centralised in `controlled_by_other_seat` (the term-1b
-        // predicate, types::game_state), whose absent-controller verdict is
-        // pinned by a value-level unit assertion in this phase — the only
-        // instrument that separates this spelling from `!…` before phase 3.
+        // source's?" NOT `!…`: CR 112.2 + CR 113.8 are the authority for the
+        // `Option`'s presence and absence (CR 112.2's "Every spell has a
+        // controller"; CR 113.8's ability controller with its owner fallback), so
+        // with no controller there is no other seat and the answer is false. The
+        // negation of the 1a arm would answer TRUE. CR 102.2 / CR 102.3 bear only
+        // on distinguishing 1b from term 2 and are NOT the authority for that
+        // verdict: they are a relation between PLAYERS, and 1b's other seat need
+        // not be an opponent. The answer is centralised in
+        // `controlled_by_other_seat` (the term-1b predicate, types::game_state),
+        // whose absent-controller verdict is pinned by a value-level unit
+        // assertion in this phase — the only instrument that separates this
+        // spelling from `!…` before phase 3.
         // NO KIND WARRANT, so term 5 is unavailable: this helper is reached from
         // `stack_ability_matches_filter`'s `TargetFilter::Typed` branch, which
         // `add_stack_abilities` reaches with no kind guard. The

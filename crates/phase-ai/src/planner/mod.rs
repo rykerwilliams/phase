@@ -2972,9 +2972,26 @@ pub(crate) mod tests {
     /// this fixture AND separately reach-guarded (guard 1 forces the stack
     /// non-empty so the fold executes; guard 2 forces two boards differing only
     /// in that controller to different digests), so nothing here rests on the
-    /// rest of the fold — but over the fixture's other 45 sites this is a WEAK
-    /// general regression guard, and a reader who takes it for a broad one will
-    /// be wrong. MEASURED STATICALLY over the fold and
+    /// rest of the fold.
+    ///
+    /// THE STRENGTH AND THE WEAKNESS LIE ON DIFFERENT AXES, and naming the wrong
+    /// one invites both reader errors. As a REGRESSION GUARD ON PRODUCTION this
+    /// differential is STRONG over every fold site that EXECUTES on this fixture —
+    /// all 34 of them — because deleting, reordering or retyping any of them moves
+    /// production's byte stream while the replica still writes it, so it reds. Its
+    /// weakness as a regression guard is exactly the two enumerated cases below
+    /// and nothing wider: the **12** sites that write nothing, and same-typed
+    /// default substitution among the **24**. The axis along which the instrument
+    /// genuinely IS weak is a different one, and this is the sentence that names
+    /// it: **it asserts BYTE-STREAM IDENTITY WITH A REPLICA, and says nothing
+    /// about whether `quick_state_hash` folds the RIGHT fields or discriminates
+    /// real positions.** The "10 DISCRIMINATING" figure below is a property of the
+    /// FIXTURE, not a measurement of key quality — so a reader must neither
+    /// decline to rely on this as a regression guard for an unrelated
+    /// `quick_state_hash` edit (the thing it is strong at) nor read it as having
+    /// measured the key's correctness (which it has not).
+    ///
+    /// MEASURED STATICALLY over the fold and
     /// `creature_spell_on_stack_state`'s defaults: **46 fold sites — 10
     /// DISCRIMINATING, 24 writing a TYPE-DEFAULT (0 / false / `None` / empty),
     /// 12 writing NOTHING AT ALL** (empty-iteration loops and false branches:
@@ -2988,15 +3005,25 @@ pub(crate) mod tests {
     /// (measured: a zero `u64` and an empty collection both move a
     /// `DefaultHasher` digest); and among the **24**, substituting one
     /// same-typed default site for another is invisible. REGENERATE the counts
-    /// by enumerating the fold's sites —
-    /// `sed -n '386,525p' crates/phase-ai/src/planner/mod.rs | grep -vE '^\s*//'
-    /// | grep -cE '\.hash\(&mut hasher\)|hash_rules_projection'`, which yields
-    /// exactly the **46** (re-measured: 46) — then classifying each against the
+    /// by enumerating the fold's sites, with the window ANCHORED ON THE FUNCTION
+    /// AND NOT ON LINE NUMBERS — an absolute-line window drifts under any
+    /// insertion above it and then counts a mixture of this fold and whatever
+    /// precedes it, returning a well-formed, plausible, WRONG number with exit
+    /// status 0, which is the failure mode that makes a drifted window look
+    /// confirmed rather than broken (the same reason the census's
+    /// `BUCKET_A_ROUTED` is keyed on spellings rather than coordinates):
+    /// `awk '/^pub fn quick_state_hash/,/^}/' crates/phase-ai/src/planner/mod.rs
+    /// | grep -vE '^\s*//' | grep -cE '\.hash\(&mut hasher\)|hash_rules_projection'`,
+    /// which yields exactly the **46**. The command and that number were produced
+    /// in the same breath, which is the only thing that makes a documented figure
+    /// durable, and the window is SELF-CHECKING: it opens on the
+    /// `pub fn quick_state_hash` signature and closes on the first column-0 `}`,
+    /// so it brackets this fold or nothing. Then classify each site against the
     /// fixture builder plus the two constructors it bottoms out in
     /// (`Player::default`, `GameObject::new`). Swap `-c` for `-n` to list them;
     /// add `|^\s*(for|if|match) ` to the alternation to see the 14 GATING
-    /// constructs too, which is what decides the "writes nothing" bucket but is
-    /// not itself a fold site.
+    /// constructs too — **60** with them, measured in the same breath — which is
+    /// what decides the "writes nothing" bucket but is not itself a fold site.
     /// This limit is PRE-EXISTING and not a defect to repair: widening the
     /// fixture would strengthen the incidental guard and would change nothing
     /// about the claim above.
@@ -3062,6 +3089,28 @@ pub(crate) mod tests {
         ///    field.** It is the only line here that is not a replica of anything
         ///    current — it replicates what production did BEFORE the accessor
         ///    existed, on purpose.
+        /// 5. **If the controller line stops COMPILING rather than disagreeing,
+        ///    that is PHASE 2's PRIVATIZATION and not drift — and step 4 is not
+        ///    licence to leave it alone.** Steps 1-4 all address DIGEST
+        ///    divergence; this is the one divergence that is certain to arrive,
+        ///    and it is a compile error. Once `StackEntry::controller` is private
+        ///    this replica is in another crate and `entry.controller.hash(..)` is
+        ///    an `E0616`. Neither obvious repair is admissible:
+        ///    `.by_default_controller()` makes the replica fold the `Option`,
+        ///    which is step 2's defect wearing a repair's clothes and reds for the
+        ///    wrong reason; `.by_default_controller().expect(..)` restores the
+        ///    payload fold but mints an after-chained assert-present on a
+        ///    reader-key member, which the census's no-totaling arm reds unless a
+        ///    NAMED term-5 warrant licenses it — and no construct in a test-local
+        ///    replica excludes the controllerless kind, so the only warrant
+        ///    available would be `5-P`, carrying `FIVE_P_ROSTER` membership and
+        ///    parent-charter 3c's re-adjudication duty. The recorded design
+        ///    problem and its two admissible options — expose a payload-level
+        ///    reader, or move this replica into `engine` beside the type — are
+        ///    `BUCKET_A_DECLARED[0]` in
+        ///    `stack_entry_controller_classification_census.rs`, whose line-keyed
+        ///    regenerability arm reds if this line moves, so phase 2 is ROUTED
+        ///    there rather than left to re-find it.
         ///
         /// The token-level identity of the two bodies is therefore evidence that
         /// the replica is FAITHFUL TODAY, and is **not** a licence to maintain it

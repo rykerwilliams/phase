@@ -61,6 +61,68 @@
 //!   by construction rather than by pattern. Inside phase 1 the partial
 //!   instrument is the compiler: after routing, a surviving raw write on a
 //!   renamed field is `E0609`.
+//! * **Receiver-spelling recall of the DEFINING-MODULE key — the same gap as the
+//!   bullet above, and it is declared here because WHAT CLOSES IT IS
+//!   DIFFERENT.** `defining_module_occurrences` keys *reads* inside the declaring
+//!   file on the same finite receiver whitelist (`entry` / `top` /
+//!   `stack_entry` / `self`), so a future `let e: &StackEntry = …;` followed by
+//!   `e.controller` in that file is a defining-module read this key cannot see.
+//!   Its *precision* is measured and is currently perfect; its *recall* is not
+//!   measured, and the charter's obligation is about recall. MEASURED at this
+//!   base over the declaring file's code halves — `.controller` field-token hits
+//!   by receiver name: **23 hits**, `ability` ×4, `lki` ×4, `object` ×4,
+//!   `self` ×3, `attachment` ×2, and six singletons (`record`, `drain`, `x`,
+//!   `y`, `victim_object`, `fence`). Every non-`self` receiver is a different
+//!   type, and the three `self` hits are exactly the three
+//!   `EXEMPT_DEFINING_MODULE` bodies (`by_default_controller`,
+//!   `controller_for_unwidened_representation`, `replace_controller`), which is
+//!   why admitting `self` costs zero precision.
+//!   Direction: **fail-open.** Closed by **phase 3's widening, NOT by phase 2's
+//!   privatization** — privacy never binds the declaring module, so the only
+//!   instrument that reds a bare `PlayerId`-shaped read there is `E0308`. That
+//!   divergence from the writer-key bullet's closure is the whole reason this is
+//!   a separate residual rather than a clause of it.
+//! * **THE EXHAUSTIVENESS OF AN `alias` TAG'S `uses: N`.**
+//!   `every_alias_tag_enumerates_and_disposes_of_its_uses` PARSES `N` and reds an
+//!   OVER-declaration — `N` greater than the dispositions visible inside the
+//!   alias's enclosing `fn` body — because that is the direction that slides the
+//!   orphan arm's licence window. It cannot red an UNDER-declaration: deciding
+//!   whether `N` covers every line that uses the binding needs name-resolution
+//!   information a source census does not have, so an alias declaring `uses: 1`
+//!   over a binding with three uses passes limb (i). Of such omitted uses, any
+//!   that are reader-key members red elsewhere as unclassified; a use that
+//!   **writes a non-governed seat** is a member of no key, and its omission from
+//!   the enumeration is invisible. Direction: **fail-open.** It is a
+//!   PRESENCE-shaped residual, the same class as the `5-K` prose bullet below,
+//!   and like that one it is declared rather than repaired. Partially closed by
+//!   **phase 3's widening**, which makes a binding's use set compiler-enumerable
+//!   (`E0308` at each use) rather than prose-asserted — which is how the one
+//!   alias tag that claims a measured singleton says it measured it.
+//! * **THE TERM-6 DECLARATION-POSITION CONVENTION, stated here because the
+//!   predicate REDS ON THE NATURAL ENGLISH WORD ORDER.** A term-6 tag declares
+//!   its closure shape in DECLARATION POSITION: the shape word immediately after
+//!   `shape `, backticked or bare, at full identifier width — i.e. "closure
+//!   shape `local`". The ordering a person reaches for first — "the same `local`
+//!   closure shape" — is **NOT accepted**, and one real tag (`game/layers.rs`'s
+//!   second `stack_bases` read) was re-spelled when this limb was tightened to
+//!   declaration position. Direction: **fail-CLOSED**, deliberately, and not to
+//!   be loosened. Why a convention rather than a looser predicate:
+//!   `named_target_joins_reader_key`'s two limbs were already keyed on
+//!   declaration position, so admitting a second word order would mean TWO
+//!   notions of "what shape does this tag declare" for one closed set — and the
+//!   looser notion is the one a bare substring test grows back out of. The whole
+//!   cost is one convention a tag author has to know, which is why it is written
+//!   down here instead of being re-derived from a confusing red.
+//! * **The `delegated` subject-class check is a PRESENCE check.**
+//!   `every_term_6_closure_shape_is_one_of_the_closed_four` reds a `delegated`
+//!   tag whose text omits the phrase "indexed to", which is all a text census
+//!   can do: it cannot check that a subject CLASS is actually NAMED, so a
+//!   `delegated` tag that says "indexed to the usual thing" passes. Same
+//!   presence-check class as the `5-K` prose bullet below, and previously
+//!   undeclared. Direction: **fail-open.** The one real `delegated` tag
+//!   (`game/ability_utils.rs`) names its subject class at length and states where
+//!   that class leaves the governed field's; a second one is phase 3's or
+//!   parent-charter 3c's to warrant.
 //! * **The writer key's four-root boundary, measured rather than assumed.**
 //!   **Eleven** crates declare an `engine` dependency, and the writer key walks
 //!   `engine` plus three of them, so a raw assignment in one of the other eight
@@ -310,7 +372,7 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
 const BUCKET_A_DECLARED: &[(&str, usize, &str)] = &[
     (
         "phase-ai/src/planner/mod.rs",
-        3119,
+        3168,
         "ROUTING IT WOULD DELETE PHASE 1's OWN EVIDENCE and escalate a SATISFIED claim \
          into a CHARTER DECISION REVISION. This is the inner payload fold of \
          `replica_quick_state_hash`, the replica half of \
@@ -912,6 +974,156 @@ fn enclosing_fn(src: &str, line: usize) -> Option<String> {
     None
 }
 
+/// The 1-based line on which the `fn` body enclosing `line` CLOSES, by brace
+/// counting over CODE HALVES from the enclosing `fn`'s own line (found by the
+/// same upward scan `enclosing_fn` uses).
+///
+/// Approximate in exactly two declared ways, and used only to BOUND an alias
+/// tag's licence window — never for classification. (1) A brace inside a string
+/// or character literal counts, because `code` strips comments and not literals.
+/// (2) A line at MODULE scope resolves to the PRECEDING `fn`'s closing brace,
+/// which is *before* the line asked about — so the caller's window comes out
+/// empty, which is the fail-closed direction and is why that case needs no
+/// special arm.
+fn enclosing_fn_body_end(src: &str, line: usize) -> Option<usize> {
+    let lines: Vec<&str> = src.lines().collect();
+    let start = (0..line.min(lines.len())).rev().find(|i| {
+        code(lines[*i])
+            .split("fn ")
+            .nth(1)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+    })?;
+    let mut depth = 0i32;
+    let mut opened = false;
+    for (i, raw) in lines.iter().enumerate().skip(start) {
+        for c in code(raw).chars() {
+            match c {
+                '{' => {
+                    depth += 1;
+                    opened = true;
+                }
+                '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        if opened && depth <= 0 {
+            return Some(i + 1);
+        }
+    }
+    None
+}
+
+/// The closed three absence behaviours a `WRITE` disposition may name.
+///
+/// The three-behaviour enumeration is the OPERATIVE TEST and this list is its
+/// spelling, so a fresh spelling reds on arrival. AT MODULE SCOPE so the
+/// disposition COUNT and the disposition CHECK use one list: counting `WRITE`
+/// dispositions by a different rule than the one that validates them is how an
+/// alias's licence window silently widens.
+const WRITE_ABSENCE_BEHAVIOURS: &[&str] = &["absence=drop", "absence=skip", "absence=propagate"];
+
+/// What one `alias` tag DECLARES, and the dispositions THIS CENSUS CAN SEE for
+/// it — bounded by the alias's ENCLOSING FUNCTION BODY rather than by file order.
+///
+/// AT MODULE SCOPE AND SHARED BY BOTH ALIAS ARMS ON PURPOSE, and the sharing is
+/// substantive rather than tidy: the orphan arm's licence window and the
+/// enumeration arm's `uses: N` cross-check are the SAME bound read two ways. Two
+/// spellings of one bound is the duplication CLAUDE.md's building-block rule
+/// refuses, and the looser copy is always the one that ends up live. Module
+/// scope is also what makes the bound PLANTABLE: the live tree is compliant, so
+/// only planted input can separate this rule from the file-order rule it
+/// replaces.
+struct AliasEnumeration {
+    /// The tag block's last line — its window key.
+    end_line: usize,
+    /// The tag's joined comment text.
+    text: String,
+    /// `uses: N`, **PARSED**. `None` when the tag declares no parseable `uses:
+    /// <N>`, which limb (i) reds on rather than accepting the token's bare
+    /// presence.
+    declared: Option<usize>,
+    /// `WRITE` dispositions declared INSIDE the alias tag itself, counted by the
+    /// arm's own operative test — a `WRITE` segment naming one of
+    /// `WRITE_ABSENCE_BEHAVIOURS` — and NOT by occurrences of the token `WRITE`,
+    /// which free prose can spell without disposing of anything and which would
+    /// silently shrink the licence window.
+    inline_writes: usize,
+    /// End-lines of the `CTRL read <term>` tags that follow the alias tag INSIDE
+    /// the same `fn` body, stopping at the next alias tag. In file order.
+    in_scope_reads: Vec<usize>,
+    /// The `fn` body end that bounded the scan, `None` when the alias tag is not
+    /// inside a `fn` body at all — in which case `in_scope_reads` is empty.
+    scope_end: Option<usize>,
+}
+
+/// Every `alias` tag in one source text, with its enumeration.
+fn alias_enumerations(src: &str) -> Vec<AliasEnumeration> {
+    let all = tags_in_source(src);
+    let mut out = Vec::new();
+    for (i, tag) in all.iter().enumerate() {
+        if !tag.text.contains("CTRL read alias") {
+            continue;
+        }
+        let declared = tag
+            .text
+            .split("uses:")
+            .nth(1)
+            .and_then(|s| s.split_whitespace().next())
+            .and_then(|w| w.parse::<usize>().ok());
+        let inline_writes = tag
+            .text
+            .split("WRITE")
+            .skip(1)
+            .filter(|seg| {
+                let window: String = seg.chars().take(200).collect();
+                WRITE_ABSENCE_BEHAVIOURS.iter().any(|b| window.contains(b))
+            })
+            .count();
+        let scope_end = enclosing_fn_body_end(src, tag.end_line);
+        let mut in_scope_reads = Vec::new();
+        for later in all.iter().skip(i + 1) {
+            if !matches!(scope_end, Some(end) if later.end_line <= end) {
+                break;
+            }
+            if later.text.contains("CTRL read alias") {
+                break;
+            }
+            if later.text.contains("CTRL read ") {
+                in_scope_reads.push(later.end_line);
+            }
+        }
+        out.push(AliasEnumeration {
+            end_line: tag.end_line,
+            text: tag.text.clone(),
+            declared,
+            inline_writes,
+            in_scope_reads,
+            scope_end,
+        });
+    }
+    out
+}
+
+/// The tag end-lines one source text's `alias` tags LICENSE against the orphan
+/// arm: the dispositions the alias's own `uses: N` still has to account for after
+/// its inline `WRITE`s, taken from INSIDE its enclosing function body.
+///
+/// **NEVER FROM FILE ORDER**, which is the rule this replaces. A file-order
+/// window licenses "the next N tags wherever they are", so deleting a tagged use
+/// arm slides the window onto unrelated tags further down a 7700-line file and
+/// SUPPRESSES A GENUINE ORPHAN — exactly the failure the orphan arm exists to
+/// prevent, reported as green.
+fn alias_licensed_lines(src: &str) -> BTreeSet<usize> {
+    let mut licensed = BTreeSet::new();
+    for e in alias_enumerations(src) {
+        let remaining = e.declared.unwrap_or(0).saturating_sub(e.inline_writes);
+        for line in e.in_scope_reads.into_iter().take(remaining) {
+            licensed.insert(line);
+        }
+    }
+    licensed
+}
+
 // ---------------------------------------------------------------------------
 // M1 / M2 / M3 over each of the three keys, plus the numbered arms
 // ---------------------------------------------------------------------------
@@ -990,21 +1202,32 @@ fn every_population_member_carries_a_classification() {
 ///
 /// ONE STATED EXCEPTION: a line reached through an `alias` tag's required
 /// use-line list IS a member by that list, so a use arm tagged under an alias is
-/// not an orphan even though its own line names no reader spelling. The
-/// licensing is machine-checkable: the alias tag declares `uses: <N>`, and the
-/// census requires exactly `N` licensed dispositions in the alias's lexical
-/// scope — a `WRITE` disposition declared inside the alias tag itself, or a
-/// separate `CTRL read <term>` tag before the enclosing body's closing brace.
+/// not an orphan even though its own line names no reader spelling.
+///
+/// The licensing is machine-checkable **and BOUNDED BY LEXICAL SCOPE, not by
+/// FILE ORDER** — a distinction this doc previously asserted while the
+/// implementation did the latter. The alias tag declares `uses: <N>`; the `WRITE`
+/// dispositions declared inside the alias tag itself account for some of them;
+/// and the remainder are licensed from the `CTRL read <term>` tags that follow it
+/// **inside its enclosing `fn` body** (`enclosing_fn_body_end`), stopping at the
+/// next alias tag. An alias tag at module scope licenses NOTHING.
+///
+/// Why the bound rather than a count of following tags: a file-order window
+/// licenses "the next `N` tags wherever they are", so deleting a tagged use arm
+/// — or two of three — slides the window onto UNRELATED tags further down a
+/// 7700-line file, suppressing a genuine orphan while this arm reports green.
+/// That is the precise failure this arm exists to prevent, so it must not be the
+/// failure its own exception introduces.
 #[test]
 fn no_tag_is_an_orphan() {
     let census = walk_census();
-    // ALIAS LICENSING, the one stated exception. An alias tag declares `uses: N`;
-    // the WRITE dispositions declared inside the alias tag itself account for
-    // some of them, and the remainder are separate `CTRL read <term>` tags whose
-    // own lines name no reader spelling because they narrow the ALIAS. Those are
-    // members BY THE ALIAS'S LIST, so they are licensed rather than orphaned —
-    // without this, D4c's use-line requirement and this arm would contradict each
-    // other at exactly the three arms D8 adjudicates.
+    // ALIAS LICENSING, the one stated exception. The rule itself lives in
+    // `alias_licensed_lines` at module scope, which is what makes it PLANTABLE —
+    // the live tree is compliant, so a repo-scanning assertion for the bound is
+    // vacuous and only planted input separates it from the file-order rule. Those
+    // licensed tags are members BY THE ALIAS'S LIST: without this, D4c's use-line
+    // requirement and this arm would contradict each other at exactly the three
+    // arms D8 adjudicates.
     let mut licensed: BTreeSet<(String, usize)> = BTreeSet::new();
     for (prefix, root) in reader_roots() {
         for path in rs_files(&root) {
@@ -1017,27 +1240,8 @@ fn no_tag_is_an_orphan() {
                     .to_string_lossy()
                     .replace('\\', "/")
             );
-            let all = tags_in_source(&src);
-            for (i, tag) in all.iter().enumerate() {
-                if !tag.text.contains("CTRL read alias") {
-                    continue;
-                }
-                let declared: usize = tag
-                    .text
-                    .split("uses:")
-                    .nth(1)
-                    .and_then(|s| s.split_whitespace().next())
-                    .and_then(|w| w.parse().ok())
-                    .unwrap_or(0);
-                let inline_writes = tag.text.matches("WRITE").count();
-                let mut remaining = declared.saturating_sub(inline_writes);
-                for later in all.iter().skip(i + 1) {
-                    if remaining == 0 || later.text.contains("CTRL read alias") {
-                        break;
-                    }
-                    licensed.insert((rel.clone(), later.end_line));
-                    remaining -= 1;
-                }
+            for line in alias_licensed_lines(&src) {
+                licensed.insert((rel.clone(), line));
             }
         }
     }
@@ -1067,14 +1271,47 @@ fn no_tag_is_an_orphan() {
     );
 }
 
-/// Every `alias` tag enumerates its uses EXHAUSTIVELY over the binding's scope,
-/// and every enumerated use has exactly one admissible disposition.
+/// Every `alias` tag STATES a use count this census can cross-check, and every
+/// enumerated use has exactly one admissible disposition.
 ///
-/// Limb (i): the tag names the accessor and declares `uses: <N>`. Limb (ii): each
-/// use is either a reader-key member carrying a term, or a WRITE — which takes
-/// NO term by preamble (i) and is discharged by naming the construct that makes
-/// the write absence-faithful together with what absence does to it, drawn from
-/// the CLOSED THREE: `drop`, `skip`, `propagate`.
+/// **THE EXHAUSTIVENESS HALF IS NOT MECHANISED HERE, and this arm's own name for
+/// itself used to claim it was.** Whether `uses: N` is exhaustive over the
+/// BINDING's scope requires knowing which lines use the binding, which is
+/// name-resolution information a source census does not have. What limb (i)
+/// checks is the half that IS mechanical, and it is a real check rather than the
+/// `contains("uses:")` presence test it replaces: `N` **PARSES**, and `N` is not
+/// GREATER than the dispositions visible in the alias's enclosing `fn` body
+/// (inline `WRITE` dispositions plus following `CTRL read <term>` tags). That is
+/// the same bound `no_tag_is_an_orphan` licenses against, which is why the
+/// over-declared direction is the one that matters: an inflated `N` is exactly
+/// what would widen that licence window. The UNDER-declared direction is NOT
+/// detected, and is declared as a fail-open residual in this module's header.
+///
+/// Limb (i) deliberately does NOT require the tag TEXT to name the accessor. A
+/// classified member is a reader-key occupancy, so the line an alias tag
+/// classifies names an accessor BY CONSTRUCTION — the window mechanism carries
+/// that half — and two of the three live alias tags state the propagation in
+/// prose instead of re-spelling the accessor. A text requirement there would be
+/// a false red on correct sites.
+///
+/// DEVIATION FROM THE REVIEW'S PRESCRIBED CHANGE, recorded rather than silent:
+/// the finding asks for `N` to be "cross-check[ed] against the dispositions the
+/// arm can see". The cross-check implemented is an INEQUALITY (`declared >
+/// visible` reds) and not an equality, because equality is a FALSE RED at a real
+/// site. MEASURED at this base: the `layers.rs` alias tag declares `uses: 1`
+/// with ONE inline `WRITE` disposition, and its enclosing body also carries an
+/// unrelated `CTRL read 6` tag — so `visible` is 2 against a correct `declared`
+/// of 1. Equality would red it, and the repair would be to inflate the
+/// declaration, which is the opposite of what the finding wants. The inequality
+/// catches the direction that actually does damage — an inflated `N` widening
+/// `no_tag_is_an_orphan`'s licence window — and the UNDER-declared direction is
+/// declared as a fail-open residual in this module's header rather than left
+/// implied.
+///
+/// Limb (ii): each use is either a reader-key member carrying a term, or a WRITE
+/// — which takes NO term by preamble (i) and is discharged by naming the
+/// construct that makes the write absence-faithful together with what absence
+/// does to it, drawn from the CLOSED THREE: `drop`, `skip`, `propagate`.
 ///
 /// **No admitting key is named at a write-use line, and naming one reds.** A
 /// write that is a member of no key has no key to name, and asserting the writer
@@ -1093,41 +1330,64 @@ fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
                     .to_string_lossy()
                     .replace('\\', "/")
             );
-            for tag in tags_in_source(&src) {
-                if !tag.text.contains("CTRL read alias") {
-                    continue;
-                }
-                let t = &tag.text;
-                if !t.contains("uses:") {
+            for alias in alias_enumerations(&src) {
+                let AliasEnumeration {
+                    end_line,
+                    text: t,
+                    declared,
+                    inline_writes,
+                    in_scope_reads,
+                    scope_end,
+                } = alias;
+                // LIMB (i), now a PARSE and a CROSS-CHECK rather than a presence
+                // test. `contains("uses:")` never read `N`, never compared it to
+                // anything, and read as an enumeration check while being a
+                // presence check — the exact shape this census refuses elsewhere.
+                let Some(declared) = declared else {
                     failures.push(format!(
-                        "{rel}:{} — `alias` tag names NO use lines; limb (i) requires the \
-                         enumeration to be exhaustive over the binding's scope",
-                        tag.end_line
+                        "{rel}:{end_line} — `alias` tag declares no PARSEABLE `uses: <N>`; limb \
+                         (i) requires the enumeration to be stated as a number this census can \
+                         cross-check, not merely to mention the token."
                     ));
                     continue;
+                };
+                let visible = inline_writes + in_scope_reads.len();
+                if declared > visible {
+                    failures.push(format!(
+                        "{rel}:{end_line} — `alias` tag declares `uses: {declared}` but only \
+                         {visible} disposition(s) are VISIBLE in its scope ({inline_writes} \
+                         inline WRITE disposition(s) + {} `CTRL read <term>` tag(s) before the \
+                         enclosing body's close at {}). An OVER-declared enumeration is what \
+                         widens `no_tag_is_an_orphan`'s licence window, so it reds here. (The \
+                         UNDER-declared direction is a declared fail-open residual — see this \
+                         module's header — because it needs name resolution a source census \
+                         does not have.)",
+                        in_scope_reads.len(),
+                        scope_end.map_or_else(
+                            || "<no enclosing fn body>".to_string(),
+                            |l| format!("line {l}")
+                        ),
+                    ));
                 }
                 // Closed three-behaviour enumeration at every declared WRITE use.
                 for seg in t.split("WRITE").skip(1) {
                     let window: String = seg.chars().take(200).collect();
-                    let named = ["absence=drop", "absence=skip", "absence=propagate"]
-                        .iter()
-                        .any(|b| window.contains(b));
+                    let named = WRITE_ABSENCE_BEHAVIOURS.iter().any(|b| window.contains(b));
                     if !named {
                         failures.push(format!(
-                            "{rel}:{} — an enumerated WRITE use names no absence behaviour from \
-                             the CLOSED THREE (drop / skip / propagate). The three-behaviour \
-                             enumeration is the OPERATIVE TEST and the spelling list is \
-                             illustrative, so a fresh spelling reds on arrival.",
-                            tag.end_line
+                            "{rel}:{end_line} — an enumerated WRITE use names no absence \
+                             behaviour from the CLOSED THREE (drop / skip / propagate). The \
+                             three-behaviour enumeration is the OPERATIVE TEST and the spelling \
+                             list is illustrative, so a fresh spelling reds on arrival."
                         ));
                     }
                     if window.contains("kind-warranted-write") {
                         failures.push(format!(
-                            "{rel}:{} — an enumerated WRITE use names an ADMITTING KEY. Limb (ii) \
-                             requires none and permits none: a write of a seat that is not the \
-                             by-default controller field is a member of no key, and tagging it \
-                             `kind-warranted-write` would be a false statement about CR 901.10b.",
-                            tag.end_line
+                            "{rel}:{end_line} — an enumerated WRITE use names an ADMITTING KEY. \
+                             Limb (ii) requires none and permits none: a write of a seat that is \
+                             not the by-default controller field is a member of no key, and \
+                             tagging it `kind-warranted-write` would be a false statement about \
+                             CR 901.10b."
                         ));
                     }
                 }
@@ -1209,6 +1469,94 @@ fn named_target_joins_reader_key(tag: &str, shape: &str) -> Result<bool, String>
     }
 }
 
+/// THE THREE CLOSURE SHAPES, each in its BARE and its BACKTICKED spelling —
+/// **three shapes, six entries**, and the two spellings are not two shapes.
+///
+/// **`delegated` IS ABSENT FROM THIS LIST IN BOTH SPELLINGS AND ITS ABSENCE IS
+/// LOAD-BEARING.** The closed-FOUR set is these three shapes plus the
+/// `delegated` PRECONDITION, which is *not* a fourth shape: a `delegated` claim
+/// is admissible only through `named_target_joins_reader_key`, which requires its
+/// named inner authority to join the reader key. Adding `delegated` here would
+/// admit a tag reading `shape delegated` with no parens and no other shape word
+/// on the bare-word arm — a `delegated` claim with nothing checkable in it, which
+/// is the one thing this list exists to refuse.
+///
+/// AT MODULE SCOPE, and that is a REQUIREMENT rather than tidiness: while this
+/// list and its predicate were function-local, `planted_inputs_discriminate_every_arm`
+/// could not reach them at all, so the limb below was the one leg of the term-6
+/// family with no planted input.
+const SHAPES: &[&str] = &[
+    "terminal",
+    "`terminal`",
+    "keyed",
+    "`keyed`",
+    "local",
+    "`local`",
+];
+
+/// Which closed-set shape does this tag DECLARE, **at DECLARATION POSITION**?
+///
+/// Keyed on the word immediately after `shape ` — the same declaration-position
+/// rule `named_target_joins_reader_key` applies to its two limbs — so ONE notion
+/// of "what shape does this tag declare" decides all four members of the closed
+/// set rather than two strict limbs and one loose one.
+///
+/// It replaces a bare `t.contains(s)` over the whole joined tag text, which was a
+/// fail-open of the exact class the sibling limbs were tightened to refuse: the
+/// bare words are substrings of `keyed(`, `re-keyed`, `value-keyed`,
+/// `line-keyed`, `token-keyed`, `locally`, `location` and `terminally`, every one
+/// of which occurs in this run's own prose register. A tag reading
+/// "→ a locally scoped `Option<PlayerId>`" declared NO closure shape and yet
+/// satisfied a limb whose failure message asserts that the set is closed at four
+/// — a claim of mechanical strictness over a substring test, which is the one
+/// defect this census cannot afford in its own arms.
+///
+/// Two further properties, each deliberate:
+///
+/// 1. **FULL IDENTIFIER WIDTH.** The character after the match must not continue
+///    the identifier, so `locally` does not satisfy `local`. This is the same
+///    width rule, for the same reason, as the `READER_NEEDLES` membership test in
+///    `named_target_joins_reader_key`.
+/// 2. **EVERY `shape ` OCCURRENCE IS TRIED, not just the first.**
+///    `tags_in_source` merges a maximal whole-line comment run into ONE tag, and
+///    such a run can carry more than one declaration; stopping at the first
+///    occurrence would make a correct second declaration invisible.
+///
+/// DEVIATION FROM THE REVIEW'S PRESCRIBED CHANGE, recorded rather than silent:
+/// the finding asks for this limb to be keyed on declaration position "using the
+/// same extraction `named_target_joins_reader_key` already performs, so ONE
+/// PREDICATE decides what shape a tag declares". The RULE is now one rule —
+/// declaration position, full identifier width — but it is spelled in a second
+/// function rather than folded into that one, and the reason is that the two
+/// cannot share an extraction without widening one of them.
+/// `named_target_joins_reader_key` extracts a *named target* (`split("{shape}(")`
+/// then take-while over an identifier) and its only positional test is the
+/// literal `shape \`{shape}\``, which cannot express the BARE, unbackticked
+/// spelling `SHAPES` must keep admitting — three shapes in six entries. Folding
+/// the three bare words into a `Result<bool, String>` keyed on a named target
+/// would mean either dropping the bare spellings or giving that function a
+/// second, target-less mode, and a predicate with two modes is how the loose
+/// copy survived the last time this arm was tightened. So: one rule, stated
+/// once, applied by the function whose subject is "which shape is declared" —
+/// and the parity between the two is asserted by planted legs rather than by
+/// shared code.
+fn declared_closure_shape(tag: &str) -> Option<&'static str> {
+    let mut from = 0usize;
+    while let Some(rel) = tag[from..].find("shape ") {
+        let at = from + rel + "shape ".len();
+        from = at;
+        for s in SHAPES {
+            let Some(rest) = tag[at..].strip_prefix(*s) else {
+                continue;
+            };
+            if !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+                return Some(*s);
+            }
+        }
+    }
+    None
+}
+
 /// A term-6 site's closure obligation holds in one of a set CLOSED AT FOUR: the
 /// three shapes (`terminal`, `keyed`, `local`) plus **`delegated`, naming its one
 /// inner authority**.
@@ -1229,14 +1577,6 @@ fn named_target_joins_reader_key(tag: &str, shape: &str) -> Result<bool, String>
 /// by-default controller" sentence claims more than the site provides.
 #[test]
 fn every_term_6_closure_shape_is_one_of_the_closed_four() {
-    const SHAPES: &[&str] = &[
-        "terminal",
-        "`terminal`",
-        "keyed",
-        "`keyed`",
-        "local",
-        "`local`",
-    ];
     let mut failures = Vec::new();
     for (prefix, root) in reader_roots() {
         for path in rs_files(&root) {
@@ -1277,10 +1617,22 @@ fn every_term_6_closure_shape_is_one_of_the_closed_four() {
                         tag.end_line
                     ));
                 }
-                if !declared && !SHAPES.iter().any(|s| t.contains(s)) {
+                // THE THIRD LIMB, now at the SAME strictness as its two siblings:
+                // keyed on DECLARATION POSITION (the word immediately after
+                // `shape `) and at full identifier width, so a shape word that
+                // occurs only in PROSE declares nothing. It was a bare substring
+                // test over the whole joined tag while this arm's failure message
+                // already asserted that the set is closed at four — the same
+                // shape of fail-open that leg (f)(ii) exists to catch, and the
+                // one this arm's own comment above says it was written to fix.
+                if !declared && declared_closure_shape(t).is_none() {
                     failures.push(format!(
-                        "{rel}:{} — term-6 tag declaring NO closure shape. The set is closed at \
-                         four: terminal, keyed, local, or delegated(<inner authority>).",
+                        "{rel}:{} — term-6 tag declaring NO closure shape AT DECLARATION \
+                         POSITION. The set is closed at four: terminal, keyed, local, or \
+                         delegated(<inner authority>) — and the shape word must follow \
+                         `shape `, bare or backticked, at full identifier width. A shape word \
+                         appearing only in prose (`locally`, `value-keyed`, `terminally`, or a \
+                         bare mention elsewhere in the tag) declares nothing.",
                         tag.end_line
                     ));
                 }
@@ -1875,6 +2227,15 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///
 /// V-28 above keeps each declared entry honest against its own coordinate; the
 /// two rows are a PAIR and neither substitutes for the other.
+///
+/// **THE CONDITION'S DIRECTION, because the arm's name invites a wider reading
+/// than it earns:** "empty of undeclared members" is pinned against the bucket
+/// MEASURED AT THIS BASE, not against the tree. This arm detects shrinkage and
+/// de-routing; it does NOT detect a NEW raw occupancy appearing in some other
+/// inline test module, because nothing here measures raw occupancies — see the
+/// note at the accounting assertion and the header's fail-OPEN reader-key
+/// blindness residual, which is what carries growth and names the phase that
+/// closes it.
 #[test]
 fn bucket_a_is_empty_of_undeclared_members() {
     let mut failures = Vec::new();
@@ -1917,18 +2278,33 @@ fn bucket_a_is_empty_of_undeclared_members() {
          stay routed. Found {raw_siblings} raw `.controller = P1;` lines, expected 1."
     );
 
-    // THE CONDITION ITSELF: every member of the measured bucket is accounted for,
-    // either by routing or by declaration. A NEW raw occupancy that is neither is
-    // an undeclared member and reds here — fail-closed — and a member that
-    // silently left is a phase-1 escape reported the same way.
+    // THE CONDITION ITSELF, STATED AS WHAT THIS ARM ACTUALLY PINS AND NOT WIDER.
+    // The two terms below are a measurement of ROUTING and a constant: the three
+    // routed spellings are counted in the tree (four occurrences), and the
+    // declarations are `BUCKET_A_DECLARED.len()`. Neither term is a measurement of
+    // raw occupancies anywhere, so this arm CANNOT SEE A NEW ONE — the reader key
+    // is `READER_NEEDLES`-only, `raw_write_occurrences` finds assignments rather
+    // than reads, and `defining_module_occurrences` is scoped to the declaring
+    // file. GROWTH IS THEREFORE FAIL-**OPEN** HERE, and the residual that carries
+    // it is this module's header bullet "THE READER KEY'S BLINDNESS TO A RAW FIELD
+    // READ IN AN INLINE `#[cfg(test)]` MODULE", with its split attribution (phase
+    // 2's privatization for the three out-of-engine roots, phase 3's widening for
+    // `engine/src`). A fourth, field-token key would detect growth; the header
+    // considered and refused one with a measured reason (~60:1 token dominance),
+    // and this arm does not reopen that. What it IS fail-closed on is the other
+    // direction: shrinkage.
     assert_eq!(
         routed_total + BUCKET_A_DECLARED.len(),
         7,
         "BUCKET (a) ACCOUNTING: {routed_total} routed + {} declared != the 7 members \
-         measured at this phase's base. Growth is a phase-1 ESCAPE and is reported as \
-         one; shrinkage means a routed member lost its accessor or a declaration was \
-         deleted, leaving a known raw read with no record — which is the whole content \
-         of this condition.",
+         measured at this phase's base. This arm pins exactly three things — the \
+         routed spellings are still routed at their measured occupancies, the \
+         declarations still exist, and their sum is still 7 — so what it reds on is \
+         SHRINKAGE: a routed member that lost its accessor, or a declaration that was \
+         deleted, leaving a known raw read with no record. GROWTH IS NOT DETECTED HERE \
+         AND THIS ARM DOES NOT CLAIM TO DETECT IT (see the reader-key blindness \
+         residual in this module's header, direction fail-OPEN); a sum above 7 means a \
+         routed spelling multiplied, which is a phase-1 escape reported the same way.",
         BUCKET_A_DECLARED.len()
     );
 
@@ -2150,6 +2526,72 @@ fn planted_inputs_discriminate_every_arm() {
         );
     }
 
+    // ---- THE THIRD LIMB OF THE CLOSED FOUR, PLANTED. This leg did not and could
+    // not exist while `SHAPES` and its predicate were function-local, which is how
+    // a bare substring test came to sit under a failure message asserting that
+    // "the set is closed at four". Legs (i)-(v) of the two named limbs above are
+    // all satisfied by the substring test as well as by the declaration-position
+    // one, so none of them can witness this narrowing.
+    //
+    // (i) THE FAIL-OPEN THIS CLOSES: `local` is a substring of `locally`, so under
+    // `t.contains(s)` a term-6 tag that declares NOTHING passed with no closure
+    // obligation satisfied at all.
+    let prose_only = format!(
+        "{ctrl} read 6 | absence=n/a | → a locally scoped `Option<PlayerId>`; meaning: None \
+         means no controller is known"
+    );
+    assert_eq!(
+        declared_closure_shape(&prose_only),
+        None,
+        "a shape word in PROSE ONLY must declare NO closure shape — the ONLY leg that \
+         discriminates declaration-position keying from the substring test"
+    );
+    // (ii) THE MANDATORY PAIRED POSITIVE: the same shape DECLARED must pass, or
+    // the limb is satisfied by a predicate that reds every term-6 tag and the
+    // seven real sites become false reds.
+    let declared_backticked =
+        format!("{ctrl} read 6 | absence=n/a | closure shape `local`, both limbs discharged");
+    assert_eq!(
+        declared_closure_shape(&declared_backticked),
+        Some("`local`"),
+        "a backticked declaration AT DECLARATION POSITION must PASS — the mandatory paired \
+         positive"
+    );
+    // (iii) the BARE spelling is a declaration too, which is what the three
+    // unbackticked entries are for: three shapes, six entries.
+    let declared_bare =
+        format!("{ctrl} read 6 | absence=n/a | closure shape terminal, nothing re-exports it");
+    assert_eq!(
+        declared_closure_shape(&declared_bare),
+        Some("terminal"),
+        "the bare spelling is a declaration too — six entries, three shapes"
+    );
+    // (iv) FULL IDENTIFIER WIDTH at declaration position: a longer identifier that
+    // merely STARTS with a shape word is not that shape.
+    let wider = format!("{ctrl} read 6 | absence=n/a | closure shape `locally`");
+    assert_eq!(
+        declared_closure_shape(&wider),
+        None,
+        "a declaration-position word that CONTINUES the identifier is not that shape"
+    );
+    // (v) `delegated`'s ABSENCE FROM `SHAPES` IS LOAD-BEARING, and this is the
+    // pair that holds it: a parenless `delegated` claim names no inner authority,
+    // falls through the named-target limb as "not declared", and must then find
+    // NOTHING in this list — so the arm reds. Were `delegated` in the list, the
+    // one `delegated` spelling with nothing checkable in it would pass.
+    let bare_delegated = format!("{ctrl} read 6 | absence=n/a | closure shape delegated");
+    assert_eq!(
+        declared_closure_shape(&bare_delegated),
+        None,
+        "`delegated` must NOT be in SHAPES: a parenless delegated claim has nothing \
+         checkable in it"
+    );
+    assert_eq!(
+        named_target_joins_reader_key(&bare_delegated, "delegated"),
+        Ok(false),
+        "and it falls through the named-target limb, so the SHAPES limb is what must red it"
+    );
+
     // ---- THE PUSH-SIDE ARM'S ONLY POSSIBLE INPUT AT THIS BASE, PLANTED.
     // MEASURED: `StackEntry::combat_damage(` has ZERO occurrences across the four
     // walked roots (phase 3 creates the constructor; parent-charter 3c lands the
@@ -2248,6 +2690,107 @@ fn planted_inputs_discriminate_every_arm() {
     // ---- an `alias` tag naming no use lines reds.
     let alias_bad = format!("{ctrl} read alias | absence=n/a | names the accessor");
     assert!(!alias_bad.contains("uses:"));
+
+    // ---- ALIAS LICENSING IS BOUNDED BY LEXICAL SCOPE, NOT BY FILE ORDER, AND
+    // THIS IS THE LEG THAT DISCRIMINATES THE TWO. The live tree's licensed tags
+    // happen to be the right ones under BOTH rules, so a repo-scanning assertion
+    // cannot separate them and only planted input can. The failure the bound
+    // closes: delete a tagged use arm (or two of three) and a file-order window
+    // slides onto UNRELATED tags further down a 7700-line file, suppressing a
+    // genuine orphan while `no_tag_is_an_orphan` reports green — which is exactly
+    // what that arm exists to prevent.
+    let alias_head = format!("{ctrl} read alias | absence=n/a | uses: 2 — two uses below");
+    let use_tag = format!("{ctrl} read 1a | absence=false | a narrowing use");
+    let scoped_src = format!(
+        "fn host() {{\n    {alias_head}\n    let a = entry{reader};\n    {use_tag}\n    \
+         let b = a.is_some();\n}}\n\nfn elsewhere() {{\n    {use_tag}\n    let c = 1;\n}}\n"
+    );
+    let licensed_lines = alias_licensed_lines(&scoped_src);
+    // THE MANDATORY PAIRED POSITIVE first: the IN-SCOPE disposition IS licensed,
+    // without which the bound is satisfied by a rule that licenses nothing and the
+    // three real alias sites become false orphans.
+    assert!(
+        licensed_lines.contains(&4),
+        "the in-scope `CTRL read <term>` tag must be LICENSED — the mandatory paired positive"
+    );
+    // and the OUT-OF-SCOPE one, in a DIFFERENT fn body, is NOT, even though the
+    // alias declared `uses: 2` and file order would have reached it.
+    assert!(
+        !licensed_lines.contains(&9),
+        "a tag in a DIFFERENT fn body must NOT be licensed by this alias however many uses \
+         it declares — the file-order rule licensed it and suppressed its orphan"
+    );
+    assert_eq!(
+        licensed_lines.len(),
+        1,
+        "exactly the in-scope dispositions are licensed, and no more"
+    );
+
+    // ---- LOW-8's HALF OF THE SAME BOUND: `uses: N` is PARSED and cross-checked
+    // against the dispositions visible in scope, so an OVER-declared enumeration
+    // reds. The same fixture measures it — the alias declares 2 and exactly 1
+    // disposition is visible inside its body.
+    let enumerations = alias_enumerations(&scoped_src);
+    assert_eq!(enumerations.len(), 1, "one alias tag in the fixture");
+    assert_eq!(
+        enumerations[0].declared,
+        Some(2),
+        "`uses: N` must be PARSED — the presence check this replaces never read N at all"
+    );
+    assert_eq!(
+        enumerations[0].inline_writes + enumerations[0].in_scope_reads.len(),
+        1,
+        "only ONE disposition is visible in the alias's own body, so declaring 2 is the \
+         OVER-declaration limb (i) reds"
+    );
+    assert_eq!(
+        enumerations[0].scope_end,
+        Some(6),
+        "and the bound is the enclosing fn body's closing brace, resolved by brace counting"
+    );
+    // PAIRED POSITIVE, mandatory: an EXACTLY-declared alias must pass limb (i), or
+    // the arm is satisfied by a predicate that reds every alias tag.
+    let exact_src = format!(
+        "fn host() {{\n    {ctrl} read alias | absence=n/a | uses: 1 — one use below\n    \
+         let a = entry{reader};\n    {use_tag}\n    let b = a.is_some();\n}}\n"
+    );
+    let exact = alias_enumerations(&exact_src);
+    assert_eq!(exact[0].declared, Some(1));
+    assert_eq!(
+        exact[0].inline_writes + exact[0].in_scope_reads.len(),
+        1,
+        "an exactly-declared enumeration must PASS the cross-check"
+    );
+    // a `uses:` that does not PARSE reds, where the presence test accepted it.
+    let unparseable = format!(
+        "fn host() {{\n    {ctrl} read alias | absence=n/a | uses: several\n    \
+         let a = entry{reader};\n}}\n"
+    );
+    assert_eq!(
+        alias_enumerations(&unparseable)[0].declared,
+        None,
+        "`uses: several` names no number to cross-check and must red on limb (i) — the \
+         presence test this replaces accepted it"
+    );
+    // and the inline count is a DISPOSITION count, not a TOKEN count: a tag that
+    // spells `WRITE` in free prose disposes of nothing and must not silently
+    // shrink the licence window, which a bare `matches(..).count()` over the token
+    // did.
+    let prose_write = format!(
+        "fn host() {{\n    {ctrl} read alias | absence=n/a | uses: 1 — no WRITE disposition \
+         here, just the word\n    let a = entry{reader};\n    {use_tag}\n    \
+         let b = a.is_some();\n}}\n"
+    );
+    assert_eq!(
+        alias_enumerations(&prose_write)[0].inline_writes,
+        0,
+        "a bare `WRITE` in prose is not a disposition — counting the token shrank the \
+         licence window silently"
+    );
+    assert!(
+        alias_licensed_lines(&prose_write).contains(&4),
+        "so the one in-scope disposition is still licensed"
+    );
 
     // ---- a WRITE-USE disposition whose absence behaviour is not one of the
     // CLOSED THREE reds HOWEVER IT IS SPELLED — the three-behaviour enumeration

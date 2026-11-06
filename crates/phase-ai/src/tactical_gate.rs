@@ -8401,7 +8401,12 @@ mod tests {
                 .find(|entry| entry.id == blast)
                 .unwrap();
             assert_eq!(announcement.source_id, blast);
-            assert_eq!(announcement.controller, P0);
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds. The
+            // sibling `source_id` and `kind` assertions keep their raw spelling:
+            // exactly one of the three fields carries an absence semantics this
+            // vocabulary governs, and the differing spelling is what shows a reader
+            // which one.
+            assert_eq!(announcement.by_default_controller(), Some(P0));
             assert!(matches!(&announcement.kind,
                 StackEntryKind::Spell { card_id, ability: None, .. }
                     if *card_id == state.objects[&blast].card_id));
@@ -8615,7 +8620,11 @@ mod tests {
             .find(|entry| entry.id == charm)
             .unwrap();
         assert_eq!(announcement.source_id, charm);
-        assert_eq!(announcement.controller, P0);
+        // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds. The
+        // sibling `source_id` and `kind` assertions keep their raw spelling: exactly
+        // one of the three fields carries an absence semantics this vocabulary
+        // governs, and the differing spelling is what shows a reader which one.
+        assert_eq!(announcement.by_default_controller(), Some(P0));
         assert!(matches!(&announcement.kind,
             StackEntryKind::Spell { card_id, ability: None, .. }
                 if *card_id == state.objects[&charm].card_id));
@@ -8663,7 +8672,21 @@ mod tests {
             .iter_mut()
             .find(|entry| entry.id == counter)
             .unwrap()
-            .controller = P1;
+            // CTRL write kind-warranted-write | absence=n/a | #[cfg(test)] fixture
+            // shaper for the foreign-controller board; routes through
+            // `StackEntry::replace_controller`, the single write authority. NO
+            // call-site kind guard, like `analysis::resource`'s fixture shaper —
+            // which is why phase 4's move-inside is a real change and not a
+            // restatement. Deliberately carries NO CR number, matching the other
+            // fixture-shaper write tags: the authority's own rustdoc cites a
+            // planar-controller rule, and that rule governs its ONE production
+            // caller (planechase's phenomenon handoff) rather than this
+            // counterspell-gate fixture. A rule number sitting next to code it does
+            // not describe is worse than no rule number.
+            .replace_controller(P1);
+        // The sibling write below STAYS RAW and that asymmetry is semantically real,
+        // not an inconsistency: `objects.get_mut(..)` yields a `&mut GameObject`, a
+        // same-named field on a DIFFERENT type, outside this hazard class entirely.
         foreign_noncreature
             .objects
             .get_mut(&counter)
@@ -9001,7 +9024,13 @@ mod tests {
                 })
                 .collect::<Vec<_>>();
             assert_eq!(additions.len(), 1);
-            assert_eq!(additions[0].controller, P0);
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
+            // The neighbouring `selected.controller` three lines below stays RAW:
+            // `selected` is a `&ResolvedAbility`, a same-named field on a DIFFERENT
+            // type, so the spelling asymmetry three lines apart is the type boundary
+            // made visible rather than an inconsistency. (Keyed on the relation, not
+            // on a coordinate — this file's coordinates drift.)
+            assert_eq!(additions[0].by_default_controller(), Some(P0));
             let selected = additions[0].ability().unwrap();
             assert_eq!(selected.source_id, source);
             assert_eq!(selected.controller, P0);

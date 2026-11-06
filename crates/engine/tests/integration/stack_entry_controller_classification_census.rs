@@ -78,6 +78,39 @@
 //!   available way: once the field is private, an out-of-crate assignment cannot
 //!   compile *even from a `cfg(test)` module*, so phase 2 inherits this
 //!   coordinate as work it must route rather than as a hole it must re-find.
+//! * **THE READER KEY'S BLINDNESS TO A RAW FIELD READ IN AN INLINE
+//!   `#[cfg(test)]` MODULE.** This module declares such modules **IN** the
+//!   population (above), while the reader key is keyed on the accessor's
+//!   **method-call spellings** — so a bare `entry.controller` read in one of them
+//!   names no accessor and is **invisible to the key**. The
+//!   *"Reads and raw writes in a test root"* residual below does **not** reach
+//!   these: it scopes itself to `crates/engine/tests/`. So
+//!   `every_population_member_carries_a_classification` passing over these
+//!   modules is **correct behaviour of a key that cannot see them — not evidence
+//!   that they are absent**, and that tension was previously undeclared.
+//!   **Cause: NEEDLE SHAPE, not reach** — the key does walk these files.
+//!   Direction: **fail-OPEN.** Measured members: `BUCKET_A_DECLARED`, the three
+//!   un-routable survivors; the other four were routed in this phase. **It is
+//!   not a new gap class:** it is the *same* blindness the **defining-module
+//!   field key** was invented to cover (see that key's note above, which says so
+//!   in its own words), and that key closes it for **exactly one** of the four
+//!   walked roots. Stated as a rule rather than a count: *the reader key's
+//!   blindness to non-accessor reads is covered by a second key in exactly one
+//!   of the four walked roots, and is uncovered in the rest.* Attribution,
+//!   **split by what actually closes it**: for `phase-ai/src`,
+//!   `manabrew-compat/src` and `phase-llm/src` → **phase 2's privatization**,
+//!   which closes it *by construction*, a private field being unreadable from
+//!   another crate even from a `cfg(test)` module (the crate-scope variant of the
+//!   writer-key residual below, so it joins an existing class); for
+//!   **`engine/src`'s own inline test modules** → **phase 3's widening**, called
+//!   out separately because **privatization does NOT close it** — same crate, so
+//!   privacy does not bind — and what reds a bare `PlayerId`-shaped read there is
+//!   `E0308`. A fourth, field-token read key over the other three roots was
+//!   considered and refused: the bare field token is dominated ~60:1 by receivers
+//!   this run does not touch, so such a key would hand back on the order of two
+//!   hundred occurrences to adjudicate away *by type* — which it cannot see — to
+//!   find these few, making its own false-positive list larger than the
+//!   population it finds.
 //! * **Reads and raw writes in a test root.** Twenty-odd `StackEntry` members
 //!   live under `crates/engine/tests/`, which the frozen scope admits only for
 //!   this module and its `mod` line. Direction: **fail-open here, attributed** to
@@ -230,7 +263,8 @@ const WRITER_KEY_TYPED_EXEMPT: &[(&str, usize, &str)] = &[(
      `projected.controller` on a projected card. The receiver-name whitelist \
      cannot see types, which is exactly why this is an adjudication and not a \
      pattern refinement: narrowing the pattern to exclude it would need type \
-     information a source census does not have.",
+     information a source census does not have. \
+     SHAPE AT THIS COORDINATE: `entry.controller = controller`",
 )];
 
 /// Defining-module field-key survivors — the `EXEMPT` shape, file plus a prose
@@ -252,6 +286,102 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
          phase's widening is a COMPILE ERROR here rather than a silent `expect`. Its \
          deletion-only prohibition is stated in its own rustdoc and is cited here by \
          reference rather than duplicated.",
+    ),
+];
+
+/// BUCKET (a)'s DECLARED MEMBERS — raw occupancies of the governed field inside
+/// inline `#[cfg(test)]` modules in walked `src/` roots that **cannot be routed
+/// without deleting the evidence phase 1 exists to produce**.
+///
+/// The fourth instance of the `EXEMPT` adjudication-list pattern and the THIRD of
+/// its line-keyed `(file, line, reason)` sub-shape, which is why it extends an
+/// existing mechanism rather than inventing one. Bucket (a)'s condition is
+/// **empty of UNDECLARED members**, not "empty": "empty" admits no distinction
+/// between an *unrouted* read and an *un-routable* one, and these three are
+/// un-routable. The other four members of the bucket are ROUTED, and
+/// `BUCKET_A_ROUTED` below is the paired positive that stops "declare all seven"
+/// from satisfying the condition degenerately.
+///
+/// Each reason carries the line-keyed grammar's
+/// `SHAPE AT THIS COORDINATE: \`<fragment>\`` segment, which is the mechanical
+/// half of the prose: the regenerability arm reads the stored file at the stored
+/// line and reds unless the fragment is still there. A reason with no such
+/// segment reds too — fail-closed, so the grammar cannot be escaped by omission.
+const BUCKET_A_DECLARED: &[(&str, usize, &str)] = &[
+    (
+        "phase-ai/src/planner/mod.rs",
+        3119,
+        "ROUTING IT WOULD DELETE PHASE 1's OWN EVIDENCE and escalate a SATISFIED claim \
+         into a CHARTER DECISION REVISION. This is the inner payload fold of \
+         `replica_quick_state_hash`, the replica half of \
+         `quick_state_hash_folds_the_controller_payload_not_the_option`, documented as \
+         folding the `PlayerId` PAYLOAD directly, exactly as production did BEFORE the \
+         accessor existed, and as NOT derived from production and never re-synchronised \
+         from it. Routing it makes the replica fold `Option<PlayerId>` — the exact thing \
+         the test exists to prove production does NOT do — after which the test passes \
+         for the wrong reason. The test's own doc comment states what rests on it: \
+         `cargo ai-gate` stays deferred to parent-charter 3d ONLY because this claim \
+         holds, and if it cannot be made to hold that is a DECISION REVISION, not a plan \
+         choice. The replica's independence IS the instrument. Phase 2 inherits a real \
+         design problem here rather than a chore: once the field is private an \
+         independent replica in another crate cannot read it at all, so phase 2 must \
+         either expose a payload-level reader or move the replica into `engine` beside \
+         the type. \
+         SHAPE AT THIS COORDINATE: `entry.controller.hash(`",
+    ),
+    (
+        "phase-ai/src/tactical_gate.rs",
+        8441,
+        "DECLARED ON THE ABSENCE BEHAVIOUR THE SITE'S OWN TAG DECLARES. The LHS already \
+         calls the accessor; the member is the RHS. `announcement` is bound from the \
+         PRE-response state and `entry` from the POST-response state returned by \
+         `replay_counter_announcement`, proven id-equal two lines above, so routing the \
+         RHS would NOT yield `assert_eq!(x, x)` and would not be vacuous. What it would \
+         destroy is the declared behaviour: the tag reads `absence=false ⇒ the assertion \
+         reds`, and the mechanism carrying that is the `Some(..)` LITERAL on the RHS, \
+         which pins the LHS to `Some` and pins its payload. Replace it with a second \
+         `Option`-returning accessor call and `None == None` satisfies the assertion — a \
+         fail-open. Nothing is lost by declaring at this base, and phase 2's \
+         privatization forces the RHS regardless, this crate being a different crate \
+         from `engine`. \
+         SHAPE AT THIS COORDINATE: `Some(announcement.controller)`",
+    ),
+    (
+        "phase-ai/src/tactical_gate.rs",
+        8654,
+        "Same reason as the entry above, with the two-state structure VERIFIED AT THIS \
+         SITE rather than assumed from it: the second state is bound as `reference` (not \
+         `hostile`), again from `replay_counter_announcement`, with `announcement` from \
+         the pre-response state and the same `CTRL read 1a` / `absence=false` tag one \
+         line above. The structure matches; the binding NAME differs, and the name is \
+         not what the reason rests on. \
+         SHAPE AT THIS COORDINATE: `Some(announcement.controller)`",
+    ),
+];
+
+/// BUCKET (a)'s ROUTED MEMBERS — V-30's MANDATORY PAIRED POSITIVE.
+///
+/// Without it the row is satisfied by DECLARING ALL SEVEN, which is the
+/// degenerate reading of "empty of undeclared members": a declaration is a
+/// RECORD, not a closure, and declaration is the right answer only where routing
+/// destroys something. Keyed on the SPELLING and its measured occupancy rather
+/// than on a line, because a coordinate drifts and this file has already lost
+/// four coordinates to drift.
+const BUCKET_A_ROUTED: &[(&str, &str, usize)] = &[
+    (
+        "phase-ai/src/tactical_gate.rs",
+        "assert_eq!(announcement.by_default_controller(), Some(P0));",
+        2,
+    ),
+    (
+        "phase-ai/src/tactical_gate.rs",
+        "assert_eq!(additions[0].by_default_controller(), Some(P0));",
+        1,
+    ),
+    (
+        "phase-ai/src/tactical_gate.rs",
+        ".replace_controller(P1);",
+        1,
     ),
 ];
 
@@ -320,7 +450,8 @@ const READER_KEY_SELF_REFERENCE_EXEMPT: &[(&str, usize, &str)] = &[(
      rule; the only difference is that a trait-dispatched rung is spelled as a call. \
      Classifying it would require assigning a term to a question about a DIFFERENT \
      authority's answer, which is not this vocabulary's subject. The site that DOES \
-     need a term is the wrapper's single production consumer, and it carries one.",
+     need a term is the wrapper's single production consumer, and it carries one. \
+     SHAPE AT THIS COORDINATE: `.targeting_source_controller(source_id)`",
 )];
 
 /// Writer-key needle: the write authority's method-call spelling.
@@ -476,6 +607,36 @@ fn raw_write_occurrences(code_half: &str) -> usize {
     n
 }
 
+/// PRODUCTION occupancies of a controllerless-push constructor spelling in one
+/// file's text.
+///
+/// AT MODULE SCOPE SO THE PLANTED ARM EXERCISES THE SAME DETECTOR, and that is a
+/// requirement rather than a tidiness: the measured population is **zero** at
+/// this base, so a plant is the arm's only possible input, and a detector the
+/// plant could not reach would leave the arm asserting `is_empty()` over an empty
+/// collection — green with its predicate inverted.
+fn push_occupancies_in_source(rel: &str, src: &str) -> Vec<(String, usize, String)> {
+    let mut out = Vec::new();
+    for (i, line) in src.lines().enumerate() {
+        let half = code(line);
+        for needle in PUSH_AUTHORITY_NEEDLES {
+            if half.contains(needle) {
+                out.push((rel.to_string(), i + 1, (*needle).to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// Does an occupancy RED? It reds unless its file is a declared push authority.
+///
+/// Module scope for the same reason as the detector above: the real arm and the
+/// plant must share the DECISION and not merely the detection, or the plant
+/// witnesses a predicate the arm does not use.
+fn push_occupancy_is_undeclared(declared: &[(&str, &str)], file: &str) -> bool {
+    !declared.iter().any(|(s, _)| *s == file)
+}
+
 /// Field-token access on a `StackEntry` receiver, for the defining-module key.
 fn defining_module_occurrences(code_half: &str) -> usize {
     let mut n = 0;
@@ -616,14 +777,7 @@ fn walk_census() -> Census {
                 .collect();
             members.extend(m);
             orphans.extend(o.into_iter().map(|t| (rel.clone(), t)));
-            for (i, line) in src.lines().enumerate() {
-                let half = code(line);
-                for needle in PUSH_AUTHORITY_NEEDLES {
-                    if half.contains(needle) {
-                        push_occupancies.push((rel.clone(), i + 1, (*needle).to_string()));
-                    }
-                }
-            }
+            push_occupancies.extend(push_occupancies_in_source(&rel, &src));
         }
         per_root.insert(prefix, (files, count));
     }
@@ -638,6 +792,104 @@ fn walk_census() -> Census {
         per_root,
         push_occupancies,
     }
+}
+
+/// Resolve a root-prefixed relative path (`phase-ai/src/planner/mod.rs`) to a
+/// real path, using the walk's own root table so a stored file and a walked
+/// member name the same thing by construction. `None` is fail-CLOSED: an
+/// unresolvable stored path reds.
+fn resolve_rel(rel: &str) -> Option<PathBuf> {
+    for (prefix, root) in reader_roots() {
+        if let Some(tail) = rel
+            .strip_prefix(prefix)
+            .and_then(|tail| tail.strip_prefix('/'))
+        {
+            return Some(root.join(tail));
+        }
+    }
+    None
+}
+
+/// The in-prose shape anchor of a line-keyed `reason`: the backticked fragment
+/// after `SHAPE AT THIS COORDINATE:`.
+///
+/// THE ANCHOR LIVES INSIDE THE PROSE RATHER THAN IN A FOURTH TUPLE SLOT, so the
+/// mechanical half and the human half of a reason are literally the same string
+/// and CANNOT drift apart. This is the same in-prose grammar the tag arms already
+/// enforce (`warrant:`, `uses:`, `Admitted kind set: {`), so it adds no
+/// mechanism.
+fn shape_anchor(reason: &str) -> Option<&str> {
+    let rest = reason.split("SHAPE AT THIS COORDINATE:").nth(1)?;
+    let open = rest.find('`')? + 1;
+    let close = rest[open..].find('`')?;
+    Some(&rest[open..open + close])
+}
+
+/// Does a stored coordinate still exhibit the shape its own `reason` declares?
+///
+/// At module scope so the planted legs exercise THE SAME predicate the arm uses.
+/// Fail-closed in three directions: a reason declaring no shape reds, a
+/// coordinate past the end of the file reds, and a line no longer carrying the
+/// fragment reds.
+fn coordinate_still_matches_its_reason(
+    src: &str,
+    line: usize,
+    reason: &str,
+) -> Result<String, String> {
+    let Some(anchor) = shape_anchor(reason) else {
+        return Err(
+            "reason carries no `SHAPE AT THIS COORDINATE: `<fragment>`` segment, so its \
+             stored coordinate is a bare numeral nothing can regenerate"
+                .to_string(),
+        );
+    };
+    let Some(text) = src.lines().nth(line.saturating_sub(1)) else {
+        return Err(format!("stored line {line} is past the end of the file"));
+    };
+    if code(text).contains(anchor) {
+        Ok(anchor.to_string())
+    } else {
+        Err(format!(
+            "stored line {line} NO LONGER exhibits its reason's declared shape \
+             `{anchor}`; it reads `{}`. A stored coordinate whose line no longer \
+             matches its reason is a PHASE-1 ESCAPE: an edit above the coordinate has \
+             drifted a DIFFERENT site into an adjudication written for this one, and \
+             the exemption now covers something nobody adjudicated",
+            code(text).trim()
+        ))
+    }
+}
+
+/// The LINE-KEYED constants, BY THE RULE THAT DECIDES MEMBERSHIP rather than by a
+/// list of coordinates: a constant is line-keyed **iff its stored `usize` is
+/// consumed against a member's `x.line`**. Three qualify —
+/// `WRITER_KEY_TYPED_EXEMPT` and `READER_KEY_SELF_REFERENCE_EXEMPT` (both
+/// consumed in `walk_census`'s population filter) and `BUCKET_A_DECLARED`.
+///
+/// Keyed on the CONSTANTS and not on their contents, so a new entry in any of
+/// them is covered on arrival and the arm below asserts NO cardinality.
+///
+/// **`FIVE_K_CALLER_COMPOSED` IS NOT ONE OF THEM AND MUST NOT BE ADDED HERE.**
+/// Its `usize` is a measured CALLER COUNT, not a coordinate: read literally this
+/// arm would read `stack.rs` at lines 3 and 2 and red spuriously; read sensibly
+/// it would skip the constant, and the arm would then be green over a declared
+/// member it never checked — a fail-open indistinguishable from a correct arm. It
+/// is already mechanized, and better:
+/// `caller_composed_5k_rosters_still_match_the_tree` re-counts its call sites
+/// with the same grep that produced the figure, and a caller count cannot go
+/// stale under an edit above a coordinate, there being no coordinate.
+fn line_keyed_entries() -> Vec<(&'static str, &'static str, usize, &'static str)> {
+    let mut out = Vec::new();
+    for (file, line, reason) in WRITER_KEY_TYPED_EXEMPT {
+        out.push(("WRITER_KEY_TYPED_EXEMPT", *file, *line, *reason));
+    }
+    for (file, line, reason) in READER_KEY_SELF_REFERENCE_EXEMPT {
+        out.push(("READER_KEY_SELF_REFERENCE_EXEMPT", *file, *line, *reason));
+    }
+    for (file, line, reason) in BUCKET_A_DECLARED {
+        out.push(("BUCKET_A_DECLARED", *file, *line, *reason));
+    }
+    out
 }
 
 /// The enclosing `fn` name for a line, resolved by scanning upward for the
@@ -928,7 +1180,24 @@ fn named_target_joins_reader_key(tag: &str, shape: &str) -> Result<bool, String>
     if named.is_empty() {
         return Err(format!("`{shape}` naming no target"));
     }
-    if READER_NEEDLES.iter().any(|n| n.contains(named.as_str())) {
+    // FULL-IDENTIFIER-WIDTH membership, and the width is the whole point. A
+    // SUBSTRING test admits a name that is a proper substring of a needle but
+    // names no reader at all: `controller` is a substring of
+    // `.by_default_controller(` and of three more needles, so
+    // `` shape `keyed(controller)` `` passed while naming nothing — an admission
+    // by substring, which is exactly the per-site looseness these two limbs
+    // refuse by construction, inside a check whose own stated claim is mechanical
+    // strictness. The needles carry decorations (a trailing `(`, some a leading
+    // `.`), so they are stripped with `strip_prefix`/`strip_suffix` and compared
+    // whole rather than by building a string to match against. Its paired
+    // negative is leg 5 of the term-6 family in
+    // `planted_inputs_discriminate_every_arm`; a narrowing with no test for what
+    // it newly refuses is an untested narrowing.
+    if READER_NEEDLES.iter().any(|n| {
+        let bare = n.strip_prefix('.').unwrap_or(n);
+        let bare = bare.strip_suffix('(').unwrap_or(bare);
+        bare == named
+    }) {
         Ok(true)
     } else {
         Err(format!(
@@ -1074,9 +1343,45 @@ fn has_identity_map_arm(half: &str) -> bool {
     false
 }
 
+/// Which term-5 warrant licenses an assertion at this site, if any. `None` is an
+/// unlicensed site, and `None`-vs-`Some` expresses "unlicensed" as the ABSENCE of
+/// a warrant rather than as a false flag — the same shape this vocabulary uses
+/// everywhere else.
+///
+/// **A TYPED PAIR RATHER THAN A `bool`, and the reason is substantive rather than
+/// stylistic.** The licensing axis is already a closed two-member vocabulary in
+/// the tag grammar (`5-K` / `5-P`), so this mints no new distinction. The two
+/// members are **not interchangeable downstream**: a `5-P` warrant carries a
+/// parent-charter **3c** re-adjudication obligation and a `FIVE_P_ROSTER`
+/// membership requirement that a `5-K` warrant does not, so a predicate that will
+/// need the kind is written against a type that can carry it. A `bool` destined
+/// to grow a third state is the exact case CLAUDE.md's "never a raw `bool`" rule
+/// exists for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Term5Warrant {
+    /// `5-K` — a guarding construct provably excludes the controllerless kind
+    /// before the read, on every inbound path.
+    KindWarrant,
+    /// `5-P` — the phase order alone, with no construct available. Carries the
+    /// `FIVE_P_ROSTER` membership requirement and 3c's re-adjudication duty.
+    PhaseOrdering,
+}
+
+/// The warrant a site's tag names, if any — the one place the tag alphabet is
+/// mapped onto the type, so the real arm and every planted leg agree on it.
+fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
+    if tag_text.contains("CTRL read 5-K") {
+        Some(Term5Warrant::KindWarrant)
+    } else if tag_text.contains("CTRL read 5-P") {
+        Some(Term5Warrant::PhaseOrdering)
+    } else {
+        None
+    }
+}
+
 /// Does this line carry a FORBIDDEN totaling OF THE CONTROLLER READ?
 ///
-/// `term5` is whether the site's tag carries a named `5-K`/`5-P` warrant.
+/// `warrant` is the named `5-K`/`5-P` warrant the site's tag carries, if any.
 /// **THE TERM-5 ASSERT-PRESENT EXEMPTION IS EXPLICIT, NOT INCIDENTAL**: an
 /// assert-present site on a NAMED warrant is outside class B by term 5's own
 /// licence, and it is load-bearing now that the arm is position-aware, because
@@ -1086,7 +1391,7 @@ fn has_identity_map_arm(half: &str) -> bool {
 /// that exempts everything — and it also pins that term 5 licenses an
 /// ASSERTION and never a FALLBACK, which is what "5-P is a warrant, not an
 /// exemption" means.
-fn forbidden_totaling(half: &str, term5: bool) -> Option<String> {
+fn forbidden_totaling(half: &str, warrant: Option<Term5Warrant>) -> Option<String> {
     let reader_end = READER_NEEDLES
         .iter()
         .filter_map(|n| half.rfind(n).map(|at| at + n.len()))
@@ -1111,7 +1416,7 @@ fn forbidden_totaling(half: &str, term5: bool) -> Option<String> {
                 .to_string(),
         );
     }
-    if (after.contains(".expect(") || after.contains(".unwrap()")) && !term5 {
+    if (after.contains(".expect(") || after.contains(".unwrap()")) && warrant.is_none() {
         return Some(
             "`expect`/`unwrap` CHAINED AFTER a reader call, with NO term-5 classification in \
              the site's tag. An assertion is admissible only on a NAMED warrant (`5-K` or \
@@ -1177,10 +1482,8 @@ fn no_reader_line_totals_the_option_into_a_seat() {
                     .get(&ln)
                     .filter(|t| t.trailing)
                     .or_else(|| by_end.get(&ln.saturating_sub(1)).filter(|t| !t.trailing));
-                let term5 = tag.is_some_and(|t| {
-                    t.text.contains("CTRL read 5-K") || t.text.contains("CTRL read 5-P")
-                });
-                if let Some(why) = forbidden_totaling(half, term5) {
+                let warrant = tag.and_then(|t| tag_warrant(&t.text));
+                if let Some(why) = forbidden_totaling(half, warrant) {
                     failures.push(format!("{rel}:{ln} — {why}"));
                 }
             }
@@ -1468,20 +1771,22 @@ fn caller_composed_5k_rosters_still_match_the_tree() {
 /// `CONTROLLERLESS_PUSH_AUTHORITIES` list.
 ///
 /// **Measured cardinality at this base: 0**, so this arm's only input today is a
-/// planted one. It reds in **parent-charter 3c itself**, at build/test time —
-/// which is the gap it exists to close, because the roster's own arms fire on
+/// planted one — and THAT PLANT EXISTS, in
+/// `planted_inputs_discriminate_every_arm`, over the same
+/// `push_occupancies_in_source` detector and the same
+/// `push_occupancy_is_undeclared` decision this arm runs. Without it this
+/// sentence would be false: with a zero population and an empty declared list the
+/// assertion below would range over an empty collection and pass with its
+/// predicate inverted. It reds in **parent-charter 3c itself**, at build/test time
+/// — which is the gap it exists to close, because the roster's own arms fire on
 /// roster GROWTH (phase 1 or phase 3) and never in 3c, leaving 3c with
 /// discoverability rather than a mechanism.
 #[test]
 fn no_undeclared_controllerless_push_authority() {
     let census = walk_census();
-    let declared: BTreeSet<&str> = CONTROLLERLESS_PUSH_AUTHORITIES
-        .iter()
-        .map(|(s, _)| *s)
-        .collect();
     let mut failures = Vec::new();
     for (file, line, needle) in &census.push_occupancies {
-        if !declared.contains(file.as_str()) {
+        if push_occupancy_is_undeclared(CONTROLLERLESS_PUSH_AUTHORITIES, file) {
             failures.push(format!(
                 "{file}:{line} — undeclared production occupancy of `{needle}`. \
                  Parent-charter 3c is the phase that lands the first production push of a \
@@ -1494,6 +1799,142 @@ fn no_undeclared_controllerless_push_authority() {
     assert!(
         failures.is_empty(),
         "UNDECLARED CONTROLLERLESS PUSH:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// V-28 — EVERY LINE-KEYED CONSTANT'S STORED COORDINATE IS REGENERABLE: it is
+/// re-derived from its own `file` plus the shape its own prose `reason` declares,
+/// rather than trusted as a numeral.
+///
+/// THIS IS WHAT CLOSES THE FAIL-OPEN TAIL OF THE SYMBOL-KEYED RE-KEY DEFERRAL,
+/// and therefore what makes that deferral admissible at all. The census declines
+/// to re-key these constants on symbols because that needs type information a
+/// source census does not have — a genuine design blocker — but a deferred
+/// fail-open would not be admissible by this phase's own rule. Without this arm a
+/// drifted coordinate is invisible: an edit ABOVE a stored line moves a DIFFERENT
+/// site into an adjudication written for another one, the exemption inherits it,
+/// and every other arm stays green.
+///
+/// Keyed on the CONSTANTS by the line-keyed rule (see `line_keyed_entries`), so a
+/// new entry in any of the three is covered on arrival, and it asserts NO
+/// cardinality. Its paired positive and its three hostile legs are planted in
+/// `planted_inputs_discriminate_every_arm` over this same predicate — a
+/// correctly-stored coordinate must PASS, or the arm is satisfied by a predicate
+/// that reds every entry.
+#[test]
+fn every_line_keyed_coordinate_still_matches_its_reason() {
+    let mut failures = Vec::new();
+    let mut sources: BTreeMap<String, String> = BTreeMap::new();
+    let mut examined = 0usize;
+    for (constant, file, line, reason) in line_keyed_entries() {
+        let Some(path) = resolve_rel(file) else {
+            failures.push(format!(
+                "{constant}: stored file `{file}` resolves to no walked root — a stored \
+                 path the walk cannot reach is a coordinate nothing can regenerate"
+            ));
+            continue;
+        };
+        let src = sources.entry(file.to_string()).or_insert_with(|| {
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"))
+        });
+        examined += 1;
+        if let Err(why) = coordinate_still_matches_its_reason(src, line, reason) {
+            failures.push(format!("{constant}: {file}:{line} — {why}"));
+        }
+    }
+    // REACH-GUARD, mandatory and the whole of this arm's non-vacuity: an arm that
+    // resolved NO constants would be green and indistinguishable from a correct
+    // one, which is this run's single most-repeated failure mode. No FLOOR is
+    // asserted beyond non-zero, because a cardinality floor would contradict the
+    // "a zero-entry constant is a valid declared outcome" rule the roster arms
+    // carry.
+    assert!(
+        examined > 0,
+        "reach-guard: this arm examined ZERO line-keyed entries. A zero here is an \
+         instrument that never fired, not a clean tree."
+    );
+    assert!(
+        failures.is_empty(),
+        "LINE-KEYED COORDINATE DRIFT — a stored coordinate whose line no longer matches \
+         its reason is a PHASE-1 ESCAPE:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// V-30 — BUCKET (a) IS EMPTY OF *UNDECLARED* MEMBERS.
+///
+/// Bucket (a) is the raw occupancies of the governed field that survive inside
+/// inline `#[cfg(test)]` modules in walked `src/` roots — which this module's
+/// header declares IN the population while the reader key, being keyed on
+/// method-call spellings, is blind to them by construction (see the reader-key
+/// blindness residual above). Seven such members were measured at this phase's
+/// base. FOUR ARE ROUTED and THREE ARE DECLARED, and this arm holds both halves,
+/// because "declare all seven" is the degenerate reading the paired positive
+/// exists to refuse: a declaration is a RECORD, not a closure.
+///
+/// V-28 above keeps each declared entry honest against its own coordinate; the
+/// two rows are a PAIR and neither substitutes for the other.
+#[test]
+fn bucket_a_is_empty_of_undeclared_members() {
+    let mut failures = Vec::new();
+
+    // THE MANDATORY PAIRED POSITIVE: each routed member carries the accessor or
+    // the write authority at its measured occupancy.
+    let mut routed_total = 0usize;
+    for (file, spelling, expected) in BUCKET_A_ROUTED {
+        let path = resolve_rel(file).unwrap_or_else(|| panic!("resolve {file}"));
+        let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+        let found = src
+            .lines()
+            .filter(|line| code(line).contains(spelling))
+            .count();
+        routed_total += found;
+        if found != *expected {
+            failures.push(format!(
+                "{file} — `{spelling}` occurs {found} times, {expected} expected. A routed \
+                 bucket-(a) member that lost its accessor is an UNDECLARED member, which \
+                 is exactly the condition this arm states."
+            ));
+        }
+    }
+
+    // HOSTILE 1, AND THE ROW MUST NOT DEMAND ITS ROUTING. The routed write's
+    // sibling two lines below assigns a `GameObject`'s same-named field — a
+    // DIFFERENT type's field, outside this phase's governed class entirely — and
+    // it STAYS RAW. Pinned in BOTH directions by one count: route the sibling and
+    // this drops to 0; un-route the `StackEntry` write and it rises to 2.
+    let tg = resolve_rel("phase-ai/src/tactical_gate.rs").expect("resolve tactical_gate");
+    let tg_src = std::fs::read_to_string(&tg).unwrap_or_else(|e| panic!("read {tg:?}: {e}"));
+    let raw_siblings = tg_src
+        .lines()
+        .filter(|line| code(line).trim() == ".controller = P1;")
+        .count();
+    assert_eq!(
+        raw_siblings, 1,
+        "the routed write's `GameObject` sibling must remain RAW (a different type's \
+         field is outside this phase's class), and the `StackEntry` write beside it must \
+         stay routed. Found {raw_siblings} raw `.controller = P1;` lines, expected 1."
+    );
+
+    // THE CONDITION ITSELF: every member of the measured bucket is accounted for,
+    // either by routing or by declaration. A NEW raw occupancy that is neither is
+    // an undeclared member and reds here — fail-closed — and a member that
+    // silently left is a phase-1 escape reported the same way.
+    assert_eq!(
+        routed_total + BUCKET_A_DECLARED.len(),
+        7,
+        "BUCKET (a) ACCOUNTING: {routed_total} routed + {} declared != the 7 members \
+         measured at this phase's base. Growth is a phase-1 ESCAPE and is reported as \
+         one; shrinkage means a routed member lost its accessor or a declaration was \
+         deleted, leaving a known raw read with no record — which is the whole content \
+         of this condition.",
+        BUCKET_A_DECLARED.len()
+    );
+
+    assert!(
+        failures.is_empty(),
+        "BUCKET-(a) DEFECTS:\n  {}",
         failures.join("\n  ")
     );
 }
@@ -1674,20 +2115,128 @@ fn planted_inputs_discriminate_every_arm() {
             Ok(false),
             "{shape}: a `terminal` tag declares neither limb's shape"
         );
+        // (v) THE TIGHTENING'S OWN PAIRED NEGATIVE, and the ONLY leg that
+        // discriminates it: a name that is a PROPER SUBSTRING of a needle but
+        // not an identifier in it must RED. `controller` is a substring of
+        // `.by_default_controller(` and of three more needles, so under a
+        // substring join this tag PASSES while naming no reader at all. Legs
+        // (i)-(iv) are all satisfied by the substring join as well as by the
+        // full-width one, so none of them can witness the narrowing; this one
+        // can, which is what makes the narrowing admissible rather than untested.
+        let substring =
+            format!("{ctrl} read 6 | absence=n/a | closure shape `{shape}(controller)`");
+        assert!(
+            named_target_joins_reader_key(&substring, shape).is_err(),
+            "{shape}: a PROPER SUBSTRING of a needle names no reader and must RED"
+        );
     }
     // and the three REAL `keyed` sites each name a destination that is in the
     // key, so the limb is green on landing BECAUSE the sites were re-tagged to
-    // name their destinations — not because the limb is toothless.
+    // name their destinations — not because the limb is toothless. ROUTED THROUGH
+    // `named_target_joins_reader_key` rather than re-spelling the membership test
+    // here: two spellings of one predicate is the duplication CLAUDE.md's
+    // building-block rule refuses, and the loose one was the copy guarding the
+    // real destinations, so tightening only the helper would have left the file
+    // carrying two definitions of "joins the reader key" with the loose one live.
     for named in [
         "stack_object_controller",
         "announcement_window_controller",
         "targeting_source_controller",
     ] {
-        assert!(
-            READER_NEEDLES.iter().any(|n| n.contains(named)),
+        assert_eq!(
+            named_target_joins_reader_key(&format!("keyed({named})"), "keyed"),
+            Ok(true),
             "every destination a real `keyed` tag names must be in READER_NEEDLES: {named}"
         );
     }
+
+    // ---- THE PUSH-SIDE ARM'S ONLY POSSIBLE INPUT AT THIS BASE, PLANTED.
+    // MEASURED: `StackEntry::combat_damage(` has ZERO occurrences across the four
+    // walked roots (phase 3 creates the constructor; parent-charter 3c lands the
+    // first production push) and `CONTROLLERLESS_PUSH_AUTHORITIES` is empty — so
+    // `no_undeclared_controllerless_push_authority` ranges over an empty
+    // collection and WOULD PASS WITH ITS PREDICATE INVERTED. This is the plant
+    // that makes its rustdoc's "this arm's only input today is a planted one"
+    // true rather than aspirational. The needle is assembled at runtime so the
+    // census cannot count this file's own text.
+    let push_needle = format!("StackEntry{}combat_damage(", "::");
+    let planted_push = format!("    let e = {push_needle}id, PlayerId(0));\n");
+    let found = push_occupancies_in_source("planted.rs", &planted_push);
+    assert_eq!(
+        found.len(),
+        1,
+        "the push-authority detector must FIND a planted production occupancy — a \
+         detector the plant cannot reach leaves the arm vacuous"
+    );
+    assert!(
+        push_occupancy_is_undeclared(CONTROLLERLESS_PUSH_AUTHORITIES, &found[0].0),
+        "an UNDECLARED production push must RED: parent-charter 3c is the phase that \
+         lands the first controllerless push and it MUST re-warrant, widen or refuse \
+         every FIVE_P_ROSTER site before it does"
+    );
+    // PAIRED POSITIVE, mandatory: a DECLARED occupancy must PASS, or the arm is
+    // satisfied by a predicate that reds every push and 3c cannot land at all.
+    const PLANTED_DECLARED: &[(&str, &str)] = &[(
+        "planted.rs",
+        "the paired positive's declared push authority",
+    )];
+    assert!(
+        !push_occupancy_is_undeclared(PLANTED_DECLARED, &found[0].0),
+        "a DECLARED production push must PASS — the mandatory paired positive"
+    );
+    // and a file that is NOT the occupancy's own must not launder it.
+    assert!(
+        push_occupancy_is_undeclared(PLANTED_DECLARED, "other.rs"),
+        "the declaration is keyed on the occupancy's OWN file"
+    );
+
+    // ---- V-28's LEGS, over the SAME predicate the regenerability arm runs. The
+    // live population is fully compliant by construction, so a repo-scanning
+    // assertion for any of this is vacuous and only planted input separates a
+    // correct predicate from one that always passes.
+    let reason_ok = "prose that has to survive a disagreeing reader. \
+                     SHAPE AT THIS COORDINATE: `entry.controller = p`";
+    let planted_src = "fn f() {\n    entry.controller = p;\n}\n";
+    // THE MANDATORY PAIRED POSITIVE: a correctly-stored coordinate must PASS, or
+    // the arm is satisfied by a predicate that reds every entry and the three
+    // real constants become false reds.
+    assert_eq!(
+        coordinate_still_matches_its_reason(planted_src, 2, reason_ok),
+        Ok("entry.controller = p".to_string()),
+        "a correctly-stored coordinate must PASS — the mandatory paired positive"
+    );
+    // HOSTILE 1, THE FAIL-OPEN DIRECTION AND THE ONE THAT MATTERS: a DIFFERENT
+    // raw write has drifted into the stored coordinate. It is still a writer-key
+    // member, so a membership-only check stays green and the exemption silently
+    // inherits a site nobody adjudicated; the reason's own declared shape is what
+    // reds it. (The fail-CLOSED direction — the real site merely losing its
+    // exemption — is already loud.)
+    let drifted = "fn f() {\n    other.controller = q;\n    entry.controller = p;\n}\n";
+    assert!(
+        coordinate_still_matches_its_reason(drifted, 2, reason_ok).is_err(),
+        "an INHERITED exemption — a different raw write now sitting at the stored \
+         coordinate — must RED"
+    );
+    // a reason declaring NO shape reds, so the grammar cannot be escaped by
+    // omission: a bare numeral is a coordinate nothing can regenerate.
+    assert!(
+        coordinate_still_matches_its_reason(planted_src, 2, "prose only, no anchor").is_err(),
+        "a reason with no declared shape must RED"
+    );
+    // and a coordinate past the end of the file reds rather than silently
+    // resolving to nothing.
+    assert!(
+        coordinate_still_matches_its_reason(planted_src, 99, reason_ok).is_err(),
+        "a coordinate past the end of the file must RED"
+    );
+    // HOSTILE 2: a line-keyed constant with ZERO entries is a VALID declared
+    // outcome, so the arm cannot be satisfied by a floor on cardinality — only by
+    // its non-zero reach-guard over the constants it actually resolved.
+    const EMPTY_LINE_KEYED: &[(&str, usize, &str)] = &[];
+    assert!(
+        EMPTY_LINE_KEYED.is_empty(),
+        "a zero-entry line-keyed constant is a valid declared outcome"
+    );
 
     // ---- a term-3 tag naming no destination, and one with no "must show"
     // sentence, each red.
@@ -1723,14 +2272,29 @@ fn planted_inputs_discriminate_every_arm() {
     // (i) unlicensed assert-present chained AFTER the reader MUST red
     let unlicensed = format!("        let c = {rd}{dot}expect(\"why\");");
     assert!(
-        forbidden_totaling(code(&unlicensed), false).is_some(),
+        forbidden_totaling(code(&unlicensed), None).is_some(),
         "an after-chained `expect` with NO term-5 tag must RED"
+    );
+    // and the tag-alphabet mapping the real arm uses answers `None` for a tag
+    // naming no warrant kind, so the two halves of the carve-out agree.
+    assert_eq!(
+        tag_warrant(&format!("{ctrl} read 1a | absence=false | seat")),
+        None,
+        "a tag naming no term-5 warrant must license nothing"
+    );
+    assert_eq!(
+        tag_warrant(&format!("{ctrl} read 5-K | warrant: a guard")),
+        Some(Term5Warrant::KindWarrant)
+    );
+    assert_eq!(
+        tag_warrant(&format!("{ctrl} read 5-P | 3c re-adjudicates")),
+        Some(Term5Warrant::PhaseOrdering)
     );
     // (ii) THE PAIRED POSITIVE: the same site WITH a named `5-K`/`5-P` warrant
     // MUST PASS, or the arm is satisfied by a predicate that reds every
     // assert-present site and the three real ones are false reds.
     assert!(
-        forbidden_totaling(code(&unlicensed), true).is_none(),
+        forbidden_totaling(code(&unlicensed), Some(Term5Warrant::KindWarrant)).is_none(),
         "a LICENSED assert-present site (named 5-K/5-P warrant) must PASS — without \
          this positive the arm cannot distinguish a correct predicate from one that \
          reds every term-5 site"
@@ -1739,7 +2303,7 @@ fn planted_inputs_discriminate_every_arm() {
     // warrant, not an exemption", so a totaling still reds even when licensed.
     let fallback = format!("        let c = {rd}{dot}unwrap_or(seat);");
     assert!(
-        forbidden_totaling(code(&fallback), true).is_some(),
+        forbidden_totaling(code(&fallback), Some(Term5Warrant::PhaseOrdering)).is_some(),
         "a term-5 warrant must NOT license `unwrap_or` — it licenses the assertion \
          and forbids the fallback, exactly as it does at a 5-K site"
     );
@@ -1751,7 +2315,7 @@ fn planted_inputs_discriminate_every_arm() {
         format!("    assert_eq!(copy.unwrap(){dot}by_default_controller(), Some(P0));"),
     ] {
         assert!(
-            forbidden_totaling(code(&shared), false).is_none(),
+            forbidden_totaling(code(&shared), None).is_none(),
             "a totaling of a DIFFERENT Option sharing the line must NOT red: the \
              prohibition's subject is a totaling applied TO the controller read, \
              which on a line means CHAINED AFTER it — {shared}"
@@ -1772,6 +2336,27 @@ fn planted_inputs_discriminate_every_arm() {
     assert!(
         READER_NEEDLES.iter().any(|n| call_occurrences(half, n) > 0),
         "and the line must be recognised as naming a reader"
+    );
+    // AND THE ARM ITSELF MUST RED ON IT. The two assertions above establish only
+    // that the fixture reaches the detector's preconditions; neither invokes
+    // `forbidden_totaling`, so without this line `has_identity_map_arm` is
+    // exercised by NO test and the claim that this census closes all four
+    // identity spellings independently of the toolchain is unverified. (The
+    // detector was hand-traced correct against both `map_or(seat, |c| c)` and
+    // `map_or_else(|| x, |c| c)`; an untested instrument, not a broken one — and
+    // an untested instrument is what this line fixes.)
+    assert!(
+        forbidden_totaling(half, None).is_some(),
+        "the identity `map_or` totaling must RED through the arm's own predicate, \
+         not merely be visible to a fixture assertion"
+    );
+    // PAIRED NEGATIVE: a NON-identity map arm is the admissible spelling the
+    // widened live authorities use, so it must NOT red — else the detector is
+    // satisfied by one that reds every `map_or`.
+    let non_identity = format!("    let s = entry{reader}{dot}map_or(false, |c| c == seat);\n");
+    assert!(
+        forbidden_totaling(code(&non_identity), None).is_none(),
+        "a NON-identity map arm is the admissible narrowing and must NOT red"
     );
 
     // ---- M1 x DEFINING-MODULE KEY: a `self.controller` read planted in the

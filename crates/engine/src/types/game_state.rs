@@ -21913,8 +21913,15 @@ impl StackEntry {
     }
 }
 
-/// CR 102.2 + CR 102.3: "controlled by a seat OTHER than `seat`" — term 1b of
+/// CR 112.2 + CR 113.8: "controlled by a seat OTHER than `seat`" — term 1b of
 /// the narrowing vocabulary, as one authority instead of one spelling per site.
+///
+/// Those two rules are the authority for the `Option`'s PRESENCE and ABSENCE,
+/// which is the only rules question this predicate decides: CR 112.2 — "A
+/// spell's controller is, by default, the player who put it on the stack. Every
+/// spell has a controller" — and CR 113.8, the activated/triggered-ability
+/// controller including its owner fallback. A stack object outside those two
+/// rules' subjects is what an absent controller MEANS here.
 ///
 /// **An absent controller answers `false`, and that is the whole point.** With
 /// no controller there is no *other* seat for the object to be controlled by, so
@@ -21926,7 +21933,25 @@ impl StackEntry {
 /// Takes the `Option` rather than a `PlayerId` deliberately: a predicate that
 /// cannot see absence cannot decide it, which is exactly why term 2's relation
 /// helper (`game::players::is_opponent`) must be narrowed AT its call sites
-/// while this one narrows inside itself.
+/// while this one narrows inside itself. CR 102.2 + CR 102.3 belong to THAT
+/// distinction and to nothing else in this function: they define `opponent` as a
+/// relation between **players**, and the other seat here need not be an opponent
+/// — it can be a cost payer, a proposal driver or an ability controller — which
+/// is why 1b is a seat question and not term 2.
+///
+/// DEVIATION FROM THE PLAN, recorded rather than silent: plan §15's drafted
+/// rustdoc for this function cites `CR 102.2 + CR 102.3` on the OPENING line,
+/// i.e. as the authority for the presence/absence verdict. Grep-verified against
+/// `docs/MagicCompRules.txt` before this annotation landed, CR 102.2 is "In a
+/// two-player game, a player's opponent is the other player" and CR 102.3 is the
+/// team-game teammates/opponents rule — both player-to-player RELATIONS that say
+/// nothing about who controls an object. That is the contrast case this doc's own
+/// third paragraph insists term 1b is *not*, so the drafted citation named the
+/// contrast case as its authority. Under CLAUDE.md's rules-correctness rule a
+/// verified-wrong citation is not shippable, so the controller-presence authority
+/// is CR 112.2 (+ CR 113.8) and CR 102.2 / CR 102.3 are kept only in the sentence
+/// that distinguishes 1b from term 2. Behaviour is unchanged; only the cited rule
+/// is.
 ///
 /// In this phase every controller is present, so this is equivalent to the `!=`
 /// each call site spelled before. Its absent-controller verdict is nonetheless

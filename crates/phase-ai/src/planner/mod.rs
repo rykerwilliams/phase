@@ -2965,33 +2965,204 @@ pub(crate) mod tests {
     /// ("run once to confirm no change. No baseline refresh") ONLY because this
     /// claim holds. If it cannot be made to hold, that is a DECISION REVISION,
     /// not a plan choice.
+    ///
+    /// THE BOUND ON WHAT THIS GUARANTEES, because the natural assumption is
+    /// wider than the truth: **this differential's claim is the CONTROLLER FOLD,
+    /// not `quick_state_hash` generally.** That one site is discriminating on
+    /// this fixture AND separately reach-guarded (guard 1 forces the stack
+    /// non-empty so the fold executes; guard 2 forces two boards differing only
+    /// in that controller to different digests), so nothing here rests on the
+    /// rest of the fold — but over the fixture's other 45 sites this is a WEAK
+    /// general regression guard, and a reader who takes it for a broad one will
+    /// be wrong. MEASURED STATICALLY over the fold and
+    /// `creature_spell_on_stack_state`'s defaults: **46 fold sites — 10
+    /// DISCRIMINATING, 24 writing a TYPE-DEFAULT (0 / false / `None` / empty),
+    /// 12 writing NOTHING AT ALL** (empty-iteration loops and false branches:
+    /// the `day_night` Day/Night arms, the `hand` / `graveyard` /
+    /// `mana_pool.units()` / `transient_continuous_effects` loop bodies, both
+    /// `combat` reads, the `resolution_stack` projection, and the three inside
+    /// the positive-counters `if`). Consequences differ per bucket and that is
+    /// why the split is reported rather than a single "degenerate" count:
+    /// deleting any of the **12** from production is INVISIBLE here, while
+    /// deleting one of the 34 that execute is visible even when it writes a zero
+    /// (measured: a zero `u64` and an empty collection both move a
+    /// `DefaultHasher` digest); and among the **24**, substituting one
+    /// same-typed default site for another is invisible. REGENERATE the counts
+    /// by enumerating the fold's sites —
+    /// `sed -n '386,525p' crates/phase-ai/src/planner/mod.rs | grep -vE '^\s*//'
+    /// | grep -cE '\.hash\(&mut hasher\)|hash_rules_projection'`, which yields
+    /// exactly the **46** (re-measured: 46) — then classifying each against the
+    /// fixture builder plus the two constructors it bottoms out in
+    /// (`Player::default`, `GameObject::new`). Swap `-c` for `-n` to list them;
+    /// add `|^\s*(for|if|match) ` to the alternation to see the 14 GATING
+    /// constructs too, which is what decides the "writes nothing" bucket but is
+    /// not itself a fold site.
+    /// This limit is PRE-EXISTING and not a defect to repair: widening the
+    /// fixture would strengthen the incidental guard and would change nothing
+    /// about the claim above.
     #[test]
     fn quick_state_hash_folds_the_controller_payload_not_the_option() {
-        /// The replica. It folds the `PlayerId` PAYLOAD directly, exactly as
-        /// production did BEFORE the accessor existed. NOT derived from
-        /// production and never re-synchronised from it.
-        fn replica_controller_fold(state: &GameState) -> u64 {
+        /// THE REPLICA. It folds the `PlayerId` PAYLOAD of each stack entry's
+        /// controller DIRECTLY, exactly as production did BEFORE the accessor
+        /// existed. NOT derived from production and never re-synchronised from
+        /// it.
+        ///
+        /// IT REPLICATES THE WHOLE OF `quick_state_hash` AND NOT JUST ITS STACK
+        /// LOOP, AND THAT IS THE DIFFERENCE BETWEEN AN INSTRUMENT AND A
+        /// TAUTOLOGY. Both sides write into ONE sequential `DefaultHasher`, so
+        /// the only assertion that can compare against PRODUCTION's digest
+        /// rather than against a second test-local copy of its stack loop is one
+        /// over the whole byte stream. An earlier form of this test compared two
+        /// test-local folds: had production's fold at `quick_state_hash` started
+        /// hashing the `Option`, NEITHER local copy would have moved and the
+        /// assertion would still have passed — i.e. it did not measure its own
+        /// stated subject.
+        ///
+        /// THE ONE DIVERGENCE FROM PRODUCTION'S TEXT IS DELIBERATE AND IS THE
+        /// INSTRUMENT: the stack loop below folds `entry.controller` raw. Every
+        /// other line is the same fold in the same order, because the digest is
+        /// order-dependent.
+        ///
+        /// # THE REPAIR PROTOCOL ON DRIFT — READ THIS BEFORE EDITING ANYTHING
+        /// HERE, BECAUSE THE OBVIOUS REPAIR DESTROYS THE INSTRUMENT
+        ///
+        /// A digest is holistic: an unrelated field added to `quick_state_hash`
+        /// moves its byte stream, this replica's does not move, and the
+        /// differential REDS. That red is a true signal with a false-looking
+        /// cause, and the repair that first suggests itself — **re-copy
+        /// `quick_state_hash`'s body over this one** — is the one repair that
+        /// must never be made. Re-copying makes the replica a *derivative* of
+        /// production, after which the two agree **by construction** and the
+        /// assertion is a tautology: it would then pass even if production had
+        /// started folding the `Option`, which is the single thing it exists to
+        /// refuse. **That is the same circularity that makes this test's own
+        /// `entry.controller` fold un-routable** — an instrument repaired from
+        /// its subject stops being an instrument.
+        ///
+        /// So, on a red here, in this order:
+        ///
+        /// 1. **Identify WHICH field diverged** — bisect by commenting fields out
+        ///    of both sides, or diff the two bodies. Do not guess.
+        /// 2. **If the diverging field is the stack-entry CONTROLLER FOLD, STOP.
+        ///    This is not drift.** It is the defect this test exists to catch:
+        ///    production has begun hashing the `Option`, every transposition key
+        ///    in the planner has moved, and the repair belongs in
+        ///    `quick_state_hash`, not here. Per this test's own doc comment,
+        ///    `cargo ai-gate`'s deferral to parent-charter 3d rests on this
+        ///    claim, so if it cannot be made to hold that is a **DECISION
+        ///    REVISION, not a plan choice** — escalate rather than edit.
+        /// 3. **Otherwise RE-DERIVE that one field's fold from the FIELD's own
+        ///    meaning, and add it here — never paste production's line, and
+        ///    never paste more than the one field.** Ask "what does this field
+        ///    contribute to a position's identity, and in what order", answer it
+        ///    from the field, then write the fold. The replica must remain
+        ///    something that would agree with production *because both are
+        ///    correct*, not because one was copied from the other.
+        /// 4. **Never touch the controller line while repairing an unrelated
+        ///    field.** It is the only line here that is not a replica of anything
+        ///    current — it replicates what production did BEFORE the accessor
+        ///    existed, on purpose.
+        ///
+        /// The token-level identity of the two bodies is therefore evidence that
+        /// the replica is FAITHFUL TODAY, and is **not** a licence to maintain it
+        /// by re-copying tomorrow.
+        fn replica_quick_state_hash(state: &GameState) -> u64 {
             let mut hasher = DefaultHasher::new();
-            for entry in &state.stack {
-                entry.source_id.hash(&mut hasher);
-                entry.controller.hash(&mut hasher);
+
+            state.turn_number.hash(&mut hasher);
+            state.active_player.hash(&mut hasher);
+            state.phase.hash(&mut hasher);
+            state.priority_player.hash(&mut hasher);
+            state.lands_played_this_turn.hash(&mut hasher);
+            state.priority_pass_count.hash(&mut hasher);
+            state.next_object_id.hash(&mut hasher);
+            state.spells_cast_this_turn.hash(&mut hasher);
+
+            match &state.day_night {
+                None => 0u8.hash(&mut hasher),
+                Some(DayNight::Day) => 1u8.hash(&mut hasher),
+                Some(DayNight::Night) => 2u8.hash(&mut hasher),
             }
-            hasher.finish()
-        }
-        /// Production's own controller fold, isolated to the same subject so the
-        /// two are comparable without replicating the whole of
-        /// `quick_state_hash`.
-        fn production_controller_fold(state: &GameState) -> u64 {
-            let mut hasher = DefaultHasher::new();
-            for entry in &state.stack {
-                entry.source_id.hash(&mut hasher);
-                // CTRL read 4 | absence=n/a in this phase | → the replica's own
-                // hasher; the `None` arm writes NOTHING, which is what keeps the
-                // key value identical. DEFERRED(phase 3): the distinguishing arm.
-                if let Some(c) = entry.by_default_controller() {
-                    c.hash(&mut hasher);
+            state.monarch.hash(&mut hasher);
+            state.command_zone.hash(&mut hasher);
+
+            for player in &state.players {
+                player.life.hash(&mut hasher);
+                player.energy.hash(&mut hasher);
+                player.hand.len().hash(&mut hasher);
+                for &id in &player.hand {
+                    id.hash(&mut hasher);
+                }
+                player.library.len().hash(&mut hasher);
+                player.graveyard.len().hash(&mut hasher);
+                for &id in &player.graveyard {
+                    id.hash(&mut hasher);
+                }
+                player.mana_pool.total().hash(&mut hasher);
+                for unit in player.mana_pool.units() {
+                    unit.color.hash(&mut hasher);
                 }
             }
+
+            state.battlefield.hash(&mut hasher);
+            state.exile.len().hash(&mut hasher);
+            state.stack.len().hash(&mut hasher);
+            for entry in &state.stack {
+                entry.source_id.hash(&mut hasher);
+                // THE INSTRUMENT'S ONE LINE. A raw payload fold, held
+                // independent of production BY CONSTRUCTION — it is what
+                // production's `if let Some(c) = entry.by_default_controller()`
+                // must remain byte-equal to. Routing it through the accessor
+                // would make it fold `Option<PlayerId>`, which is the exact
+                // thing this test exists to prove production does NOT do, after
+                // which the assertion passes for the wrong reason.
+                entry.controller.hash(&mut hasher);
+            }
+
+            if let Some(combat) = &state.combat {
+                combat.attackers.len().hash(&mut hasher);
+                combat.blocker_assignments.len().hash(&mut hasher);
+            }
+
+            state.transient_continuous_effects.len().hash(&mut hasher);
+            for effect in &state.transient_continuous_effects {
+                effect.source_id.hash(&mut hasher);
+            }
+
+            state.delayed_triggers.len().hash(&mut hasher);
+
+            let has_resolution_frames = !state.resolution_stack.is_empty();
+            has_resolution_frames.hash(&mut hasher);
+            if has_resolution_frames {
+                hash_rules_projection(&state.resolution_stack, "resolution stack", &mut hasher);
+            }
+            state.pending_replacement.is_some().hash(&mut hasher);
+            state.pending_trigger.is_some().hash(&mut hasher);
+
+            state.restrictions.len().hash(&mut hasher);
+
+            for &obj_id in &state.battlefield {
+                if let Some(obj) = state.objects.get(&obj_id) {
+                    obj.tapped.hash(&mut hasher);
+                    obj.power.hash(&mut hasher);
+                    obj.toughness.hash(&mut hasher);
+                    obj.damage_marked.hash(&mut hasher);
+                    obj.controller.hash(&mut hasher);
+                    if has_positive_counters(&obj.counters) {
+                        let mut counter_entries: Vec<_> =
+                            positive_counter_entries(&obj.counters).collect();
+                        counter_entries.sort_by_key(|(counter_type, _)| counter_type.as_str());
+                        counter_entries.len().hash(&mut hasher);
+                        for (counter_type, count) in counter_entries {
+                            counter_type.hash(&mut hasher);
+                            count.hash(&mut hasher);
+                        }
+                    } else {
+                        0usize.hash(&mut hasher);
+                    }
+                }
+            }
+
             hasher.finish()
         }
 
@@ -3030,17 +3201,31 @@ pub(crate) mod tests {
              assertion below is comparing two hashes that ignore the field"
         );
 
-        // THE DIFFERENTIAL: production's fold equals the payload-folding replica.
+        // REACH-GUARD 3: the replica is a replica OF PRODUCTION's byte stream,
+        // so it must disagree with production when the controller disagrees. Two
+        // functions that answered a constant would satisfy the differential
+        // below for every board.
+        assert_ne!(
+            replica_quick_state_hash(&a),
+            replica_quick_state_hash(&b),
+            "reach guard: the replica's own fold must be load-bearing too, else \
+             the differential compares two constants"
+        );
+
+        // THE DIFFERENTIAL, AGAINST PRODUCTION ITSELF: `quick_state_hash`'s own
+        // digest equals the payload-folding replica's. This is the assertion
+        // whose subject is production; a differential between two test-local
+        // folds would not move if production started hashing the `Option`.
         assert_eq!(
-            production_controller_fold(&a),
-            replica_controller_fold(&a),
+            quick_state_hash(&a),
+            replica_quick_state_hash(&a),
             "production must fold the PlayerId PAYLOAD, not the Option: \
              `Hash for Option<T>` writes a discriminant first, so routing the fold \
              through the Option would move EVERY transposition key in the planner"
         );
         assert_eq!(
-            production_controller_fold(&b),
-            replica_controller_fold(&b),
+            quick_state_hash(&b),
+            replica_quick_state_hash(&b),
             "and for the second board too, so the identity is not an accident of \
              one seat"
         );

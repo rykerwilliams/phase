@@ -53,7 +53,10 @@ fn stack_has_redirectable_threat(
 ) -> bool {
     let spellskite_target = TargetRef::Object(spellskite_id);
     state.stack.iter().enumerate().any(|(entry_index, entry)| {
-        if entry.controller == ai_player {
+        // CTRL read 1a | absence=false | "controlled by the AI?" — absence ⇒ false
+        // ⇒ the early `return false` is NOT taken ⇒ a controllerless entry is
+        // still considered as a redirect candidate. Fail-closed.
+        if entry.by_default_controller() == Some(ai_player) {
             return false;
         }
         let Some(ability) = entry.ability() else {

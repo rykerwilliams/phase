@@ -161,7 +161,7 @@ fn perplexing_chimera_trigger_reaches_the_stack() {
         .clone();
     assert_eq!(
         stack_object_controller(commit.state(), &spell_entry),
-        P0,
+        Some(P0),
         "the exchange must swap the spell to the Chimera's controller (P0)"
     );
 

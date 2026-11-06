@@ -171,7 +171,14 @@ pub fn information_fingerprint(state: &GameState, contract: &AiDecisionContract)
     for entry in &visible.stack {
         parts.push(format!(
             "stack:{}:src={}:ctrl={}",
-            entry.id.0, entry.source_id.0, entry.controller.0
+            entry.id.0,
+            entry.source_id.0,
+            // CTRL read 3 | absence=n/a | → an LLM decision FINGERPRINT prompt
+            // string, a representation surface that must SHOW absence rather than
+            // decide with it — it shows what the state IS and may not invent a
+            // seat; widens in phase 3, which names this file in its
+            // own scope rule for discoverability.
+            entry.controller_for_unwidened_representation().0
         ));
     }
 

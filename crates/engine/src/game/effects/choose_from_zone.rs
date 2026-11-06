@@ -2195,7 +2195,13 @@ fn object_ids_in_player_zone(state: &GameState, player: PlayerId, zone: Zone) ->
         Zone::Stack => state
             .stack
             .iter()
-            .filter(|entry| entry.controller == player)
+            // CTRL read 1a | absence=false | "controlled by this seat?" —
+            // enclosing expression: `filter` DROPS the absent-controller entry
+            // rather than retaining it with a false verdict. Stated because a
+            // dropped element and a retained-but-false element are different
+            // downstream: the entry simply does not appear among the choices,
+            // which is the fail-closed direction.
+            .filter(|entry| entry.by_default_controller() == Some(player))
             .map(|entry| entry.id)
             .collect(),
         Zone::Command => Vec::new(),

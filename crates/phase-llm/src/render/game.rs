@@ -154,7 +154,10 @@ fn push_stack(out: &mut String, state: &GameState, viewer: PlayerId) {
             "{}. {} (controlled by {})\n",
             index + 1,
             name,
-            seat_label(entry.controller, viewer)
+            // CTRL read 3 | absence=n/a | → `seat_label(PlayerId, viewer)`, an LLM
+            // seat LABEL that must SHOW absence rather than invent a seat; widens
+            // in phase 3. Its CR 405.1 render-ordering comment is preserved.
+            seat_label(entry.controller_for_unwidened_representation(), viewer)
         ));
     }
 }

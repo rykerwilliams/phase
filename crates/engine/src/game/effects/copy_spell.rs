@@ -2911,8 +2911,10 @@ mod tests {
         assert_eq!(state.stack.len(), 2);
         let copy_entry = state.stack.back().unwrap();
         assert_eq!(
-            copy_entry.controller,
-            PlayerId(1),
+            // CTRL read 1a | absence=false | "controlled by P1?" — absence ⇒ false ⇒ the
+            // equality fails and the assertion reds, which is fail-closed.
+            copy_entry.by_default_controller(),
+            Some(PlayerId(1)),
             "the copy must be controlled by the targeted player, not the caster"
         );
         let copy_obj = state
@@ -2974,8 +2976,10 @@ mod tests {
 
         let copy_entry = state.stack.back().unwrap();
         assert_eq!(
-            copy_entry.controller,
-            PlayerId(0),
+            // CTRL read 1a | absence=false | "controlled by P0?" — absence ⇒ false ⇒ the
+            // equality fails and the assertion reds, which is fail-closed.
+            copy_entry.by_default_controller(),
+            Some(PlayerId(0)),
             "a copy of a targeted spell is controlled by the copier (P0)"
         );
     }

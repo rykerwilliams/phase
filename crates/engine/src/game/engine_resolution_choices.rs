@@ -10147,7 +10147,13 @@ pub(crate) fn run_batch_completion(
             let matches_resolving_ripple =
                 state.resolving_stack_entry.as_ref().is_some_and(|entry| {
                     entry.source_id == source_id
-                        && entry.controller == player
+                        // CTRL read 1a | absence=false | "controlled by this seat?" —
+                        // a CONJUNCT, so absence ⇒ false ⇒ the conjunction is false ⇒
+                        // `matches_resolving_ripple` is false, which is fail-closed.
+                        // NO kind warrant: the `matches!(&entry.kind, …)` conjunct
+                        // below sits AFTER this read in evaluation order, and a guard
+                        // that sits after the read does not warrant it.
+                        && entry.by_default_controller() == Some(player)
                         && matches!(
                             &entry.kind,
                             crate::types::game_state::StackEntryKind::TriggeredAbility {

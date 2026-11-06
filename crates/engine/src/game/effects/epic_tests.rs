@@ -873,7 +873,25 @@ fn other_order(state: &GameState) -> GameState {
     let (bottom, top) = (other.stack[0].clone(), other.stack[1].clone());
     for (slot, from) in [(0, &top), (1, &bottom)] {
         other.stack[slot].source_id = from.source_id;
-        other.stack[slot].controller = from.controller;
+        // CTRL read 6 | absence=n/a | → the `seat` local, Option-shaped; meaning:
+        // None means "this stack entry has no by-default controller". Closure
+        // shape `local`. Limb (i): ONE enumerated use, the `replace_controller`
+        // write immediately below, exhaustive over this `if let` body. Limb (ii):
+        // that use is a write OF THE GOVERNED FIELD, so per term 6's `local`
+        // shape it is a WRITER-KEY member taking that key's single admissible
+        // classification rather than limb (ii)'s second half — `local` never
+        // admits a second write INTO the field this run governs. Absence
+        // behaviour SKIP. This is the line that holds BOTH a write the writer key
+        // catches and a read no receiver pattern reaches (D4f's residual).
+        if let Some(seat) = from.by_default_controller() {
+            // CTRL write kind-warranted-write | absence=n/a | #[cfg(test)]
+            // push-order fixture shaper; the value is another entry's own
+            // by-default controller and the slot is a clone of it, so the write
+            // is value-identical to the field copy it replaces. NO call-site kind
+            // guard, like `analysis::resource`'s fixture shaper — which is why
+            // phase 4's move-inside is a real change and not a restatement.
+            other.stack[slot].replace_controller(seat);
+        }
         other.stack[slot].kind = from.kind.clone();
     }
     other
@@ -940,7 +958,10 @@ fn endless_swarm_copies_itself_at_the_casters_next_upkeep() {
         .expect("a trigger is on the stack");
     assert!(
         matches!(top.kind, StackEntryKind::TriggeredAbility { .. })
-            && top.controller == P0
+            // CTRL read 1a | absence=false | "controlled by P0?" — a CONJUNCT, so
+            // absence ⇒ false ⇒ the conjunction is false and the assertion reds,
+            // which is the fail-closed direction for a reach guard.
+            && top.by_default_controller() == Some(P0)
             && top.source_id == swarm
             && matches!(
                 top.ability().map(|ability| &ability.effect),
@@ -984,7 +1005,12 @@ fn equal_snapshot_epic_group_auto_orders() {
     assert!(state
         .stack
         .iter()
-        .all(|entry| entry.controller == P1 && entry.source_id == swarm));
+        // CTRL read 1a | absence=false | "controlled by P1?"
+        //
+        // RIDER FIRES — DIRECTION REVERSAL: the enclosing expression is a
+        // UNIVERSALLY QUANTIFIED affirmative, which an absent member FLIPS, so
+        // `all` goes true → false and the assertion reds. Fail-closed for a test.
+        .all(|entry| entry.by_default_controller() == Some(P1) && entry.source_id == swarm));
 
     let hand = state.players[1].hand.len();
     assert!(hand > 0, "reach-guard: each copy has a card to count");

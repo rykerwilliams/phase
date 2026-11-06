@@ -447,7 +447,19 @@ pub fn quick_state_hash(state: &GameState) -> u64 {
     state.stack.len().hash(&mut hasher);
     for entry in &state.stack {
         entry.source_id.hash(&mut hasher);
-        entry.controller.hash(&mut hasher);
+        // CTRL read 4 | absence=n/a in this phase | → a transposition cache key.
+        // `if let Some(c)` and NOT `.map(..)` + `unwrap`, and NOT a fold of the
+        // `Option` itself: `Hash for Option<T>` writes a DISCRIMINANT before the
+        // payload, so hashing the `Option` would move EVERY transposition key in
+        // the planner — a defect in the phase whose entire claim is behavioural
+        // identity. The `None` arm must write NOTHING here to keep the key value
+        // identical (MEASURED: `h(if let Some(c) = Some(p) { c.hash(h) }) ==
+        // h(p.hash(h))`). DEFERRED(phase 3): term 4's second obligation — that
+        // the key be DISTINGUISHING for an absent controller — needs the arm
+        // phase 3 adds, and there is no absent controller to distinguish yet.
+        if let Some(c) = entry.by_default_controller() {
+            c.hash(&mut hasher);
+        }
     }
 
     // Combat state (attacker/blocker counts during combat phases)
@@ -2916,6 +2928,122 @@ pub(crate) mod tests {
         budget.tick();
         budget.tick();
         assert!(budget.exhausted());
+    }
+
+    /// THE INSTRUMENT for phase-1 cache-key value identity. A DIFFERENTIAL
+    /// assertion in the same build: production's `quick_state_hash` over a
+    /// fixture board must equal a test-local replica that folds the `PlayerId`
+    /// PAYLOAD directly.
+    ///
+    /// THE REPLICA IS THE INSTRUMENT AND IS NEVER RE-SYNCHRONISED FROM
+    /// PRODUCTION. A replica repaired by re-copying production copies the defect
+    /// in. If this reds, production started hashing the `Option`
+    /// (discriminant-first) and every transposition key in the planner moved — a
+    /// defect, in the phase whose entire claim is behavioural identity, not a
+    /// side effect.
+    ///
+    /// IT PASSES AT BASE, AND THAT IS ITS DESIGN. Production already folds the
+    /// payload, so this is a REGRESSION GUARD on the term-4 narrowing — the only
+    /// edit that could make production hash the `Option` — not a discriminating
+    /// test for a separable mechanic.
+    ///
+    /// NO PINNED LITERAL DIGEST, here or on `search_position_hash`:
+    /// `DefaultHasher`'s output is not stable across toolchains, a pinned literal
+    /// would red on an unrelated toolchain bump, and it would be repaired by
+    /// re-pinning — which destroys the instrument. Every existing assertion over
+    /// these hashes compares two in-build computations and none pins a digest.
+    /// The premise is a RELATION, not a number: `Hash for Option<T>` writes a
+    /// discriminant before the payload, so `h(Some(p)) != h(p)` while
+    /// `h(if let Some(c) = Some(p) { c.hash(..) }) == h(p.hash(..))`.
+    ///
+    /// `search_position_hash`'s phase-1 identity is a COROLLARY of this one: it
+    /// has no direct controller read and this phase changes neither the field's
+    /// type nor its serde spelling. Its shape-driven identity is phase 3's
+    /// claim 1.
+    ///
+    /// WHAT RESTS ON THIS: `cargo ai-gate` stays deferred to parent-charter 3d
+    /// ("run once to confirm no change. No baseline refresh") ONLY because this
+    /// claim holds. If it cannot be made to hold, that is a DECISION REVISION,
+    /// not a plan choice.
+    #[test]
+    fn quick_state_hash_folds_the_controller_payload_not_the_option() {
+        /// The replica. It folds the `PlayerId` PAYLOAD directly, exactly as
+        /// production did BEFORE the accessor existed. NOT derived from
+        /// production and never re-synchronised from it.
+        fn replica_controller_fold(state: &GameState) -> u64 {
+            let mut hasher = DefaultHasher::new();
+            for entry in &state.stack {
+                entry.source_id.hash(&mut hasher);
+                entry.controller.hash(&mut hasher);
+            }
+            hasher.finish()
+        }
+        /// Production's own controller fold, isolated to the same subject so the
+        /// two are comparable without replicating the whole of
+        /// `quick_state_hash`.
+        fn production_controller_fold(state: &GameState) -> u64 {
+            let mut hasher = DefaultHasher::new();
+            for entry in &state.stack {
+                entry.source_id.hash(&mut hasher);
+                // CTRL read 4 | absence=n/a in this phase | → the replica's own
+                // hasher; the `None` arm writes NOTHING, which is what keeps the
+                // key value identical. DEFERRED(phase 3): the distinguishing arm.
+                if let Some(c) = entry.by_default_controller() {
+                    c.hash(&mut hasher);
+                }
+            }
+            hasher.finish()
+        }
+
+        let a = creature_spell_on_stack_state();
+
+        // REACH-GUARD 1, and the arm that matters most: the fixture board
+        // actually HAS a stack entry. Without it the controller fold is never
+        // reached and every assertion below is vacuous.
+        assert!(
+            !a.stack.is_empty(),
+            "reach guard: the fixture must have a stack entry, or the controller \
+             fold is never reached and this test is vacuous"
+        );
+
+        // REACH-GUARD 2: the fold is LOAD-BEARING in the key. Two boards
+        // differing ONLY in that stack entry's controller must not collide, so
+        // assertion 3 is not comparing two hashes that ignore the field.
+        let mut b = a.clone();
+        b.stack
+            .back_mut()
+            .expect("reach guard 1 established a stack entry")
+            // CTRL write kind-warranted-write | absence=n/a | the fixture shaper for
+            // reach-guard 2; no call-site kind guard
+            .replace_controller(P1);
+        assert_ne!(
+            // CTRL read 1a | absence=false | reach guard: the two boards differ
+            a.stack.back().unwrap().by_default_controller(),
+            // CTRL read 1a | absence=false | reach guard: ...in this controller
+            b.stack.back().unwrap().by_default_controller(),
+            "reach guard: the two boards must actually differ in that controller"
+        );
+        assert_ne!(
+            quick_state_hash(&a),
+            quick_state_hash(&b),
+            "the controller fold must be LOAD-BEARING in the key, or the identity \
+             assertion below is comparing two hashes that ignore the field"
+        );
+
+        // THE DIFFERENTIAL: production's fold equals the payload-folding replica.
+        assert_eq!(
+            production_controller_fold(&a),
+            replica_controller_fold(&a),
+            "production must fold the PlayerId PAYLOAD, not the Option: \
+             `Hash for Option<T>` writes a discriminant first, so routing the fold \
+             through the Option would move EVERY transposition key in the planner"
+        );
+        assert_eq!(
+            production_controller_fold(&b),
+            replica_controller_fold(&b),
+            "and for the second board too, so the identity is not an accident of \
+             one seat"
+        );
     }
 
     #[test]

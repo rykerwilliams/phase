@@ -331,7 +331,10 @@ fn eligible_chain_spell(
         return None;
     }
     state.stack.iter().find_map(|entry| {
-        (entry.controller == caster)
+        // CTRL read 1a | absence=false | "controlled by the caster?" — absence ⇒
+        // false ⇒ `then` yields `None` ⇒ `find_map` skips this entry and keeps
+        // looking, which is the fail-closed direction for an offer lookup.
+        (entry.by_default_controller() == Some(caster))
             .then(|| entry.ability())
             .flatten()
             .filter(|ability| {
@@ -414,7 +417,9 @@ fn has_exact_initial_transcript(
     };
 
     original_chain.id == spell_id
-        && original_chain.controller == caster
+        // CTRL read 1a | absence=false | "controlled by the caster?" — a
+        // CONJUNCT, so absence ⇒ false ⇒ the conjunction is false.
+        && original_chain.by_default_controller() == Some(caster)
         && matches!(
             &original_chain.kind,
             crate::types::game_state::StackEntryKind::Spell {
@@ -422,7 +427,9 @@ fn has_exact_initial_transcript(
                 ..
             } if is_chain_shape(ability)
         )
-        && magecraft_trigger.controller == caster
+        // CTRL read 1a | absence=false | the same question on the magecraft
+        // trigger; a CONJUNCT, so absence ⇒ false ⇒ the conjunction is false.
+        && magecraft_trigger.by_default_controller() == Some(caster)
         && state
             .objects
             .get(&magecraft_trigger.source_id)
@@ -757,7 +764,18 @@ fn stack_contains_only_chain_and_magecraft(
     offer: &PrecastShortcutOfferRuntime,
 ) -> bool {
     state.stack.iter().all(|entry| {
-        entry.controller == offer.caster
+        // CTRL read 1a | absence=false | "controlled by the offer's caster?"
+        //
+        // RIDER FIRES — DIRECTION REVERSAL. The predicate's absence answer is
+        // `false`, but the enclosing expression is a UNIVERSALLY QUANTIFIED
+        // affirmative, which an absent member FLIPS: `all` goes true → false the
+        // moment a controllerless entry is on the stack. (An existential `any`
+        // would be unmoved; that asymmetry is why the direction is recorded per
+        // enclosing expression and not per predicate.) The reversal is
+        // fail-closed here: `stack_contains_only_chain_and_magecraft` returns
+        // false, so the precast shortcut is NOT offered. Behaviourally observable
+        // only in phase 3.
+        entry.by_default_controller() == Some(offer.caster)
             && entry.ability().is_some_and(|ability| {
                 is_chain_shape(ability) || is_fixed_magecraft_ability(ability)
             })

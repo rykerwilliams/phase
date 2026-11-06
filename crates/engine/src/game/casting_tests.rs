@@ -24113,7 +24113,9 @@ fn spell_is_on_stack_during_target_selection() {
     assert_eq!(state.stack.len(), 1);
     let entry = &state.stack[0];
     assert_eq!(entry.id, obj_id);
-    assert_eq!(entry.controller, PlayerId(0));
+    // CTRL read 1a | absence=false | "controlled by P0?" — absence ⇒ false ⇒ the
+    // equality fails and the assertion reds, which is fail-closed for a test.
+    assert_eq!(entry.by_default_controller(), Some(PlayerId(0)));
     // CR 601.2i: The placeholder entry has no ability attached yet —
     // `finalize_cast` fills it in after costs commit.
     match &entry.kind {
@@ -25469,7 +25471,10 @@ fn opponent_chooser_modal_spell_routes_mode_choice_to_opponent() {
     assert_eq!(state.stack.len(), 1, "the modal spell must be on the stack");
     let entry = &state.stack[0];
     assert_eq!(
-        entry.controller, caster,
+        // CTRL read 1a | absence=false | "controlled by the caster?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        entry.by_default_controller(),
+        Some(caster),
         "the resolved modal spell must be controlled by the caster"
     );
 }

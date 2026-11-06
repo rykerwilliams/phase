@@ -348,7 +348,18 @@ fn candidate_is_opponent_stack_object(
         return false;
     };
     state.stack.iter().any(|entry| {
-        entry.id == *object_id && crate::game::players::is_opponent(state, player, entry.controller)
+        entry.id == *object_id
+            && entry
+                // CTRL read 2 | absence=false | the RELATION-HELPER shape: the polarity
+                // decision is made in the callee (`game::players::is_opponent`), which
+                // takes a `PlayerId` and structurally cannot see absence, so the site
+                // narrows here with an absence-⇒-false combinator and may NOT total the
+                // `Option` into a seat. CR 102.2 + CR 102.3 make `opponent` a relation
+                // between players, so with no controller there is no player to stand in
+                // it. Enclosing `any(..)` is existentially quantified ⇒ unmoved by an
+                // absent member.
+                .by_default_controller()
+                .is_some_and(|c| crate::game::players::is_opponent(state, player, c))
     })
 }
 

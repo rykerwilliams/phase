@@ -262,7 +262,10 @@ pub(super) fn holds_reach(
         state
             .stack
             .iter()
-            .filter(move |entry| entry.controller == ai_player)
+            // CTRL read 1a | absence=false | "controlled by the AI?" — enclosing
+            // `filter` DROPS the absent-controller entry, so a controllerless
+            // entry never enters the AI's own-stack set. Fail-closed.
+            .filter(move |entry| entry.by_default_controller() == Some(ai_player))
     };
     if ai_stack().any(|entry| {
         entry

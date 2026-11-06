@@ -2743,7 +2743,10 @@ fn breena_triggers_when_defending_opponent_has_more_life_than_another_opponent()
         .iter()
         .filter(|entry| {
             entry.source_id == breena
-                && entry.controller == breena_controller
+                // CTRL read 1a | absence=false | "controlled by Breena's
+                // controller?" — a CONJUNCT inside `filter`, so absence ⇒ false ⇒
+                // the entry is DROPPED from the filtered set.
+                && entry.by_default_controller() == Some(breena_controller)
                 && matches!(
                     &entry.kind,
                     StackEntryKind::TriggeredAbility { ability, .. }

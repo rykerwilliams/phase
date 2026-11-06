@@ -35040,7 +35040,9 @@ mod tests {
         let StackEntryKind::TriggeredAbility { ability, .. } = &state.stack[0].kind else {
             panic!("expected reflexive trigger entry");
         };
-        assert_eq!(state.stack[0].controller, PlayerId(0));
+        // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        assert_eq!(state.stack[0].by_default_controller(), Some(PlayerId(0)));
         assert_eq!(ability.targets, [TargetRef::Object(target)]);
     }
 

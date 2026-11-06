@@ -795,10 +795,36 @@ impl TriggerCollectionSession {
         self.overlay
             .targeting_source_controller(source_id)
             .or_else(|| {
-                state.stack.iter().rev().find_map(|entry| {
-                    (entry.id == source_id || entry.source_id == source_id)
-                        .then_some(entry.controller)
-                })
+                state
+                    .stack
+                    .iter()
+                    .rev()
+                    .find(|entry| entry.id == source_id || entry.source_id == source_id)
+                    // CTRL read 6 | absence=n/a | → this method's own
+                    // `-> Option<PlayerId>` return; meaning: that destination's
+                    // `None` ALREADY means "no controller for this source" (it is
+                    // produced when no overlay source, no stack entry and no object
+                    // row answers), which is the SAME meaning as an absent
+                    // controller, so term 6's meaning obligation holds and the
+                    // charter's decision-revision trigger does not fire. Closure
+                    // shape `keyed(targeting_source_controller)`: the destination is
+                    // a function return rather than a struct field, so what joins the
+                    // reader key is that NAME — spelled in the tag so the census
+                    // checks it mechanically rather than taking the claim on trust —
+                    // which makes its production consumer a population member
+                    // carrying its own term
+                    // (term 1b, absence ⇒ false ⇒ no ward trigger fires for a source
+                    // whose controller is unknown — fail-closed).
+                    //
+                    // THE PREDICATE IS SPLIT FROM THE PROJECTION DELIBERATELY. The
+                    // naive `.then_some(entry.by_default_controller()).flatten()`
+                    // makes `find_map` SKIP a controllerless MATCHING entry and fall
+                    // through to a DEEPER entry's seat — inventing a seat from the
+                    // wrong object, which is strictly worse than answering `None`.
+                    // `.find(..)` then `.and_then(..)` makes the FIRST matching entry
+                    // decide, so a controllerless one yields `None` rather than
+                    // deferring to its successor.
+                    .and_then(|entry| entry.by_default_controller())
             })
             .or_else(|| {
                 state
@@ -5744,6 +5770,20 @@ fn collect_pending_triggers_with_collection(
                         // A committed spell/ability still resolves through its
                         // physical stack entry, then the live source fallback.
                         let source_controller =
+                            // CTRL read 1b | absence=false | "is this targeting
+                            // source controlled by a seat OTHER than the target's
+                            // controller?" — the question the binding's single use
+                            // asks, which per claim 6(e)'s Aliasing clause is the
+                            // classification this line takes. Derivation: with no
+                            // controller there is no OTHER seat (CR 102.2 +
+                            // CR 102.3), so the answer is false rather than
+                            // vacuously true. Enclosing-expression direction: the
+                            // use is `if let Some(src_ctrl) = source_controller {
+                            // if src_ctrl != controller && … }`, so absence ⇒ the
+                            // `if let` does not bind ⇒ the whole CR 702.21a
+                            // ward-tax block is SKIPPED and NO WARD TRIGGER FIRES
+                            // for a source whose controller is unknown —
+                            // fail-closed.
                             session.targeting_source_controller(state, *targeting_source_id);
 
                         // CR 702.21a + CR 611.3 + CR 613.11: An active
@@ -24840,10 +24880,18 @@ pub mod tests {
         // NAP (P1) triggers are placed after them and resolve first.
         let top = &state.stack[state.stack.len() - 1];
         let bottom = &state.stack[0];
-        assert_eq!(top.controller, PlayerId(1), "NAP trigger should be on top");
         assert_eq!(
-            bottom.controller,
-            PlayerId(0),
+            // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+            // ⇒ the equality fails and the assertion reds, which is fail-closed.
+            top.by_default_controller(),
+            Some(PlayerId(1)),
+            "NAP trigger should be on top"
+        );
+        assert_eq!(
+            // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+            // ⇒ the equality fails and the assertion reds, which is fail-closed.
+            bottom.by_default_controller(),
+            Some(PlayerId(0)),
             "AP trigger should be on bottom"
         );
     }
@@ -25008,7 +25056,9 @@ pub mod tests {
         assert_eq!(state.stack.len(), 1);
         let entry = &state.stack[0];
         assert_eq!(entry.source_id, trigger_creature);
-        assert_eq!(entry.controller, PlayerId(0));
+        // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        assert_eq!(entry.by_default_controller(), Some(PlayerId(0)));
         match &entry.kind {
             StackEntryKind::TriggeredAbility {
                 source_id, ability, ..
@@ -25416,10 +25466,17 @@ pub mod tests {
         process_triggers(&mut state, &events);
 
         assert_eq!(state.stack.len(), 2);
-        // CR 603.3b: AP triggers are placed first, so they are lower on the
-        // stack; NAP triggers are placed after them and resolve first.
-        assert_eq!(state.stack[state.stack.len() - 1].controller, PlayerId(1));
-        assert_eq!(state.stack[0].controller, PlayerId(0));
+        assert_eq!(
+            // CR 603.3b: AP triggers are placed first, so they are lower on the
+            // stack; NAP triggers are placed after them and resolve first.
+            // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+            // ⇒ the equality fails and the assertion reds, which is fail-closed.
+            state.stack[state.stack.len() - 1].by_default_controller(),
+            Some(PlayerId(1))
+        );
+        // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        assert_eq!(state.stack[0].by_default_controller(), Some(PlayerId(0)));
     }
 
     #[test]
@@ -33708,7 +33765,10 @@ pub mod tests {
         let mut staged = state.clone();
         overlay.install_virtual_targeting_source(&mut staged);
         let projected = staged.stack.front().expect("virtual ability is projected");
-        assert_eq!(projected.controller, PlayerId(1));
+        // CTRL read 1a | absence=false | "controlled by P1?" — absence ⇒ false ⇒
+        // the assertion reds. Receiver `projected`, unreachable by class A — found
+        // by S-0b pass 2c.
+        assert_eq!(projected.by_default_controller(), Some(PlayerId(1)));
         assert_eq!(
             projected
                 .ability()
@@ -37724,7 +37784,9 @@ pub mod tests {
             1,
             "Elesh Norn-class suppression must leave its controller's ETB trigger intact"
         );
-        assert_eq!(state.stack[0].controller, PlayerId(0));
+        // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        assert_eq!(state.stack[0].by_default_controller(), Some(PlayerId(0)));
     }
 
     /// Phase out a permanent via the real `phase_out_object` path so the
@@ -51800,8 +51862,10 @@ pub mod tests {
             .find(|entry| entry.source_id == specialist)
             .expect("the source-bound Species Specialist trigger is placed on stack");
         assert_eq!(
-            entry.controller,
-            PlayerId(0),
+            // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+            // ⇒ the equality fails and the assertion reds, which is fail-closed.
+            entry.by_default_controller(),
+            Some(PlayerId(0)),
             "placement keeps the departed source's controller instead of rebinding to the return"
         );
         resolve_stack_until_paused(&mut state);

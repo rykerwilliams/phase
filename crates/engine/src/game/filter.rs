@@ -4856,20 +4856,35 @@ pub(crate) fn matches_stack_target_filter(
             tag,
             kind,
         } => {
-            // CR 113.3b / CR 113.3c + CR 115.1: membership in the stack-ability
-            // set and the optional `kind` narrowing both come from
-            // `StackEntryKind::matches_stack_ability_kind`, the single authority
-            // shared with the CR 601.2c announce-time gate in `game::targeting`.
-            // Sharing it is the fix for a real divergence: this recheck used to
-            // omit `KeywordAction` while the announce gate admitted it, so a
-            // kindless counter (Stifle / Trickbind / Repudiate) could legally
-            // announce a target on an equip/crew/saddle/station entry and then
-            // have that target declared illegal here, fizzling the counter.
-            // CR 702.6a / 702.122a / 702.171a / 702.184a make those keywords
-            // activated abilities, so they also satisfy a `kind: Activated`
-            // filter (Squelch, Interdict, Reroute).
             entry.kind.matches_stack_ability_kind(kind.as_ref())
-                && stack_entry_controller_matches(state, controller.as_ref(), entry.controller, ctx)
+                && stack_entry_controller_matches(
+                    state,
+                    controller.as_ref(),
+                    // CR 113.3b / CR 113.3c + CR 115.1: membership in the stack-ability
+                    // set and the optional `kind` narrowing both come from
+                    // `StackEntryKind::matches_stack_ability_kind`, the single authority
+                    // shared with the CR 601.2c announce-time gate in `game::targeting`.
+                    // Sharing it is the fix for a real divergence: this recheck used to
+                    // omit `KeywordAction` while the announce gate admitted it, so a
+                    // kindless counter (Stifle / Trickbind / Repudiate) could legally
+                    // announce a target on an equip/crew/saddle/station entry and then
+                    // have that target declared illegal here, fizzling the counter.
+                    // CR 702.6a / 702.122a / 702.171a / 702.184a make those keywords
+                    // activated abilities, so they also satisfy a `kind: Activated`
+                    // filter (Squelch, Interdict, Reroute).
+                    // CTRL read 5-K | absence=n/a | warrant: `matches_stack_ability_kind`
+                    // is the LEFT && operand and is false for
+                    // StackObjectClass::{Spell,CombatDamage}
+                    // (`StackEntryKind::matches_stack_ability_kind`), so Rust's
+                    // short-circuit evaluates it BEFORE this read and the read is
+                    // reachable only for an ability.
+                    // Admitted kind set: {ActivatedAbility, KeywordAction, TriggeredAbility}
+                    entry.by_default_controller().expect(
+                        "CR 113.8 + CR 603.7d-g: an ability on the stack always has a \
+                         controller; matches_stack_ability_kind guards this read",
+                    ),
+                    ctx,
+                )
                 // CR 113.7a: keyword-origin tag (e.g. `AbilityTag::Backup`) must
                 // match the ability on the stack when the filter requires one.
                 // A `KeywordAction` entry carries a typed payload rather than a
@@ -4890,7 +4905,21 @@ pub(crate) fn matches_stack_target_filter(
                 return state.objects.contains_key(&stack_obj_id)
                     && matches_target_filter(state, stack_obj_id, filter, ctx);
             }
-            if !stack_entry_controller_matches(state, tf.controller.as_ref(), entry.controller, ctx)
+            if tf.controller.is_some()
+                // CTRL read 2 | absence=false | the helper's `None` arm asks NOTHING
+                // of the controller, so it is hoisted here as
+                // `tf.controller.is_some()`; the remaining arms, covering every
+                // `ControllerRef` variant, compare a PlayerId against the entry's
+                // controller and CR 102.2 + CR 102.3 make their absence answer false.
+                // Narrowing WITHOUT the hoist would answer false for an unconstrained
+                // filter, which is a WRONG answer, not a conservative one. Precedent
+                // for the hoist: the sole `tf.controller.is_some()` hoist in
+                // `game/targeting.rs`. NO kind warrant precedes this read
+                // (`tf.type_filters.is_empty()` says nothing about the entry's kind),
+                // so term 5 is unavailable.
+                && !entry.by_default_controller().is_some_and(|c| {
+                    stack_entry_controller_matches(state, tf.controller.as_ref(), c, ctx)
+                })
             {
                 return false;
             }

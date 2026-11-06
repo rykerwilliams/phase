@@ -3761,49 +3761,66 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
     }
     reset_remote_layer_recipients(state, remote_layer_recipients);
 
-    // CR 613.1 + CR 611.2c: Stack-zone continuous effects grant keywords to objects ON THE
-    // STACK — a spell that "gains rebound" (Taigam, Ojutai Master; CR 702.88a: rebound
-    // "functions while the spell is on the stack") or "gains mobilize 1" (Waystone's
-    // Guidance), and any `StackSpell`-filtered static (Secret Arcade's "permanent spells you
-    // control"). Reset those stack objects' keywords to their base set each layers pass, for
-    // the same reason the hand loop above does: the pass's contract is RESET-then-APPLY, and
-    // the grant policy in `apply_continuous_effect_filtered` explicitly relies on it ("...
-    // resets `obj.keywords = obj.base_keywords.clone()` each pass, so this never accumulates
-    // unbounded across re-evaluations"). Without the reset a summing keyword (CR 702.164b
-    // Toxic) would accumulate one instance per evaluation, and a grant would outlive the
-    // transient continuous effect that produced it.
-    //
-    // Scoped narrowly to `{keywords, controller}`: remote type-changing effects use
-    // `reset_remote_layer_recipients` above, which resets only their prior
-    // recipients and therefore preserves independent cast-time state on every
-    // other stack object. Extend the relevant reset authority before landing a
-    // static that modifies another stack characteristic.
-    //
-    // CR 112.2 + CR 613.1: a spell's controller is, BY DEFAULT, the player who put it on
-    // the stack; every applicable continuous effect is then applied on top, starting from
-    // that base. Stack objects sit outside the battlefield reset loop above, so without
-    // this seed a layer-2 control change (CR 613.1b) applied to a spell is a STICKY
-    // ONE-SHOT — measured: it survives removal of its own effect, so it outlives its own
-    // expiry — and a spell cast from a zone its caster does not own keeps the OWNER as its
-    // controller, contradicting CR 112.2. Scoped to `controller` alongside `keywords` for
-    // the same stated reason: extend this reset set before landing a static that modifies
-    // another stack characteristic.
-    //
-    // `targeting::zone_object_ids(state, Zone::Stack)` is defined as exactly
-    // `state.stack.iter().map(|e| e.id)`, so enumerating the entries directly here visits
-    // the identical set while also carrying each entry's CR 112.2 default.
-    //
-    // CR 608.2m: the POPPED-but-still-Zone::Stack entry exposed through
-    // `state.resolving_stack_entry` is not in `state.stack`, yet BOTH stack-object
-    // enumerators add it back under exactly this guard —
-    // `targeting::targetable_stack_spell_entries` and
-    // `filter::matches_stack_target_filter`. A controller value those two read must be one
-    // this reset maintains, or a mid-resolution exchange's expiry leaves it stale. Mirror
-    // their fallback verbatim rather than arguing the window is unreachable.
-    let stack_bases: Vec<(ObjectId, PlayerId)> = state
+    let stack_bases: Vec<(ObjectId, Option<PlayerId>)> = state
         .stack
         .iter()
-        .map(|e| (e.id, e.controller))
+        // CTRL read 6 | absence=n/a | → the `stack_bases` local, Option-shaped;
+        // meaning: None means "this stack entry has no by-default controller",
+        // which is exactly what an absent by-default controller means. Closure
+        // shape `local`, both limbs discharged at the alias tag above.
+        // CR 613.1 + CR 611.2c: Stack-zone continuous effects grant keywords to objects ON THE
+        // STACK — a spell that "gains rebound" (Taigam, Ojutai Master; CR 702.88a: rebound
+        // "functions while the spell is on the stack") or "gains mobilize 1" (Waystone's
+        // Guidance), and any `StackSpell`-filtered static (Secret Arcade's "permanent spells you
+        // control"). Reset those stack objects' keywords to their base set each layers pass, for
+        // the same reason the hand loop above does: the pass's contract is RESET-then-APPLY, and
+        // the grant policy in `apply_continuous_effect_filtered` explicitly relies on it ("...
+        // resets `obj.keywords = obj.base_keywords.clone()` each pass, so this never accumulates
+        // unbounded across re-evaluations"). Without the reset a summing keyword (CR 702.164b
+        // Toxic) would accumulate one instance per evaluation, and a grant would outlive the
+        // transient continuous effect that produced it.
+        //
+        // Scoped narrowly to `{keywords, controller}`: remote type-changing effects use
+        // `reset_remote_layer_recipients` above, which resets only their prior
+        // recipients and therefore preserves independent cast-time state on every
+        // other stack object. Extend the relevant reset authority before landing a
+        // static that modifies another stack characteristic.
+        //
+        // CR 112.2 + CR 613.1: a spell's controller is, BY DEFAULT, the player who put it on
+        // the stack; every applicable continuous effect is then applied on top, starting from
+        // that base. Stack objects sit outside the battlefield reset loop above, so without
+        // this seed a layer-2 control change (CR 613.1b) applied to a spell is a STICKY
+        // ONE-SHOT — measured: it survives removal of its own effect, so it outlives its own
+        // expiry — and a spell cast from a zone its caster does not own keeps the OWNER as its
+        // controller, contradicting CR 112.2. Scoped to `controller` alongside `keywords` for
+        // the same stated reason: extend this reset set before landing a static that modifies
+        // another stack characteristic.
+        //
+        // `targeting::zone_object_ids(state, Zone::Stack)` is defined as exactly
+        // `state.stack.iter().map(|e| e.id)`, so enumerating the entries directly here visits
+        // the identical set while also carrying each entry's CR 112.2 default.
+        //
+        // CR 608.2m: the POPPED-but-still-Zone::Stack entry exposed through
+        // `state.resolving_stack_entry` is not in `state.stack`, yet BOTH stack-object
+        // enumerators add it back under exactly this guard —
+        // `targeting::targetable_stack_spell_entries` and
+        // `filter::matches_stack_target_filter`. A controller value those two read must be one
+        // this reset maintains, or a mid-resolution exchange's expiry leaves it stale. Mirror
+        // their fallback verbatim rather than arguing the window is unreachable.
+        // CTRL read alias | absence=n/a | uses: 1 — term 6, closure shape `local`. Names the
+        // accessor `by_default_controller` and ENUMERATES every line that uses this
+        // binding, exhaustively over this function body: ONE use — the
+        // `obj.controller = base` assignment below, discharged by limb (ii) as
+        // `use obj.controller = base: WRITE | no term (preamble (i)) |
+        // absence=skip | construct `if let Some(base) = base``.
+        // NO admitting key is named and none may be: that write assigns
+        // `GameObject.controller`, a different field on a different type, names no
+        // write authority and is not CR 901.10b's planar handoff, so it is a member
+        // of no key — naming the writer key's classification would be a false
+        // statement about CR 901.10b.
+        // MEASURED: the use set is a SINGLETON, by compiler enumeration — widening
+        // this binding breaks exactly one line, the one named above.
+        .map(|e| (e.id, e.by_default_controller()))
         .chain(
             state
                 .resolving_stack_entry
@@ -3815,7 +3832,10 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
                         .is_some_and(|obj| obj.zone == Zone::Stack)
                         && !state.stack.iter().any(|live| live.id == entry.id)
                 })
-                .map(|e| (e.id, e.controller)),
+                // CTRL read 6 | absence=n/a | → the same `stack_bases` local;
+                // same meaning, same `local` closure shape, same alias
+                // enumeration.
+                .map(|e| (e.id, e.by_default_controller())),
         )
         .collect();
     for (id, base) in stack_bases {
@@ -3845,7 +3865,18 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
             // and its consumers agree by construction. Scoped to this write: the keyword
             // reset above keeps its pre-existing unguarded shape.
             if obj.zone == Zone::Stack {
-                obj.controller = base; // NEW
+                // The limb-(ii) enumerated WRITE. No term (preamble (i)).
+                // Absence behaviour SKIP: a controllerless entry seeds no seat.
+                // CR 112.2 — "Every spell has a controller", so an entry with
+                // none is not a spell and there is no CR 112.2 seat to write.
+                // NOT a totaling and NOT an assertion; both are forbidden here by
+                // term 6's `local` shape, whose admissible absence behaviours are
+                // closed at drop / skip / propagate. (`rustc`'s own `help` at
+                // this line suggests `base.expect("REASON")` — assert-on-absence,
+                // the one repair the vocabulary reds.)
+                if let Some(base) = base {
+                    obj.controller = base; // NEW
+                }
             }
         }
     }

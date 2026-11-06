@@ -743,7 +743,9 @@ mod tests {
                 "reach guard: the AI's creature card"
             );
             assert!(
-                entry.controller == P1
+                // CTRL read 1a | absence=false | a CONJUNCT; absence ⇒ false ⇒ the
+                // assertion reds, which is fail-closed for a reach guard.
+                entry.by_default_controller() == Some(P1)
                     && chain_has_effect(entry, is_harmful)
                     && stack_entry_node_reach(state, entry)
                         .iter()

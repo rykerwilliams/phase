@@ -921,7 +921,39 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
     // ability exists independently of its source (CR 113.7a) — so a pending
     // ability never makes its departed source look live on the stack.
     if let Some(entry) = state.stack.iter().find(|entry| entry.id == id) {
-        return Some(stack_object_controller(state, entry));
+        // CTRL read 6 | absence=n/a | → this function's own
+        // `-> Option<PlayerId>` return.
+        //
+        // MEANING OBLIGATION, with the subject class the `None` is indexed to
+        // NAMED, which is what this disposition requires: that `None` means "no
+        // last-known controller is recorded for this object IN ANY ZONE" — it is
+        // produced only when the battlefield row, the stack rung, the `lki_cache`
+        // and the live row have all failed to answer. So the class of things it
+        // answers for is OBJECTS ANYWHERE, including objects off the battlefield
+        // and off the stack. That subject class LEAVES the governed field's class
+        // (a stack entry's controller), so the NARROWER, QUALIFIED form of the
+        // meaning sentence is UNAVAILABLE here and is deliberately not written —
+        // it would claim more than this site provides, because this `None`
+        // answers for things the governed field's own absence says nothing about.
+        // The qualified form is deliberately not even QUOTED here: this comment
+        // sits inside a walked root, so reproducing it would plant the exact
+        // phrase a qualifier check greps for.
+        //
+        // CLOSURE: `delegated(stack_object_controller)`. The governed-field value
+        // this wrapper re-exports arrives SOLELY from that already-keyed
+        // authority — the rung immediately below is `return
+        // stack_object_controller(state, entry);` and it is the only rung that
+        // reads the governed field at all — so the inner authority's own keying
+        // discharges the obligation. `keyed` would NOT hold: it requires the
+        // destination's own name to JOIN the reader key, and
+        // `last_known_permanent_controller` is not in it. Its named inner
+        // authority IS (`stack_object_controller(`), which is what makes this
+        // site pass legitimately rather than by exception.
+        //
+        // DEFERRED(phase 2): limb (i)'s STANDING enforcement. Privacy makes any
+        // NEW governed-field read in this body a reader-key member there; phase 1
+        // establishes soleness by MEASUREMENT, not by a standing detector.
+        return stack_object_controller(state, entry);
     }
     // CR 608.2h: off the battlefield and off the stack — last known
     // information from the battlefield, else the live (post-reset) row.

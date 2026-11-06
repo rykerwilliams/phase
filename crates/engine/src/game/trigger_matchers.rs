@@ -18198,7 +18198,9 @@ mod tests {
         assert_eq!(state.stack.len(), 1);
         let entry = state.stack.front().expect("expected queued trigger");
         assert_eq!(entry.source_id, source);
-        assert_eq!(entry.controller, PlayerId(0));
+        // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        assert_eq!(entry.by_default_controller(), Some(PlayerId(0)));
         assert!(matches!(
             entry.kind,
             StackEntryKind::TriggeredAbility {

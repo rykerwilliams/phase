@@ -208,7 +208,7 @@ fn until_eot_control_change_on_a_spell_reverts_at_cleanup() {
     let entry = state.stack.back().unwrap().clone();
     assert_eq!(
         stack_object_controller(&state, &entry),
-        thief,
+        Some(thief),
         "the ChangeController effect must have applied before cleanup"
     );
 
@@ -219,7 +219,7 @@ fn until_eot_control_change_on_a_spell_reverts_at_cleanup() {
     evaluate_layers(&mut state);
     assert_eq!(
         stack_object_controller(&state, &entry),
-        caster,
+        Some(caster),
         "CR 112.2: after the control effect ends, the spell reverts to its by-default caster"
     );
 }
@@ -257,7 +257,7 @@ fn ability_stack_entry_with_no_object_row_is_safe_to_reset() {
     let entry = state.stack.back().unwrap().clone();
     assert_eq!(
         stack_object_controller(&state, &entry),
-        P0,
+        Some(P0),
         "an ability entry with no object row answers entry.controller (CR 113.8)"
     );
 }
@@ -458,7 +458,7 @@ fn spell_cast_from_a_zone_its_caster_does_not_own_is_controlled_by_the_caster() 
 
     assert_eq!(
         stack_object_controller(&state, &entry),
-        caster,
+        Some(caster),
         "CR 112.2: the caster is the by-default controller, not the owner"
     );
     assert_ne!(
@@ -481,7 +481,7 @@ fn ordinary_hand_cast_owner_equals_caster_is_unaffected() {
     push_spell_entry(&mut state, spell, caster, None, CastingVariant::Normal);
     flush_layers(&mut state);
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(stack_object_controller(&state, &entry), caster);
+    assert_eq!(stack_object_controller(&state, &entry), Some(caster));
     assert_eq!(state.objects[&spell].owner, caster);
 }
 
@@ -522,7 +522,7 @@ mod origin_zone_arrival_mark {
         flush_layers(&mut state);
 
         let entry = state.stack.back().unwrap().clone();
-        assert_eq!(stack_object_controller(&state, &entry), caster);
+        assert_eq!(stack_object_controller(&state, &entry), Some(caster));
         assert_ne!(state.objects[&spell].owner, caster);
         assert!(
             state.objects[&spell].keywords.contains(&Keyword::Trample),
@@ -552,7 +552,7 @@ mod origin_zone_arrival_mark {
         flush_layers(&mut state);
 
         let entry = state.stack.back().unwrap().clone();
-        assert_eq!(stack_object_controller(&state, &entry), caster);
+        assert_eq!(stack_object_controller(&state, &entry), Some(caster));
         assert_ne!(state.objects[&spell].owner, caster);
     }
 
@@ -661,7 +661,7 @@ fn incremental_flush_escalates_when_a_stack_object_is_a_layer_recipient() {
     let entry = state.stack.back().unwrap().clone();
     assert_eq!(
         stack_object_controller(&state, &entry),
-        thief,
+        Some(thief),
         "the escalated full pass must seed the stack object's live controller"
     );
     // REACH GUARD: the entrant itself was processed too (no gratuitous skip).
@@ -868,7 +868,7 @@ mod resolution_choices_route_to_the_live_controller {
         evaluate_layers(&mut state);
         // REACH GUARD: the steal landed before resolution.
         let entry = state.stack.back().unwrap().clone();
-        assert_eq!(stack_object_controller(&state, &entry), thief);
+        assert_eq!(stack_object_controller(&state, &entry), Some(thief));
         (state, spell)
     }
 
@@ -1122,7 +1122,7 @@ mod resolution_choices_route_to_the_live_controller {
         let entry = state.stack.back().unwrap().clone();
         assert_eq!(
             stack_object_controller(&state, &entry),
-            P1,
+            Some(P1),
             "an ability entry has no object row; the accessor falls back to entry.controller"
         );
     }
@@ -1181,7 +1181,7 @@ fn mutate_recheck_stays_anchored_to_entry_controller_after_a_steal() {
         evaluate_layers(&mut state);
         // REACH GUARD: the steal landed.
         let entry = state.stack.back().unwrap().clone();
-        assert_eq!(stack_object_controller(&state, &entry), thief);
+        assert_eq!(stack_object_controller(&state, &entry), Some(thief));
 
         let mut events = Vec::new();
         resolve_top(&mut state, &mut events);
@@ -1223,7 +1223,7 @@ fn mutate_recheck_stays_anchored_to_entry_controller_after_a_steal() {
         install_steal(&mut state, source, thief, spell);
         evaluate_layers(&mut state);
         let entry = state.stack.back().unwrap().clone();
-        assert_eq!(stack_object_controller(&state, &entry), thief);
+        assert_eq!(stack_object_controller(&state, &entry), Some(thief));
 
         let mut events = Vec::new();
         resolve_top(&mut state, &mut events);
@@ -1278,7 +1278,7 @@ fn stack_exit_resets_the_controller_and_snapshots_the_thief_into_lki() {
     // REACH GUARD: the steal landed and the spell is still mid-flight on the
     // stack before the (simulated) Dissipate-class counter-and-exile.
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(stack_object_controller(&state, &entry), thief);
+    assert_eq!(stack_object_controller(&state, &entry), Some(thief));
     assert_eq!(state.objects[&spell].zone, Zone::Stack);
 
     // CR 701.6a: the removal from the stack IS the counter — mirrors
@@ -1364,7 +1364,7 @@ fn counter_target_spell_an_opponent_controls_follows_the_live_controller() {
     evaluate_layers(&mut state);
 
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(stack_object_controller(&state, &entry), thief);
+    assert_eq!(stack_object_controller(&state, &entry), Some(thief));
 
     let after = find_legal_targets(
         &state,
@@ -1531,7 +1531,7 @@ fn cr800_4a_thief_leaving_reverts_the_stolen_spell_and_leaves_it_on_the_stack() 
 
     // REACH GUARD: the steal landed, spell is on the stack.
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(stack_object_controller(&state, &entry), thief);
+    assert_eq!(stack_object_controller(&state, &entry), Some(thief));
     assert_eq!(state.stack.len(), 1);
 
     let mut events = Vec::new();
@@ -1546,7 +1546,7 @@ fn cr800_4a_thief_leaving_reverts_the_stolen_spell_and_leaves_it_on_the_stack() 
     let entry_after = state.stack.iter().find(|e| e.id == spell).unwrap().clone();
     assert_eq!(
         stack_object_controller(&state, &entry_after),
-        caster,
+        Some(caster),
         "the reverted spell's live controller must be the caster once the thief's control effect ends"
     );
 }
@@ -1577,7 +1577,7 @@ fn cr800_4a_caster_leaving_removes_the_stolen_spell() {
     evaluate_layers(&mut state);
 
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(stack_object_controller(&state, &entry), thief);
+    assert_eq!(stack_object_controller(&state, &entry), Some(thief));
 
     let mut events = Vec::new();
     eliminate_player(&mut state, caster, &mut events);
@@ -1669,7 +1669,7 @@ fn cr800_4a_caster_leaving_leaves_a_stolen_spell_under_its_surviving_thief() {
     let entry = state.stack.back().unwrap().clone();
     assert_eq!(entry.controller, caster);
     assert_eq!(state.objects[&spell].owner, owner);
-    assert_eq!(stack_object_controller(state, &entry), thief);
+    assert_eq!(stack_object_controller(state, &entry), Some(thief));
 
     let mut events = Vec::new();
     eliminate_player(state, caster, &mut events);
@@ -1681,7 +1681,7 @@ fn cr800_4a_caster_leaving_leaves_a_stolen_spell_under_its_surviving_thief() {
     let entry_after = state.stack.iter().find(|e| e.id == spell).unwrap().clone();
     assert_eq!(
         stack_object_controller(state, &entry_after),
-        thief,
+        Some(thief),
         "the surviving thief's control effect did not end (only the CASTER left), so the \
          spell keeps resolving for them"
     );
@@ -1714,7 +1714,7 @@ fn cr800_4a_a_leavers_spell_on_a_survivors_card_is_exiled() {
     let entry = state.stack.back().unwrap().clone();
     assert_eq!(entry.controller, caster);
     assert_eq!(state.objects[&spell].owner, owner);
-    assert_eq!(stack_object_controller(state, &entry), caster);
+    assert_eq!(stack_object_controller(state, &entry), Some(caster));
 
     let mut events = Vec::new();
     eliminate_player(state, caster, &mut events);
@@ -2430,7 +2430,7 @@ mod paused_permanent_spell_keeps_the_cast_time_controller_for_keep_riders {
         let entry = state.stack.back().unwrap().clone();
         assert_eq!(
             stack_object_controller(&state, &entry),
-            thief,
+            Some(thief),
             "fixture invariant: the steal must have applied before resolve_top runs"
         );
         assert_eq!(

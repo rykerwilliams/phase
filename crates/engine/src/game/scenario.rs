@@ -4574,7 +4574,15 @@ impl GameSnapshot {
                     .map(|o| o.name.clone())
                     .unwrap_or_else(|| format!("Unknown({})", entry.source_id.0));
                 StackSnapshot {
-                    description: format!("{} (by P{})", source_name, entry.controller.0),
+                    description: format!(
+                        "{} (by P{})",
+                        source_name,
+                        // CTRL read 3 | absence=n/a | → a scenario-render description
+                        // string, a representation surface that must SHOW absence rather
+                        // than decide with it; widens in phase 3 as a compiler-forced
+                        // standing-class addition at phase 3's scope-freeze.
+                        entry.controller_for_unwidened_representation().0
+                    ),
                 }
             })
             .collect();

@@ -3651,20 +3651,43 @@ fn stack_entry_controller_matches(
     let Some(controller) = controller else {
         return true;
     };
-    let is_you = entry.controller == source_controller;
+    // CTRL read alias | absence=n/a | uses: 3 — the `You` arm (1a), the `Opponent`
+    // arm (1b) and the `SpecificPlayer` arm (1a) below, each itself a tagged
+    // member — the alias is Option-shaped and answers NOTHING on its own; each
+    // USE narrows, per claim 6(e)'s alias rule and preamble (ii). Narrowing once
+    // at the alias would assign ONE term to TWO questions at opposite polarities,
+    // which claim 6(e) says cannot be classified.
+    let by_default = entry.by_default_controller();
     // ENGINE CONTRACT (not a rules requirement): EXHAUSTIVE, no `_`, so a new
     // `ControllerRef` variant fails to compile here rather than silently joining
     // the fail-closed tail. The prior wildcard swallowed every variant beyond the
     // two below, which is how `SpecificPlayer` came to make a supported
     // controller scope match NOTHING for the stack-ability class.
     match controller {
-        ControllerRef::You => is_you,
-        ControllerRef::Opponent => !is_you,
+        // CTRL read 1a | absence=false | "controlled by the source's seat?"
+        ControllerRef::You => by_default.is_some_and(|c| c == source_controller),
+        // CTRL read 1b | absence=false | "controlled by a seat OTHER than the
+        // source's?" NOT `!…`: CR 102.2 + CR 102.3 make the other seat a relation
+        // between players, so with no controller there is no other seat and the
+        // answer is false. The negation of the 1a arm would answer TRUE. The
+        // answer is centralised in `controlled_by_other_seat` (the term-1b
+        // predicate, types::game_state), whose absent-controller verdict is
+        // pinned by a value-level unit assertion in this phase — the only
+        // instrument that separates this spelling from `!…` before phase 3.
+        // NO KIND WARRANT, so term 5 is unavailable: this helper is reached from
+        // `stack_ability_matches_filter`'s `TargetFilter::Typed` branch, which
+        // `add_stack_abilities` reaches with no kind guard. The
+        // `TargetFilter::StackAbility` path IS guarded, but a term-5 warrant must
+        // hold on EVERY inbound path.
+        ControllerRef::Opponent => {
+            crate::types::game_state::controlled_by_other_seat(by_default, source_controller)
+        }
         // ENGINE CONTRACT: `SpecificPlayer` already carries the stored player id,
         // so this predicate compares it with the stack entry's stored controller.
         // No rules lookup is involved — unlike its siblings it needs none of the
         // ability/event context this function lacks.
-        ControllerRef::SpecificPlayer { id } => entry.controller == *id,
+        // CTRL read 1a | absence=false | a second, independent field read
+        ControllerRef::SpecificPlayer { id } => by_default.is_some_and(|c| c == *id),
         // Every remaining scope needs context this function does not receive (no
         // `GameState`, no resolving `ResolvedAbility`, no triggering event), so
         // they stay fail-closed — but named, so the claim is per-variant rather

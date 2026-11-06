@@ -5731,10 +5731,21 @@ mod tests {
             super::has_meaningful_priority_action(&state, &flat),
             "precondition: the classifier reaches the sac rung (loop firewall intact)"
         );
-        // Sibling guard: the top of stack belongs to the opponent.
         assert_ne!(
-            state.stack.back().unwrap().controller,
-            PlayerId(0),
+            // Sibling guard: the top of stack belongs to the opponent.
+            // CTRL read 1b | absence=TRUE | THE ONE absence=true tag in this phase,
+            // and it is correct. Derivation: the question is 1b ("the top entry is
+            // controlled by a seat other than P0?"), whose canonical absence answer is
+            // FALSE; the enclosing `assert_ne!` NEGATES it, so absence makes the
+            // assertion PASS. RIDER FIRES on a test assertion: this is a SIBLING GUARD,
+            // so an absent controller would satisfy it VACUOUSLY and the guard would
+            // stop guarding. Deliberately NOT converted to `controlled_by_other_seat`
+            // — that would flip the own-expression answer to false and RED this
+            // assertion on a phase-3 board, silently absorbing a phase-3 decision.
+            // DEFERRED(phase 3): strengthen to `== Some(opponent)` or add the paired
+            // positive.
+            state.stack.back().unwrap().by_default_controller(),
+            Some(PlayerId(0)),
             "top of stack is the opponent's, so the own-stack shortcut is not under test"
         );
         // Nothing castable — the produced mana would feed no spell (case 1 false).

@@ -159,11 +159,19 @@ impl CertifiedPactPlan {
             .as_ref()
             .is_some_and(|pending| pending.object_id == self.receipt.source_id)
             || state.stack.iter().any(|entry| {
-                entry.id == self.receipt.source_id && entry.controller == self.receipt.payer
+                entry.id == self.receipt.source_id
+                    // CTRL read 1a | absence=false | "controlled by the receipt's payer?"
+                    // — a CONJUNCT inside an existential `any(..)`, so absence ⇒ false ⇒
+                    // that entry does not match and the quantifier is unmoved.
+                    && entry.by_default_controller() == Some(self.receipt.payer)
             })
             || (!matches!(state.waiting_for, WaitingFor::Priority { .. })
                 && state.resolving_stack_entry.as_ref().is_some_and(|entry| {
-                    entry.id == self.receipt.source_id && entry.controller == self.receipt.payer
+                    entry.id == self.receipt.source_id
+                        // CTRL read 1a | absence=false | the same question on the
+                        // resolution carrier; a CONJUNCT inside `is_some_and`, so
+                        // absence ⇒ false ⇒ this disjunct contributes nothing.
+                        && entry.by_default_controller() == Some(self.receipt.payer)
                 }))
         {
             return PactPlanState::Dormant;

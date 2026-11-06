@@ -3590,7 +3590,12 @@ fn build_stack(state: &GameState, derived: &DerivedViews) -> Vec<StackObjectDto>
             StackObjectDto {
                 id: encode_stack_id(entry.id),
                 source_id: encode_object_id(entry.source_id),
-                controller_id: encode_player_id(entry.controller),
+                // CTRL read 3 | absence=n/a | → StackObjectDto.controller_id via
+                // `encode_player_id(PlayerId)`, a PINNED-PROTOCOL encode that must
+                // SHOW absence rather than invent a seat; widens in phase 3, which
+                // owns choosing the encoding this protocol's own schema already
+                // uses for an unanswerable id field.
+                controller_id: encode_player_id(entry.controller_for_unwidened_representation()),
                 // Owner and controller diverge under CR 109.4 / stolen spells,
                 // so this reads the source object rather than reusing
                 // `controller`. A source outside the viewer's state leaves it

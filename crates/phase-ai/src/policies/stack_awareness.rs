@@ -4,7 +4,7 @@ use engine::game::keywords::protection_prevents_from;
 use engine::types::ability::{Effect, QuantityExpr, ResolvedAbility, TargetRef};
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
-use engine::types::game_state::{GameState, StackEntry, StackEntryKind};
+use engine::types::game_state::{controlled_by_other_seat, GameState, StackEntry, StackEntryKind};
 use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
 use engine::types::player::PlayerId;
@@ -135,7 +135,14 @@ pub(crate) fn foreign_counter_target_of_ai(
         };
         if let Some(threatened) = state.stack.iter().find(|e| e.id == *target_id) {
             // CR 101.2: a spell that can't be countered is not threatened.
-            if threatened.controller == ai_player && spell_can_be_countered(state, *target_id) {
+            // CTRL read 1a | absence=false | "is the threatened spell controlled
+            // by the AI?" - a CONJUNCT, so absence => false => `worth` is not
+            // raised for it, which is fail-closed. Found by S-0b pass 2c, not by
+            // the receiver-keyed census: the receiver is `threatened`, which no
+            // class-A pattern reaches - D4f's named residual realised.
+            if threatened.by_default_controller() == Some(ai_player)
+                && spell_can_be_countered(state, *target_id)
+            {
                 worth = worth.max(assess_spell_impact(state, threatened));
             }
         }
@@ -164,7 +171,11 @@ fn score_counter_target_value(ctx: &PolicyContext<'_>, target_id: ObjectId) -> f
     // Not a legitimate counter target: countering your own spell is almost always
     // wrong, and so is countering a rival's counter that is aimed at a third
     // player's spell — that resolves someone else's fight at the AI's expense.
-    if entry.controller == ctx.ai_player
+    // CTRL read 1a | absence=false | "controlled by the AI?" — absence ⇒ false ⇒
+    // this disjunct contributes nothing, so a controllerless entry is NOT
+    // dismissed as "your own spell" and remains a candidate counter target. A
+    // disjunction is not flipped by an absence-⇒-false member.
+    if entry.by_default_controller() == Some(ctx.ai_player)
         || matches!(
             foreign_counter_target_of_ai(ctx.state, entry, ctx.ai_player),
             Some(worth) if worth <= 0.0
@@ -223,7 +234,10 @@ fn score_pump_response(ctx: &PolicyContext<'_>, target_id: ObjectId) -> f64 {
     }
 
     let has_opponent_pump = ctx.state.stack.iter().any(|entry| {
-        entry.controller != ctx.ai_player
+        // CTRL read 1b | absence=false | "controlled by a seat OTHER than the AI?"
+        // A CONJUNCT inside an existential `any(..)`, so absence ⇒ false ⇒ that
+        // entry does not match and the quantifier is unmoved.
+        controlled_by_other_seat(entry.by_default_controller(), ctx.ai_player)
             && judged_reaches(ctx.state, entry, is_pump)
                 .iter()
                 .any(|reach| acts_on(reach, target_id))

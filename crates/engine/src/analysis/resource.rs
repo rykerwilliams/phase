@@ -22349,7 +22349,12 @@ mod tests {
         // from the mint's accepted set would fail the element-for-element equality.
         let publishing = u2_shape_b_entry(src, 9140, u2_draw_effect(), |_| {});
         let mut foreign = u2_shape_b_entry(src, 9141, u2_draw_effect(), |_| {});
-        foreign.controller = PlayerId(1);
+        // CTRL write kind-warranted-write | absence=n/a | #[cfg(test)] fixture
+        // shaper; the entry comes from `u2_shape_b_entry(..) -> StackEntry` and is a
+        // TriggeredAbility by construction; NO call-site kind guard, the same fixture
+        // shape phase 4's move-inside changes. Receiver `foreign`, which the writer
+        // key's receiver-name whitelist does not reach — found by S-0b pass 2c.
+        foreign.replace_controller(PlayerId(1));
         state.stack.push_back(publishing);
         state.stack.push_back(foreign);
         assert!(
@@ -23340,7 +23345,12 @@ mod tests {
         let mut b_entry = u2_shape_b_entry(src, 9224, u2_draw_effect(), |a| {
             a.controller = PlayerId(1);
         });
-        b_entry.controller = PlayerId(1);
+        // CTRL write kind-warranted-write | absence=n/a | #[cfg(test)] fixture
+        // shaper; the entry comes from `u2_shape_b_entry(..) -> StackEntry` and is
+        // a TriggeredAbility by construction; NO call-site kind guard, which is
+        // exactly the fixture that makes phase 4's move-inside a real change
+        // rather than a restatement.
+        b_entry.replace_controller(PlayerId(1));
         let mut b_board = base.clone();
         b_board.stack.push_back(b_entry.clone());
         let b_may = entry_publishes_pin_slots(&b_board, &b_entry, PlayerId(1))

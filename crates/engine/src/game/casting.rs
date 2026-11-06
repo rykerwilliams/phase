@@ -871,11 +871,15 @@ pub(crate) fn targets_commit_crime(
             // controlled" against its own thief.
             let stack_target_is_opponent_controlled = state.stack.iter().any(|entry| {
                 entry.id == *object_id
-                    && super::players::is_opponent(
-                        state,
-                        controller,
-                        stack::stack_object_controller(state, entry),
-                    )
+                    // CTRL read 2 | absence=false | the RELATION-HELPER shape: the
+                    // polarity decision is made in the callee
+                    // (`super::players::is_opponent`), which takes a `PlayerId` and
+                    // structurally cannot see absence, so the site narrows HERE with
+                    // an absence-⇒-false combinator and may NOT total the `Option`
+                    // into a seat. CR 102.2 + CR 102.3 make `opponent` a relation
+                    // between players. Enclosing `any(..)` is existential ⇒ unmoved.
+                    && stack::stack_object_controller(state, entry)
+                        .is_some_and(|c| super::players::is_opponent(state, controller, c))
             });
             stack_target_is_opponent_controlled
                 || state

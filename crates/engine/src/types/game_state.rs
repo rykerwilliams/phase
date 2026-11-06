@@ -21499,7 +21499,10 @@ impl StackResolutionEntryFence {
         Self {
             entry_id: entry.id,
             source_id: entry.source_id,
-            controller: entry.controller,
+            // CTRL read 3 | absence=n/a | → StackResolutionEntryFence.controller:
+            // PlayerId; a serialized/replayed shape that must SHOW absence rather
+            // than decide with it; widens in phase 3
+            controller: entry.controller_for_unwidened_representation(),
             provenance,
             target_incarnations,
             target_pins,
@@ -21831,6 +21834,107 @@ impl StackEntry {
             StackEntryKind::KeywordAction { .. } | StackEntryKind::CombatDamage { .. } => None,
         }
     }
+
+    /// The CR 112.2 **by-default** controller of this stack object.
+    ///
+    /// CR 112.2: "A spell's controller is, by default, the player who put it on
+    /// the stack. Every spell has a controller." CR 113.8 (with CR 603.7d–g for
+    /// delayed triggers) assigns an ability's controller unconditionally, so the
+    /// `None` this signature admits is reachable only for a stack object that is
+    /// neither a spell nor an ability.
+    ///
+    /// Rules state, **snapshotted**: deliberately NOT revised by a later
+    /// CR 613.1b control-changing effect. For "who controls this right now", use
+    /// `game::stack::stack_object_controller`.
+    ///
+    /// In this phase the field's type makes this total — `Some` for every entry.
+    /// The `Option` shape is what makes each call site's narrowing writable now;
+    /// the `None` arm becomes reachable in phase 3.
+    pub fn by_default_controller(&self) -> Option<PlayerId> {
+        Some(self.controller)
+    }
+
+    /// The by-default controller, for a representation destination that does not
+    /// yet represent absence.
+    ///
+    /// CR 112.2: the by-default controller is a rules fact about a spell, and a
+    /// representation surface must show it rather than invent one. This function
+    /// exists because the destinations below are still `PlayerId`-shaped in this
+    /// phase, and the narrowing vocabulary admits no totaling of an absent
+    /// controller into a seat.
+    ///
+    /// In THIS phase the warrant is the field's own type: `controller` is
+    /// `PlayerId`, so the read is total and this function cannot fail. That
+    /// warrant is a type-level fact of this phase and NOT a rules fact — it is
+    /// not a CR 112.2/113.8 kind warrant, and it is deliberately not spelled as
+    /// one.
+    ///
+    /// DEFERRED: every caller is a representation destination that widens to
+    /// `Option<PlayerId>` later, and ALL SEVEN widen in PHASE 3 — the display
+    /// projection, the resolution fence, the manabrew encode, the LLM seat label,
+    /// the LLM decision fingerprint, the scenario render, and the
+    /// replay-invariant error payload. The last three are compiler-forced
+    /// standing-class additions to phase 3's materialized scope rather than
+    /// entries in its frozen scope rule. Its call-site set is therefore a SINGLE
+    /// later phase's enumerable worklist, and each call site's tag names that
+    /// phase.
+    ///
+    /// THE ONLY ADMISSIBLE REPAIR OF THIS FUNCTION IS ITS DELETION, once the last
+    /// destination has widened. Phase 3's widening makes `-> PlayerId` fail to
+    /// type-check in this body (MEASURED: `E0308`). That force is CENTRALIZED, not
+    /// multiplied: without this function each call site reds on its own
+    /// (`game/scenario.rs`'s `.0` on a widened `Option` is MEASURED `E0609`), and
+    /// with it ONE body reds for all of them. So an `expect`/`unwrap` inside this
+    /// body would silence every call site at once (MEASURED: the `expect`-repaired
+    /// body plus the `.0` call site compiles clean) and only the display site has
+    /// an independent behavioural catch (parent-charter row 2). Repairing this
+    /// body is therefore a frozen-vocabulary violation, not a fix. A later phase's
+    /// plan must enumerate this function's call sites and account for each.
+    pub fn controller_for_unwidened_representation(&self) -> PlayerId {
+        self.controller
+    }
+
+    /// CR 901.10b: the single authority that revises a stack object's by-default
+    /// controller — "Abilities from phenomena owned by a player who left the game
+    /// remain on the stack controlled by the new planar controller."
+    ///
+    /// The only write path. A write asks nothing of a controller; it sets one, so
+    /// it takes no term from the narrowing vocabulary.
+    ///
+    /// DEFERRED(phase 4): the exhaustive `StackEntryKind` match that refuses a
+    /// write for a kind whose existence warrant forbids a controller. In this
+    /// phase the kind warrant lives at the production call site
+    /// (`game::planechase`'s phenomenon handoff, guarded on
+    /// `StackEntryKind::TriggeredAbility`); the second routed call site
+    /// (`analysis::resource`'s `#[cfg(test)]` fixture shaper) has NO kind guard,
+    /// which is why phase 4's move-inside is a real change and not a restatement.
+    pub fn replace_controller(&mut self, controller: PlayerId) {
+        self.controller = controller;
+    }
+}
+
+/// CR 102.2 + CR 102.3: "controlled by a seat OTHER than `seat`" — term 1b of
+/// the narrowing vocabulary, as one authority instead of one spelling per site.
+///
+/// **An absent controller answers `false`, and that is the whole point.** With
+/// no controller there is no *other* seat for the object to be controlled by, so
+/// this question is false rather than vacuously true. This is NOT
+/// `!(controller == Some(seat))`, which answers **`true`** for an absent
+/// controller and is the single most consequential wrong spelling in the
+/// vocabulary (charter claim 8, term 1b: "**not** the boolean negation of 1a").
+///
+/// Takes the `Option` rather than a `PlayerId` deliberately: a predicate that
+/// cannot see absence cannot decide it, which is exactly why term 2's relation
+/// helper (`game::players::is_opponent`) must be narrowed AT its call sites
+/// while this one narrows inside itself.
+///
+/// In this phase every controller is present, so this is equivalent to the `!=`
+/// each call site spelled before. Its absent-controller verdict is nonetheless
+/// pinned NOW, at the value level, by the unit assertion in this file's test
+/// module — the one instrument that discriminates this spelling before a
+/// controllerless object exists.
+pub fn controlled_by_other_seat(controller: Option<PlayerId>, seat: PlayerId) -> bool {
+    controller.is_some_and(|c| c != seat)
 }
 
 /// CR 608.2h + CR 707.2: A spell's stack entry and object as they last existed
@@ -59213,5 +59317,138 @@ mod spell_cast_reversal_equality {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod by_default_controller_accessor_family {
+    use super::{controlled_by_other_seat, ResolvedAbility, StackEntry, StackEntryKind};
+    use crate::types::ability::{Effect, QuantityExpr, TargetFilter};
+    use crate::types::identifiers::ObjectId;
+    use crate::types::player::PlayerId;
+
+    const MINE: PlayerId = PlayerId(0);
+    const THEIRS: PlayerId = PlayerId(1);
+
+    /// An ACTIVATED-ability entry, so CR 113.8 makes its controller necessarily
+    /// present — the kind whose existence warrant this family's `None` arm is
+    /// deliberately NOT reachable for.
+    fn entry(controller: PlayerId) -> StackEntry {
+        let source = ObjectId(2);
+        StackEntry {
+            id: ObjectId(1),
+            source_id: source,
+            controller,
+            kind: StackEntryKind::ActivatedAbility {
+                source_id: source,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::Draw {
+                        count: QuantityExpr::Fixed { value: 1 },
+                        target: TargetFilter::Controller,
+                    },
+                    Vec::new(),
+                    source,
+                    controller,
+                )),
+            },
+        }
+    }
+
+    /// The by-default reader's verdict for "mine" and "another's", PINNED
+    /// TOGETHER IN ONE TEST so neither can drift.
+    ///
+    /// DEFERRED(phase 3): the CONTROLLERLESS leg. The field is `PlayerId` in this
+    /// phase, so `by_default_controller()` is unconditionally `Some` and no BOARD
+    /// can supply `None`. That leg is named here rather than silently absent.
+    #[test]
+    fn by_default_controller_answers_the_stored_seat_for_both_seats() {
+        // CTRL read 1a | absence=false | "mine?" — absence ⇒ false ⇒ reds
+        assert_eq!(entry(MINE).by_default_controller(), Some(MINE));
+        // CTRL read 1a | absence=false | "another's?" — absence ⇒ false ⇒ reds
+        assert_eq!(entry(THEIRS).by_default_controller(), Some(THEIRS));
+    }
+
+    /// The term-3 bridge is total over the pre-change field and carries the same
+    /// value the accessor wraps — the equivalence claim 9 rests on.
+    ///
+    /// DEFERRED(phase 3): this function's DELETION, once the last representation
+    /// destination has widened. Its own rustdoc carries the deletion-only
+    /// prohibition, which is the half the compiler cannot carry.
+    #[test]
+    fn the_representation_bridge_carries_the_same_value_the_accessor_wraps() {
+        for seat in [MINE, THEIRS] {
+            let e = entry(seat);
+            assert_eq!(
+                // CTRL read 3 | absence=n/a | → the term-3 bridge's own return, a
+                // representation value that must SHOW absence rather than decide
+                // with it; widens in phase 3 when its last destination does
+                Some(e.controller_for_unwidened_representation()),
+                // CTRL read 1a | absence=false | the paired accessor read
+                e.by_default_controller(),
+                "the bridge and the accessor must never disagree for a present controller"
+            );
+        }
+    }
+
+    /// The single write authority writes the same value a raw field assignment
+    /// did, and the by-default reader sees it afterwards.
+    ///
+    /// DEFERRED(phase 4): the exhaustive `StackEntryKind` match that refuses a
+    /// write for a kind whose existence warrant forbids a controller.
+    #[test]
+    fn replace_controller_is_the_only_write_path_and_is_value_identical() {
+        let mut e = entry(MINE);
+        // CTRL write kind-warranted-write | absence=n/a | the unit assertion on the
+        // write authority itself; no call-site kind guard, which is the shape
+        // phase 4's move-inside changes
+        e.replace_controller(THEIRS);
+        // CTRL read 1a | absence=false | the write is visible to the reader
+        assert_eq!(e.by_default_controller(), Some(THEIRS));
+        // CTRL read 3 | absence=n/a | → the term-3 bridge; must SHOW absence rather
+        // than decide with it; widens in phase 3
+        assert_eq!(e.controller_for_unwidened_representation(), THEIRS);
+    }
+
+    /// Term 1b's absent-controller answer, pinned at the VALUE level because no
+    /// phase-1 BOARD can supply it: `by_default_controller()` is unconditionally
+    /// `Some` until phase 3. CR 102.2 + CR 102.3 — with no controller there is no
+    /// other seat, so "controlled by a seat other than `seat`" is FALSE.
+    ///
+    /// THIS IS THE DISCRIMINATOR. Respell the predicate as the boolean negation
+    /// of term 1a (`!matches!(controller, Some(c) if c == seat)`) and the first
+    /// assertion reds — the one separation available in this phase, and it
+    /// discriminates for EVERY canonical term-1b site at once, because they all
+    /// route through this one predicate.
+    #[test]
+    fn controlled_by_other_seat_answers_false_for_an_absent_controller() {
+        // The absent case — the leg that discriminates the spelling.
+        assert!(!controlled_by_other_seat(None, MINE));
+        // PAIRED POSITIVE REACH-GUARDS, mandatory: without these the assertion
+        // above is satisfied by a predicate that is `false` for everything.
+        // The first proves it answers the question at all; the second proves it
+        // is the EXCLUSION question and not a tautology. With all three, the only
+        // predicate that passes is term 1b's.
+        assert!(controlled_by_other_seat(Some(THEIRS), MINE));
+        assert!(!controlled_by_other_seat(Some(MINE), MINE));
+    }
+
+    /// The by-default reader is NOT the live reader, and this phase does not
+    /// conflate them: the by-default answer is snapshotted rules state and is
+    /// deliberately not revised by a later CR 613.1b control-changing effect.
+    /// The live answer needs `&GameState` and lives in `game::stack`.
+    #[test]
+    fn the_by_default_reader_is_snapshotted_and_not_the_live_reader() {
+        let mut e = entry(MINE);
+        // CTRL read 1a | absence=false | the pre-write snapshot
+        let before = e.by_default_controller();
+        // CTRL write kind-warranted-write | absence=n/a | the only revision path
+        e.replace_controller(THEIRS);
+        assert_ne!(
+            before,
+            // CTRL read 1a | absence=false | the post-write read
+            e.by_default_controller(),
+            "reach guard: the write authority is the ONLY thing that revises the \
+             by-default answer, so this test cannot pass on a no-op write"
+        );
     }
 }

@@ -103,7 +103,23 @@ pub(crate) fn resolution_board(
     root: &ResolvedAbility,
 ) -> Option<(GameState, ResolvedAbility)> {
     if matches!(entry.kind, StackEntryKind::Spell { .. })
-        && stack::stack_object_controller(state, entry) != root.controller
+        // CTRL read 5-K | absence=n/a | warrant: `matches!(entry.kind,
+        // StackEntryKind::Spell { .. })` is the LEFT && operand, so Rust's
+        // short-circuit evaluates it BEFORE this read and the read is reachable only
+        // for a spell. CR 112.2 — "Every spell has a controller".
+        // Admitted kind set: {Spell}
+        //
+        // DEVIATION FROM THE PLAN'S §10.2 ROW, recorded rather than silent: that row
+        // assigns this site term 1b. The charter's term-1b clause is categorical —
+        // "Where a kind warrant already guards the site, the site is term 5 and not
+        // 1b, and the plan states which warrant" — and the plan's rendering of this
+        // row omits the left operand, which IS such a warrant at this base. Both
+        // readings are behaviourally identical in every phase, because the kind guard
+        // short-circuits before the read either way; the charter governs the label.
+        && stack::stack_object_controller(state, entry).expect(
+            "CR 112.2: every spell has a controller; the matches! kind guard is the LEFT \
+             && operand and refuses every other kind before this read",
+        ) != root.controller
     {
         return None;
     }

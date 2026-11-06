@@ -2798,29 +2798,70 @@ fn stack_entry_detail(state: &GameState, entry: &StackEntry) -> StackEntryDispla
             | StackEntryKind::KeywordAction { .. }
             | StackEntryKind::CombatDamage { .. } => None,
         },
-        // CR 109.4 + CR 601.2a: the live controller, EXCEPT during the
-        // announcement window. Between `announce_spell_on_stack` and cast
-        // finalization the `StackEntry` is already on the stack while the
-        // object is still in its ORIGIN zone, and an off-stack, off-battlefield
-        // object's `controller` is its OWNER — so for a cast from a zone the
-        // caster does not own (Gonti / Etali / Memory Plunder), reading the
-        // object there renders the row under the opponent's seat and inverts
-        // the You/Opp label for both players until finalization.
-        //
-        // `stack_object_controller`'s own doc records this window but argues it
-        // is unobservable because only the caster holds priority; that argument
-        // covers LEGALITY reads, and this is a display projection, which is
-        // exactly the non-legality observer that does see it. Guarded here
-        // rather than inside the accessor so the legality readers keep the
-        // semantics they were reasoned about with — `derive_views` takes
-        // `&GameState` and structurally cannot flush, so the projection is the
-        // one caller that needs the narrower answer.
-        controller: state
-            .objects
-            .get(&entry.id)
-            .filter(|obj| obj.zone == crate::types::zones::Zone::Stack)
-            .map_or(entry.controller, |obj| obj.controller),
+        // CTRL read 3 | absence=n/a | → StackEntryDisplay.controller: PlayerId; a
+        // display projection that must SHOW absence rather than decide with it;
+        // widens in phase 3
+        controller: match announcement_window_controller(state, entry) {
+            Some(c) => c,
+            // CTRL read 3 | absence=n/a | → StackEntryDisplay.controller: PlayerId;
+            // the same display projection, which must SHOW absence rather than
+            // decide with it; widens in phase 3.
+            // DEFERRED(phase 3): unreachable here — the authority's fallback arm
+            // is `by_default_controller()`, which the field's `PlayerId` type
+            // makes total. When `StackEntryDisplay.controller` widens, this arm
+            // and the bridge both disappear.
+            //
+            // NOT `unwrap_or_else` and NOT `map_or_else`: the frozen vocabulary
+            // admits no totaling of an absent controller into a seat, and
+            // `map_or_else(d, |c| c)` is the same totaling under another name.
+            // MEASURED under `clippy-driver -D warnings`: the `map_or_else`
+            // identity form is REJECTED (`clippy::unnecessary_option_map_or_else`)
+            // and the lint's own `help:` suggests `unwrap_or_else` — the one
+            // spelling the vocabulary forbids by name. The compiler-blessed "fix"
+            // is therefore a vocabulary violation, and the explicit match is the
+            // only form that is both admissible and green.
+            None => entry.controller_for_unwidened_representation(),
+        },
     }
+}
+
+/// The live controller, EXCEPT during the announcement window.
+///
+/// CR 109.4 + CR 601.2a: the live controller, EXCEPT during the announcement
+/// window. Between `announce_spell_on_stack` and cast finalization the
+/// `StackEntry` is already on the stack while the object is still in its ORIGIN
+/// zone, and an off-stack, off-battlefield object's `controller` is its OWNER —
+/// so for a cast from a zone the caster does not own (Gonti / Etali / Memory
+/// Plunder), reading the object there renders the row under the opponent's seat
+/// and inverts the You/Opp label for both players until finalization.
+///
+/// `stack_object_controller`'s own doc records this window but argues it is
+/// unobservable because only the caster holds priority; that argument covers
+/// LEGALITY reads, and this is a display projection, which is exactly the
+/// non-legality observer that does see it. Guarded here rather than inside the
+/// accessor so the legality readers keep the semantics they were reasoned about
+/// with — `derive_views` takes `&GameState` and structurally cannot flush, so the
+/// projection is the one caller that needs the narrower answer.
+///
+/// Extracted from `stack_entry_detail`'s struct literal in phase 1 of the
+/// controller-privatization run: as an inline expression this authority had no
+/// signature to widen and no callers to enumerate, so extraction is a
+/// PRECONDITION of widening rather than a second mechanic. The return is
+/// `Option`-shaped because its fallback arm IS the by-default read. `None` is
+/// UNREACHABLE in this phase and becomes reachable in phase 3.
+fn announcement_window_controller(state: &GameState, entry: &StackEntry) -> Option<PlayerId> {
+    state
+        .objects
+        .get(&entry.id)
+        .filter(|obj| obj.zone == crate::types::zones::Zone::Stack)
+        // CTRL read 6 | absence=n/a | → this authority's own `Option<PlayerId>`
+        // return; meaning: None means "no controller for this stack object", the
+        // same meaning as an absent by-default controller. Closure shape
+        // `keyed(announcement_window_controller)` — the destination is NAMED so the
+        // census can check mechanically that it joins the reader key; its one
+        // consumer is then a population member carrying its own term (term 3,
+        // immediately above).
+        .map_or_else(|| entry.by_default_controller(), |obj| Some(obj.controller))
 }
 
 fn stack_source_token_image_ref(state: &GameState, entry: &StackEntry) -> Option<TokenImageRef> {

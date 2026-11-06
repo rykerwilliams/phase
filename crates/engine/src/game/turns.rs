@@ -5501,7 +5501,13 @@ card into your hand at the beginning of your next end step.";
             .collect();
         assert_eq!(stacked.len(), 1, "the reversion's trigger is on the stack");
         assert_eq!(
-            stacked[0].controller, P0,
+            // CTRL read 1a | absence=false | "controlled by P0?" — absence ⇒ false
+            // ⇒ the assertion reds, which is fail-closed. Receiver `stacked[0]`: a
+            // class-B `]` tail whose line does NOT name `.stack`, so class B never
+            // fired — D4f's residual, found by S-0b pass 2c. The CR 603.10d
+            // annotation below is preserved verbatim.
+            stacked[0].by_default_controller(),
+            Some(P0),
             "CR 603.10d: the player who lost control controls it"
         );
         assert!(state.deferred_triggers.is_empty());

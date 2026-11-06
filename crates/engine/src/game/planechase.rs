@@ -760,7 +760,13 @@ pub fn preserve_phenomenon_stack_abilities_for_handoff(
         if entry.source_id == active
             && matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })
         {
-            entry.controller = new_controller;
+            // CTRL write kind-warranted-write | absence=n/a | CR 901.10b planar
+            // handoff; the kind guard is the enclosing
+            // `matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })`
+            // immediately above, under `entry.source_id == active` and the
+            // `is_phenomenon` check before this loop. DEFERRED(phase 4): the
+            // exhaustive kind match moves INSIDE the authority there.
+            entry.replace_controller(new_controller);
         }
     }
 }

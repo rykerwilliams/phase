@@ -268,13 +268,20 @@ pub(crate) fn eliminate_players(
             events,
         );
 
-    // CR 800.4a + CR 608.2n: the instant or sorcery whose resolution is under
-    // way — its final part still owed, or run and parked on a question of its
-    // own — and who controls it as the departures begin, captured before the
-    // sweeps below move it off the stack.
     let paused_spell = super::stack::resolving_instant_or_sorcery_on_stack(state).map(|entry| {
         (
             entry.id,
+            // CR 800.4a + CR 608.2n: the instant or sorcery whose resolution is under
+            // way — its final part still owed, or run and parked on a question of its
+            // own — and who controls it as the departures begin, captured before the
+            // sweeps below move it off the stack.
+            // CTRL read alias | absence=n/a | uses: 1 — this PROPAGATES authority (2)'s result into
+            // the `paused_spell` tuple local, which is therefore `Option`-shaped. Its ONE
+            // use is the `leaving_set.contains(&controller)` consumer further down this
+            // body, which ASKS A QUESTION (term 1a) — so per claim 6(e)'s Aliasing clause
+            // the binding takes that question's classification rather than term 6, and
+            // THE NARROWING BELONGS AT THE CONSUMER, NOT HERE. Narrowing at the call site
+            // would decide a seat question this line does not ask.
             super::stack::stack_object_controller(state, entry),
         )
     });
@@ -722,7 +729,12 @@ pub(crate) fn eliminate_players(
         // ran and parked was reported resolved at that moment; its carrier is
         // retired with its departed controller.
         if let Some((spell, controller)) = paused_spell {
-            if leaving_set.contains(&controller)
+            // CTRL read 1a | absence=false | "is the paused spell controlled by a
+            // departing seat?" — the narrowing the `:278` propagation deferred to
+            // here. Absence ⇒ false ⇒ THE DEPARTED-SPELL TEARDOWN DOES NOT FIRE,
+            // which is the fail-closed direction: a controllerless paused spell is
+            // not retired as any leaver's.
+            if controller.is_some_and(|c| leaving_set.contains(&c))
                 && matches!(
                     owner_arrangement,
                     super::engine_resolution_choices::DepartureSettlement::NotSettled
@@ -1295,7 +1307,15 @@ fn remove_stack_objects_controlled_by_leaving_players(
         while let Some(idx) = state
             .stack
             .iter()
-            .position(|entry| super::stack::stack_object_controller(state, entry) == player)
+            // CTRL read 1a | absence=false | CR 800.4a's stack sweep: "if that
+            // player controlled any objects on the stack not represented by
+            // cards, those objects cease to exist." THE AFFIRMATIVE COMPARISON IS
+            // WHAT THE RULE REQUIRES THE SWEEP TO KEEP, so this site must NOT be
+            // rewritten to a negation. Absence ⇒ false ⇒ `position` yields `None`
+            // for that entry ⇒ a CONTROLLERLESS ENTRY IS NOT SWEPT and SURVIVES
+            // the player leaving, which is parent-charter row 1's behaviour.
+            // DEFERRED(phase 3): that row, which needs a controllerless object.
+            .position(|entry| super::stack::stack_object_controller(state, entry) == Some(player))
         {
             let removed = super::stack::remove_nonresolving_stack_entry_at(
                 state,
@@ -1334,7 +1354,12 @@ fn remove_stack_objects_controlled_by_leaving_players(
         // from `state.stack`, so the sweep above cannot reach it). If the
         // leaver still controls it, it is exiled.
         if let Some(resolving_spell) = super::stack::resolving_instant_or_sorcery_on_stack(state)
-            .filter(|entry| super::stack::stack_object_controller(state, entry) == player)
+            // CTRL read 1a | absence=false | CR 800.4a's fourth step on the
+            // popped, mid-resolution spell. The affirmative form is kept for the
+            // same reason as the sweep above. Absence ⇒ false ⇒ `filter` DROPS the
+            // entry ⇒ a controllerless paused spell is NOT exiled, which is
+            // fail-closed and matches the sweep's direction.
+            .filter(|entry| super::stack::stack_object_controller(state, entry) == Some(player))
             .map(|entry| entry.id)
         {
             move_object_for_player_left_game(state, resolving_spell, player, events);
@@ -1702,6 +1727,18 @@ fn do_eliminate(
     // change's scope.
     // `cast_controller` is `Some` at every production construction; the
     // `unwrap_or` preserves the prior reading for hand-built fixtures.
+    //
+    // ANNOTATION ONLY — no behaviour and no declaration changes here. This reads
+    // `PendingSpellResolution`'s OWN fields, not `StackEntry.controller`, so it is
+    // NOT a reader-key member of the controller-privatization run. Recorded so the
+    // two `None`s are never conflated: `cast_controller`'s `None` means "CASTER
+    // UNKNOWN / hand-built fixture", which is NOT an absent controller.
+    // CR 601.2a makes the propagated caster a HISTORICAL fact that a later control
+    // change does not revise, which is why flattening the two together would be a
+    // RULES error and not merely a shape error — a controllerless entry would
+    // become indistinguishable from the fixture default and this teardown would
+    // fire on the wrong player's departure. That is the measured reason the
+    // propagating sites in `game/stack.rs` take term 5 rather than term 6.
     if state
         .active_spell_resolution()
         .is_some_and(|psr| psr.cast_controller.unwrap_or(psr.controller) == player)

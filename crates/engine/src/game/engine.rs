@@ -18,15 +18,16 @@ use crate::types::actions::{
 use crate::types::events::ManaTapState;
 use crate::types::events::{BendingType, ContestRound, GameEvent};
 use crate::types::game_state::{
-    ActionResult, AssistState, AutoMayChoice, AutoPassMode, AutoPassRequest, CastOfferKind,
-    CastingVariant, ConvokeMode, CostResume, CounterCostRootSubtree, DistributionScope,
-    DistributionUnit, GameState, LandPlayRecord, LoopDetectionMode, ManaAbilityResume,
-    MayTriggerAutoChoiceKey, PayCostKind, PendingCostMoveCompletion, PendingCostMoveResume,
-    PendingCounterPostAction, PendingEffectResolved, PersistedRestoreError,
-    PostReplacementDrainStack, ResolveAllConsentParticipant, ResolveAllConsentRun,
-    ResolveAllPrioritySnapshot, RetargetScope, RetargetSlotAddress, StackEntry, StackEntryKind,
-    StackResolutionAutoPassOverlay, StackResolutionBudget, StackResolutionEntryFence,
-    StackResolutionPolicy, StackResolutionSession, WaitingFor,
+    controlled_by_other_seat, ActionResult, AssistState, AutoMayChoice, AutoPassMode,
+    AutoPassRequest, CastOfferKind, CastingVariant, ConvokeMode, CostResume,
+    CounterCostRootSubtree, DistributionScope, DistributionUnit, GameState, LandPlayRecord,
+    LoopDetectionMode, ManaAbilityResume, MayTriggerAutoChoiceKey, PayCostKind,
+    PendingCostMoveCompletion, PendingCostMoveResume, PendingCounterPostAction,
+    PendingEffectResolved, PersistedRestoreError, PostReplacementDrainStack,
+    ResolveAllConsentParticipant, ResolveAllConsentRun, ResolveAllPrioritySnapshot, RetargetScope,
+    RetargetSlotAddress, StackEntry, StackEntryKind, StackResolutionAutoPassOverlay,
+    StackResolutionBudget, StackResolutionEntryFence, StackResolutionPolicy,
+    StackResolutionSession, WaitingFor,
 };
 use crate::types::identifiers::{CardId, DelayedTriggerOrigin, ObjectId, ObjectIncarnationRef};
 use crate::types::match_config::MatchType;
@@ -4909,7 +4910,16 @@ fn entry_announces(
     proposer: PlayerId,
 ) -> Option<EntryAnnouncement> {
     use crate::analysis::decision_template::{ChoicePoint, DecisionSlot};
-    if entry.controller != proposer {
+    // CTRL read 1b | absence=false | "is this entry controlled by a seat OTHER
+    // than the proposer?" Derivation: with no controller there is no OTHER seat
+    // for the entry to be controlled by, so the question is false rather than
+    // vacuously true (CR 102.2 + CR 102.3). Enclosing-expression direction: the
+    // early `return None` is therefore NOT taken — the exact opposite of what
+    // `!(entry.controller == Some(proposer))` would give, which evaluates TRUE
+    // for an absent controller and would drop the entry from announcement
+    // consideration. THIS IS THE EXACT HAZARD TERM 1b EXISTS FOR, and it is the
+    // site D4d's polarity worked example rewrites.
+    if controlled_by_other_seat(entry.by_default_controller(), proposer) {
         return None;
     }
     let StackEntryKind::TriggeredAbility { ability, .. } = &entry.kind else {
@@ -21240,7 +21250,18 @@ pub(super) fn check_exile_returns(state: &mut GameState, events: &mut Vec<GameEv
                 scanned,
                 ability,
                 entry.source_id,
-                entry.controller,
+                // CTRL read 5-K | absence=n/a | warrant: the enclosing `filter_map`'s
+                // `match &entry.kind` above, whose `Spell | KeywordAction |
+                // CombatDamage` arm yields `None`, so only an ability-bearing entry
+                // reaches this `flat_map` — the guard provably precedes the read on
+                // every inbound path. CR 113.8 (with CR 603.7d-g for delayed
+                // triggers) assigns an ability's controller unconditionally.
+                // Admitted kind set: {TriggeredAbility, ActivatedAbility}
+                entry.by_default_controller().expect(
+                    "CR 113.8 + CR 603.7d-g: an ability on the stack always has a \
+                     controller; the enclosing match &entry.kind excludes every \
+                     non-ability kind before this read",
+                ),
                 trigger_event,
             )
             .into_iter()
@@ -21268,7 +21289,21 @@ pub(super) fn check_exile_returns(state: &mut GameState, events: &mut Vec<GameEv
                     scanned,
                     ability,
                     entry.source_id,
-                    entry.controller,
+                    // CTRL read 5-K | absence=n/a | warrant: TWO stacked constructs,
+                    // either sufficient, both preceding this read on every inbound
+                    // path — the `.filter(|entry| matches!(entry.kind,
+                    // TriggeredAbility { .. } | ActivatedAbility { .. }))` above, and
+                    // the `Some(ability)` binding on `entry.ability()`, which returns
+                    // `None` for `KeywordAction | CombatDamage` at an explicit arm.
+                    // CR 113.8 with CR 603.7d-g assigns an ability's controller
+                    // unconditionally.
+                    // Admitted kind set: {TriggeredAbility, ActivatedAbility}
+                    entry.by_default_controller().expect(
+                        "CR 113.8 + CR 603.7d-g: an ability on the stack always has a \
+                         controller; the matches! kind filter and the Some(ability) \
+                         binding on entry.ability() each exclude every non-ability \
+                         kind before this read",
+                    ),
                     None,
                 )
             })
@@ -30634,7 +30669,9 @@ mod resolving_carrier_settle_tests {
         assert_eq!(runner.state().active_player, p0);
         assert_eq!(runner.state().stack.len(), 1);
         assert_eq!(runner.state().stack[0].source_id, kitt);
-        assert_eq!(runner.state().stack[0].controller, p1);
+        // CTRL read 1a | absence=false | "controlled by this seat?" — absence ⇒ false
+        // ⇒ the equality fails and the assertion reds, which is fail-closed.
+        assert_eq!(runner.state().stack[0].by_default_controller(), Some(p1));
         let kitt_trigger = runner.state().stack[0].id;
 
         // CR 117.4: all players pass, so the trigger resolves; P1 accepts the

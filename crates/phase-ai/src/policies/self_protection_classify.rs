@@ -248,7 +248,11 @@ fn cost_sacrifices_land(cost: Option<&AbilityCost>) -> bool {
 fn any_stack_has_untargeted_mass_threat(state: &GameState, ai_player: PlayerId) -> bool {
     use engine::types::zones::Zone;
     state.stack.iter().any(|entry| {
-        if entry.controller == ai_player {
+        // CTRL read 1a | absence=false | "is this entry controlled by the AI?"
+        // Absence ⇒ false ⇒ the early `return false` is NOT taken ⇒ a
+        // controllerless entry is still CONSIDERED as a threat, which is the
+        // fail-closed direction for self-protection.
+        if entry.by_default_controller() == Some(ai_player) {
             return false;
         }
         let Some(ability) = entry.ability() else {
@@ -270,7 +274,11 @@ fn any_stack_has_untargeted_mass_threat(state: &GameState, ai_player: PlayerId) 
 fn any_stack_targets_ai_or_ai_permanent(state: &GameState, ai_player: PlayerId) -> bool {
     use engine::types::ability::TargetRef;
     state.stack.iter().any(|entry| {
-        if entry.controller == ai_player {
+        // CTRL read 1a | absence=false | "is this entry controlled by the AI?"
+        // Absence ⇒ false ⇒ the early `return false` is NOT taken ⇒ a
+        // controllerless entry is still CONSIDERED as a threat, which is the
+        // fail-closed direction for self-protection.
+        if entry.by_default_controller() == Some(ai_player) {
             return false;
         }
         let Some(ability) = entry.ability() else {
@@ -405,7 +413,11 @@ fn any_stack_harmful_answerable_by_grants(
         return false;
     }
     state.stack.iter().any(|entry| {
-        if entry.controller == ai_player {
+        // CTRL read 1a | absence=false | "is this entry controlled by the AI?"
+        // Absence ⇒ false ⇒ the early `return false` is NOT taken ⇒ a
+        // controllerless entry is still CONSIDERED as a threat, which is the
+        // fail-closed direction for self-protection.
+        if entry.by_default_controller() == Some(ai_player) {
             return false;
         }
         // Only a harmful node is answered (`harmful_effect_answerable_by_grants`),
@@ -757,7 +769,9 @@ fn stack_payoff_for_opportunity(
 ) -> Option<bool> {
     let mut ambiguous = false;
     for entry in &state.stack {
-        if entry.controller == ai_player {
+        // CTRL read 1a | absence=false | same question; absence ⇒ false ⇒ the
+        // `continue` is NOT taken ⇒ the entry is still considered. Fail-closed.
+        if entry.by_default_controller() == Some(ai_player) {
             continue;
         }
         let Some(root) = entry.ability() else {
@@ -796,7 +810,19 @@ fn stack_payoff_for_opportunity(
                 if let Some(filter) = harmful_mass_filter(&ability.effect) {
                     let ctx = FilterContext::from_source_with_controller(
                         entry.source_id,
-                        entry.controller,
+                        // CTRL read 5-K | absence=n/a | warrant: the refutable
+                        // `let Some(root) = entry.ability() else { .. }` earlier in
+                        // this function body, which returns early for every kind
+                        // `StackEntry::ability()` answers `None` for —
+                        // `KeywordAction` and `CombatDamage`, at an explicit arm — so
+                        // the kind is excluded before this read on every path through
+                        // the loop body. CR 112.2 with CR 113.8 and CR 603.7d-g.
+                        // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                        entry.by_default_controller().expect(
+                            "CR 112.2 + CR 113.8: a spell or ability on the stack always \
+                             has a controller; the Some(root) = entry.ability() binding \
+                             above refuses every other kind before this read",
+                        ),
                     );
                     for recipient_id in &opportunity.recipients {
                         if grant_already_effective(state, *recipient_id, &opportunity.grant)
@@ -2119,7 +2145,13 @@ mod tests {
             .commit();
         let state = runner.state();
         let entry = state.stack.back().expect("Tail Swipe");
-        assert_eq!(entry.controller, P1, "reach guard: an opposing entry");
+        assert_eq!(
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the equality fails and
+            // the reach guard reds, which is fail-closed for a test.
+            entry.by_default_controller(),
+            Some(P1),
+            "reach guard: an opposing entry"
+        );
         assert!(
             !entry
                 .ability()
@@ -2433,7 +2465,9 @@ mod tests {
         assert!(
             state.objects[&creature].controller == P0
                 && state.stack.len() == 1
-                && state.stack[0].controller == P1
+                // CTRL read 1a | absence=false | a CONJUNCT, so absence ⇒ false ⇒
+                // the assertion reds. Fail-closed.
+                && state.stack[0].by_default_controller() == Some(P1)
                 && stack_entry_node_reach(state, &state.stack[0])
                     .iter()
                     .any(|reach| reach.acted_on == vec![TargetRef::Object(creature)]),
@@ -2563,7 +2597,9 @@ mod tests {
         let entry = state.stack.back().expect("Ghyrson Starn's trigger");
         assert!(
             matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })
-                && entry.controller == P1
+                // CTRL read 1a | absence=false | a CONJUNCT, so absence ⇒ false ⇒
+                // the assertion reds. Fail-closed.
+                && entry.by_default_controller() == Some(P1)
                 && stack_entry_node_reach(state, entry)
                     .iter()
                     .any(|reach| reach.acted_on == vec![TargetRef::Object(ai_creature)]),

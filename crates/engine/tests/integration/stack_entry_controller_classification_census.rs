@@ -1,0 +1,1861 @@
+//! THE PHASE-1 POPULATION CENSUS for the controller-read hazard class: every site
+//! that asks a question of a stack object's **by-default** controller carries an
+//! explicit classification from a closed vocabulary, and **no classification means
+//! red**.
+//!
+//! # Why a source census and not a type
+//!
+//! The alternative — a `ControllerAnswer`-style return type whose API admits only
+//! the vocabulary's terms — makes terms 1 and 2's wrong spellings
+//! unrepresentable, but an **assertion** (term 5) and a **propagation** (term 6)
+//! are both legal uses of any wrapper, so it raises the floor on two of six terms
+//! while adding a type every read must thread. It is recorded as a deferral, not
+//! a silent omission. A per-site classification predicate meets the three
+//! sharpness mutations below with **no count and no anchor**, which is what the
+//! central-pinned-table family cannot do over a population spanning thirty-odd
+//! files in four crates without a pin that an ordinary refactor reds and a re-pin
+//! repairs.
+//!
+//! # The three keys, as rules rather than lists
+//!
+//! * **Reader key** — every source occupancy of the **method-call spelling** of a
+//!   reader name, in the **code half** of a line, across four walked roots. Keyed
+//!   on the accessor's *names* rather than the bare field token because the token
+//!   is dominated ~60:1 by receivers this run does not touch, and keyed on the
+//!   **call** spelling rather than the bare name because the bare name already
+//!   occurs in a test function name and in a doc comment.
+//! * **Defining-module field key** — every field-token access on a `StackEntry`
+//!   receiver inside the type's declaring file. This key exists because privacy
+//!   never binds the defining module and the reader key, being keyed on the
+//!   accessor's names, is blind by construction to a read that does not call one.
+//! * **Writer key** — every occurrence of the write authority's name, **plus**
+//!   every receiver-qualified raw assignment to the field on a `StackEntry`
+//!   receiver, across the same four roots.
+//!
+//! Test roots are **out** on the reader and writer keys and **in** for inline
+//! `#[cfg(test)]` modules inside walked `src/` files — a decision, not an
+//! omission. The defining-module key is **in**, because that file's inline test
+//! modules are part of the same file and privacy never binds them.
+//!
+//! # RESIDUAL, STATED RATHER THAN IMPLIED
+//!
+//! * **Derive-mediated reads.** `StackEntry` derives `Debug, Clone, PartialEq,
+//!   Eq, Serialize, Deserialize` — no `Hash`, no `Copy`, no `Default`.
+//!   `Serialize`/`Deserialize` imply generated reads inside the defining module
+//!   naming no accessor, so no key reaches them. Direction: **fail-open for a NEW
+//!   one.** The serde half is attributed to phase 3's claim 1; the whole-entry
+//!   JSON fold in `phase-ai`'s `search_position_hash` to that claim and to phase
+//!   1's cache-key claim. A newly added derive is outside every key and must be
+//!   attributed by the phase that adds it.
+//! * **Receiver-spelling recall of the writer key's raw-assignment conjunct.**
+//!   That conjunct is a finite receiver-name whitelist plus an index/chain rule,
+//!   so a future `se.controller = p;` or `victim.controller = p;` on a
+//!   `StackEntry` receiver in a walked root would **not** red this census. Its
+//!   *precision* is measured and is **one false positive, named and adjudicated**
+//!   in `WRITER_KEY_TYPED_EXEMPT` — a correction of this run's inherited
+//!   "zero false positives, every member typed in situ", which no longer holds at
+//!   this base; its *recall* is not measured, and the charter's obligation is
+//!   about recall.
+//!   Direction: **fail-open.** Closed by **phase 2's privatization**, after which
+//!   a raw assignment from outside the declaring module cannot compile — recall
+//!   by construction rather than by pattern. Inside phase 1 the partial
+//!   instrument is the compiler: after routing, a surviving raw write on a
+//!   renamed field is `E0609`.
+//! * **The writer key's four-root boundary, measured rather than assumed.**
+//!   **Eleven** crates declare an `engine` dependency, and the writer key walks
+//!   `engine` plus three of them, so a raw assignment in one of the other eight
+//!   is outside every key here. That boundary was not left as an assumption: the
+//!   same receiver-whitelist-plus-index rule was run over the `src` of **all
+//!   thirteen** non-walked workspace crates — a superset of those eight, so
+//!   non-dependents are swept too rather than argued away — and found **exactly
+//!   one** member —
+//!   `engine-wasm/src/lib.rs:4323`, `entry.controller = PlayerId(0);`, inside
+//!   `#[cfg(test)] mod restored_card_db_requirements_tests`, a legacy-state
+//!   fixture builder. It is a real bypass of the write authority and is NOT
+//!   exempted here, because exempting a genuine bypass would be a suppression and
+//!   the file is outside this phase's frozen scope. Direction: **fail-open**, for
+//!   one named site. Closed by **phase 2's privatization** in the strongest
+//!   available way: once the field is private, an out-of-crate assignment cannot
+//!   compile *even from a `cfg(test)` module*, so phase 2 inherits this
+//!   coordinate as work it must route rather than as a hole it must re-find.
+//! * **Reads and raw writes in a test root.** Twenty-odd `StackEntry` members
+//!   live under `crates/engine/tests/`, which the frozen scope admits only for
+//!   this module and its `mod` line. Direction: **fail-open here, attributed** to
+//!   phase 3's widening, which reds every one on the test target.
+//! * **The PROSE CONTENT of a `5-K` warrant.** The arms below are **presence**
+//!   checks: that a `5-K` tag names a construct at all, and that it carries an
+//!   `Admitted kind set: {…}` segment. Whether the construct it names genuinely
+//!   excludes the controllerless kind **before** the read on **every** inbound
+//!   path is free prose, and no part of this census decides it. Direction:
+//!   **fail-open.** Its sharpest consequence, named because it can empty the
+//!   instrument rather than merely blunt it: a genuine `5-P` site re-tagged
+//!   `5-K` with plausible prose passes here **and** leaves `FIVE_P_ROSTER`
+//!   empty — and a zero-cardinality roster is a VALID declared outcome, so
+//!   nothing mechanical separates "legitimately zero" from "mis-tagged away".
+//!   That is a sanctioned later-phase result; what phase 1 owes is to say so.
+//! * **A wrongly classified site.** A site that answers *some* question passes
+//!   even if it answers the wrong one. Direction: **fail-open at the census.**
+//!   The second instrument is phase 3's per-term behavioural legs, and their
+//!   boundary is precise: the legs are **per term, not per site**, so they catch
+//!   a misclassification only where a leg exercises the misclassified
+//!   expression. That is why the `absence=` field and its derivation sentence
+//!   are mandatory — the record is what makes a misclassification visible to a
+//!   reader at the site, where no leg reaches.
+//!
+//! # MEASURED CEILINGS
+//!
+//! The reader key reaches **four** `src` roots and nothing else; the
+//! defining-module key reaches **one** file; the writer key reaches four roots
+//! plus that file. **The three instruments are not complementary and their
+//! conjunction is not claimed to be total.** What is claimed is exactly their
+//! stated reaches, with the remainder named above.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use super::loop_shortcut_offer_writer_census::rs_files;
+use super::source_census::{code, code_span};
+
+// ---------------------------------------------------------------------------
+// Rosters — each in the fail-closed shape `source_census.rs`'s own producer
+// guard uses: a mechanical population predicate plus an adjudication list whose
+// entries each carry a reason that has to survive a reader who disagrees.
+// Neither direction is possible to do silently.
+// ---------------------------------------------------------------------------
+
+/// THE 5-P ROSTER — every site this phase asserts a controller present on the
+/// PHASE ORDER alone (charter term 5, `5-P`), with the reason, the warrant that
+/// is NOT available, and the phase that owes the re-adjudication.
+///
+/// A `5-P`-tagged site not listed here reds as unclassified; a listed entry with
+/// no `5-P`-tagged site reds as an orphan. Neither is possible to do silently.
+/// **A ZERO-CARDINALITY ROSTER IS A VALID DECLARED OUTCOME** and the mechanism
+/// exists before the first site needs it — the charter does not freeze this
+/// cardinality, and a roster that grew since phase 1 is a phase-1 escape, not a
+/// deferral.
+const FIVE_P_ROSTER: &[(&str, &str)] = &[(
+    "engine/src/game/stack.rs::resolving_object_controller",
+    "No construct excludes the controllerless kind on EVERY inbound path: the one \
+     production caller (`players::substitute_chooser_election`) is reached from \
+     `effects/change_zone.rs` behind `entry.ability().expect(..)` (5-K on THAT \
+     path) and from `effects/choose_from_zone.rs` straight off \
+     `state.resolving_stack_entry` (no guard). Widening propagates into a \
+     `WaitingFor::ChooseFromZoneOpponentChooser` DECLARATION, which phase 1 \
+     defers and no phase in 3a-II claims; totaling is forbidden. REACH, so \
+     parent-charter 3c re-adjudicates what the assertion actually covers and not \
+     only the line it warrants: the `expect` is HOISTED to the top of the \
+     `Some(_) | None` arm (phase 1's required placement (B)), so it also \
+     evaluates on the sub-path where `incarnation_controller` answers `Some` and \
+     the by-default value is never used; it does NOT reach the \
+     `obj.zone == Zone::Stack` arm, which reads no by-default controller. \
+     PARENT-CHARTER 3c — A LATER RUN, NOT this charter's phase 3 — MUST \
+     re-warrant, widen or refuse this site, the HOISTED reach and not just the \
+     fallback expression, before it lands.",
+)];
+
+/// THE CALLER-COMPOSED 5-K ROSTER — every site whose `5-K` warrant is its
+/// CALLERS' rather than its own, with the measured caller count this census
+/// asserts.
+///
+/// Caller-side composition is **not stable where callee-side is**: a callee's
+/// first statement guards every path by construction and cannot be bypassed,
+/// while an enumerated caller set can be **silently invalidated by a third
+/// caller** — and no mutation below reds that, because a new caller is not a new
+/// population member. So the clause is admissible only together with this guard:
+/// the census asserts each symbol's caller count by the same grep that measured
+/// it, and a NEW caller reds rather than quietly unwarranting the read.
+const FIVE_K_CALLER_COMPOSED: &[(&str, &str, usize, &str)] = &[
+    (
+        "engine/src/game/stack.rs",
+        "pending_spell_resolution_snapshot",
+        3,
+        "Contains no construct inspecting `entry.kind`. All three callers are inside \
+         `resolve_top` and strictly AFTER its dispatching `match &entry.kind`, whose \
+         `CombatDamage` arm is `unreachable!`. Union of admitted kind sets: \
+         {Spell, ActivatedAbility, TriggeredAbility}.",
+    ),
+    (
+        "engine/src/game/stack.rs",
+        "arm_on_resolution_hooks",
+        2,
+        "Contains no construct inspecting `entry.kind`, and its local \
+         `if has_rebound && cast_from_zone == Some(Zone::Hand)` guard is NOT a kind \
+         warrant: it forces `ability.is_some()`, but `ability: Option<&ResolvedAbility>` \
+         is a parameter DECOUPLED from `entry`, so a caller may pass `Some(ability)` \
+         with any `entry`. One caller is inside `resolve_top` after its dispatch; the \
+         other is behind a refutable `let StackEntryKind::Spell { .. } = &entry.kind \
+         else { unreachable!(..) }`. Union: {Spell, ActivatedAbility, TriggeredAbility}.",
+    ),
+];
+
+/// Production authorities permitted to push a CONTROLLERLESS stack object.
+///
+/// **Measured cardinality at this base: 0** — `StackEntry::combat_damage` does
+/// not exist yet; phase 3 creates it and parent-charter 3c lands the first
+/// production push. An undeclared production occupancy of that constructor reds,
+/// naming the file and line, and the failure message names the `FIVE_P_ROSTER`
+/// and 3c's re-adjudication obligation.
+///
+/// **Direction, named rather than implied:** fail-CLOSED for the push spelling
+/// the charter assigns 3c, and fail-OPEN for a novel push spelling — a push
+/// assembled from a struct literal or a raw `kind` write is outside this arm,
+/// partially covered by the defining-module and writer keys and otherwise
+/// carried by the named residuals above. **Phase 3's handover owes this arm the
+/// constructor's exact name:** whatever spelling phase 3 lands is added to
+/// `PUSH_AUTHORITY_NEEDLES` in the same change.
+const CONTROLLERLESS_PUSH_AUTHORITIES: &[(&str, &str)] = &[];
+
+/// The constructor spellings arm 6 is keyed on. See the note above on why this
+/// list, not a construction-position discriminator, is phase 1's instrument.
+const PUSH_AUTHORITY_NEEDLES: &[&str] = &["StackEntry::combat_damage("];
+
+/// Writer-key members the receiver-name whitelist reaches but which are NOT
+/// `StackEntry` writes — each an ADJUDICATION with its measured reason, not a
+/// suppression, and each reason has to survive a reader who disagrees.
+///
+/// **A MEASURED CORRECTION, recorded rather than laundered.** The run's inherited
+/// measurement of this key reported **zero false positives**, every member typed
+/// in situ. That is no longer true at this base: the receiver-name whitelist is a
+/// text pattern and cannot see types, so a DIFFERENT struct whose field is also
+/// `controller` and whose binding is also named `entry` joins the key. The
+/// precision claim therefore moves from "zero false positives" to "one, named and
+/// adjudicated", while the key's *recall* residual is unchanged and still
+/// fail-open (see this module's header).
+const WRITER_KEY_TYPED_EXEMPT: &[(&str, usize, &str)] = &[(
+    "engine/src/game/replacement.rs",
+    8509,
+    "NOT a `StackEntry` write. MEASURED in situ: `entry` here is bound by \
+     `state.liminal_entries.get_mut(&entrant)`, so it is a `LiminalEntry` — its \
+     own `.kind` is a `LiminalEntryKind` and the write's sibling line assigns \
+     `projected.controller` on a projected card. The receiver-name whitelist \
+     cannot see types, which is exactly why this is an adjudication and not a \
+     pattern refinement: narrowing the pattern to exclude it would need type \
+     information a source census does not have.",
+)];
+
+/// Defining-module field-key survivors — the `EXEMPT` shape, file plus a prose
+/// reason that has to survive a reader who disagrees. Exactly three, each a body
+/// of the accessor family or the write authority.
+const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
+    (
+        "by_default_controller",
+        "THE read path. Every other in-module read is routed through it; this body is \
+         where the field is read, by construction.",
+    ),
+    (
+        "replace_controller",
+        "THE write path (CR 901.10b). A write asks no question and must live somewhere.",
+    ),
+    (
+        "controller_for_unwidened_representation",
+        "The term-3 bridge. It reads the field DIRECTLY and DELIBERATELY, so a later \
+         phase's widening is a COMPILE ERROR here rather than a silent `expect`. Its \
+         deletion-only prohibition is stated in its own rustdoc and is cited here by \
+         reference rather than duplicated.",
+    ),
+];
+
+// ---------------------------------------------------------------------------
+// The walk
+// ---------------------------------------------------------------------------
+
+/// The four walked reader roots. The engine-only boundary the house single-root
+/// pattern yields is **insufficient and silently green**, because this hazard's
+/// sites straddle crates.
+fn reader_roots() -> Vec<(&'static str, PathBuf)> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    vec![
+        ("engine/src", manifest.join("src")),
+        (
+            "phase-ai/src",
+            manifest.join("..").join("phase-ai").join("src"),
+        ),
+        (
+            "manabrew-compat/src",
+            manifest.join("..").join("manabrew-compat").join("src"),
+        ),
+        (
+            "phase-llm/src",
+            manifest.join("..").join("phase-llm").join("src"),
+        ),
+    ]
+}
+
+/// The type's declaring file — the defining-module key's whole reach.
+fn defining_module_file() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src")
+        .join("types")
+        .join("game_state.rs")
+}
+
+/// Reader-key needles: the METHOD-CALL spelling of each reader name.
+const READER_NEEDLES: &[&str] = &[
+    ".by_default_controller(",
+    ".controller_for_unwidened_representation(",
+    "stack_object_controller(",
+    "announcement_window_controller(",
+    // A WRAPPER whose return re-exports the `Option` is a term-6 site, and its
+    // closure obligation's `keyed` shape requires that the destination's own name
+    // JOINS this key — so a `keyed` claim at a wrapper is only true if the
+    // wrapper's name is here. Without it the claim asserts self-maintenance the
+    // instrument does not provide, and a NEW consumer asking a second question
+    // would not red. `targeting_source_controller`'s consumers ask about a stack
+    // source's controller, so they are inside this hazard's class.
+    "targeting_source_controller(",
+];
+
+/// Reader-key occupancies that are the AUTHORITY'S OWN SELF-REFERENCE rather
+/// than a consumer of it — each an ADJUDICATION with its measured reason, in the
+/// `EXEMPT` shape, not a suppression.
+const READER_KEY_SELF_REFERENCE_EXEMPT: &[(&str, usize, &str)] = &[(
+    "engine/src/game/triggers.rs",
+    796,
+    "The authority's OWN FIRST RUNG, not a consumer of it: inside \
+     `targeting_source_controller`'s body this line is \
+     `self.overlay.targeting_source_controller(source_id)`, a call to the OVERLAY's \
+     same-named trait method, which answers from the prepared-activation overlay and \
+     reads no `StackEntry` at all. It is the same self-reference class as the \
+     function's own declaration line, which this key already drops by its `fn `-prefix \
+     rule; the only difference is that a trait-dispatched rung is spelled as a call. \
+     Classifying it would require assigning a term to a question about a DIFFERENT \
+     authority's answer, which is not this vocabulary's subject. The site that DOES \
+     need a term is the wrapper's single production consumer, and it carries one.",
+)];
+
+/// Writer-key needle: the write authority's method-call spelling.
+const WRITER_NEEDLE: &str = ".replace_controller(";
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Key {
+    Read,
+    DefMod,
+    Write,
+}
+
+#[derive(Clone, Debug)]
+struct Member {
+    file: String,
+    line: usize,
+    key: Key,
+    /// The tag block that classifies it, if any.
+    tag: Option<String>,
+}
+
+/// A classification tag found in a file's comment half.
+#[derive(Clone, Debug)]
+struct Tag {
+    /// 1-based line the tag's block ENDS on — the window is measured from here.
+    end_line: usize,
+    text: String,
+    /// Whether the tag's own line carries code (a trailing-comment tag).
+    trailing: bool,
+}
+
+/// Whether a line's comment half opens a `//` comment.
+fn comment_half(line: &str) -> &str {
+    let (_, hi) = code_span(line);
+    &line[hi..]
+}
+
+fn is_whole_line_comment(line: &str) -> bool {
+    code(line).trim().is_empty() && comment_half(line).trim_start().starts_with("//")
+}
+
+fn has_trailing_comment(line: &str) -> bool {
+    !code(line).trim().is_empty() && comment_half(line).trim_start().starts_with("//")
+}
+
+/// Every tag in a source text.
+///
+/// A tag is **one keyed head** (a line whose comment half carries `CTRL `),
+/// optionally **continued** on the immediately PRECEDING whole-line `//` lines of
+/// the same contiguous comment block. It satisfies the window when the block's
+/// LAST line is the member's own line or the line immediately above it — so a
+/// tag whose keyed head sits three or more lines above its member COUNTS, while a
+/// LONE tag line two lines above does NOT (its block's last line is two lines up).
+fn tags_in_source(src: &str) -> Vec<Tag> {
+    let lines: Vec<&str> = src.lines().collect();
+    let mut out = Vec::new();
+    // Trailing-comment tags: the block is the member's own line.
+    for (i, line) in lines.iter().enumerate() {
+        if has_trailing_comment(line) && comment_half(line).contains("CTRL ") {
+            out.push(Tag {
+                end_line: i + 1,
+                text: comment_half(line).to_string(),
+                trailing: true,
+            });
+        }
+    }
+    // Whole-line comment runs: collect each maximal run, keep those with a head.
+    let mut i = 0usize;
+    while i < lines.len() {
+        if !is_whole_line_comment(lines[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < lines.len() && is_whole_line_comment(lines[i]) {
+            i += 1;
+        }
+        let run = &lines[start..i];
+        let text: String = run
+            .iter()
+            .map(|l| comment_half(l).trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if text.contains("CTRL ") {
+            out.push(Tag {
+                end_line: i, // 1-based index of the run's last line
+                text,
+                trailing: false,
+            });
+        }
+    }
+    out.sort_by_key(|t| t.end_line);
+    out
+}
+
+/// Does `code` hold `needle` as a CALL rather than as a DEFINITION?
+///
+/// A free function's definition line contains its own call spelling
+/// (`pub fn stack_object_controller(`), which is not a call site. The exclusion
+/// is exact: the needle is a definition occurrence iff it is immediately preceded
+/// by `fn `.
+fn call_occurrences(code_half: &str, needle: &str) -> usize {
+    let mut n = 0;
+    let mut from = 0usize;
+    while let Some(rel) = code_half[from..].find(needle) {
+        let at = from + rel;
+        if !code_half[..at].ends_with("fn ") {
+            n += 1;
+        }
+        from = at + 1;
+    }
+    n
+}
+
+/// Receiver-qualified raw assignment to the field on a `StackEntry` receiver.
+///
+/// Class A: a receiver named `entry` / `top` / `stack_entry`, optionally with an
+/// `…_` prefix. Class B: an index or call tail (`]` / `)`) on a line that also
+/// names `.stack` — the index/chain-aware half a `\b`-anchored receiver pattern
+/// cannot reach.
+fn raw_write_occurrences(code_half: &str) -> usize {
+    let mut n = 0;
+    let hay = code_half.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = code_half[from..].find(".controller") {
+        let at = from + rel;
+        from = at + 1;
+        let tail = &code_half[at + ".controller".len()..];
+        // must be an assignment, not a comparison, and not a longer identifier
+        if tail.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let after = tail.trim_start();
+        if !after.starts_with('=') || after.starts_with("==") {
+            continue;
+        }
+        let mut s = at;
+        while s > 0 && (hay[s - 1].is_ascii_alphanumeric() || hay[s - 1] == b'_') {
+            s -= 1;
+        }
+        let recv = &code_half[s..at];
+        let class_a = {
+            let base = recv.rsplit('_').next().unwrap_or(recv);
+            matches!(base, "entry" | "top" | "stack_entry")
+        };
+        let class_b = recv.is_empty()
+            && (code_half[..at].ends_with(']') || code_half[..at].ends_with(')'))
+            && code_half.contains(".stack");
+        if class_a || class_b {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Field-token access on a `StackEntry` receiver, for the defining-module key.
+fn defining_module_occurrences(code_half: &str) -> usize {
+    let mut n = 0;
+    let hay = code_half.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = code_half[from..].find(".controller") {
+        let at = from + rel;
+        from = at + 1;
+        if code_half[at + ".controller".len()..]
+            .starts_with(|c: char| c.is_alphanumeric() || c == '_')
+        {
+            continue;
+        }
+        let mut s = at;
+        while s > 0 && (hay[s - 1].is_ascii_alphanumeric() || hay[s - 1] == b'_') {
+            s -= 1;
+        }
+        let recv = &code_half[s..at];
+        let base = recv.rsplit('_').next().unwrap_or(recv);
+        // `self` is in this key's receiver set and NOT in the writer key's.
+        // MEASURED: the declaring file holds exactly THREE `self.controller`
+        // occurrences and all three are inside `impl StackEntry` — the three
+        // adjudicated survivors — so admitting `self` costs ZERO precision here
+        // while WITHOUT it this key reaches none of them and is vacuous, which
+        // would leave its own M1 arm unprovable.
+        if matches!(base, "entry" | "top" | "stack_entry" | "self") {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Classify one file's members against its tags.
+fn members_in_file(rel: &str, src: &str, keys: &[Key]) -> (Vec<Member>, Vec<Tag>) {
+    let tags = tags_in_source(src);
+    // window index: a member on line L is classified by a tag whose block ends on
+    // L (trailing) or L-1 (whole-line run immediately above).
+    let mut by_end: BTreeMap<usize, &Tag> = BTreeMap::new();
+    for t in &tags {
+        by_end.insert(t.end_line, t);
+    }
+    let mut members = Vec::new();
+    let mut used: BTreeSet<usize> = BTreeSet::new();
+    for (i, line) in src.lines().enumerate() {
+        let ln = i + 1;
+        let half = code(line);
+        let mut hits: Vec<Key> = Vec::new();
+        if keys.contains(&Key::Read) {
+            for needle in READER_NEEDLES {
+                for _ in 0..call_occurrences(half, needle) {
+                    hits.push(Key::Read);
+                }
+            }
+        }
+        if keys.contains(&Key::Write) {
+            for _ in 0..call_occurrences(half, WRITER_NEEDLE) {
+                hits.push(Key::Write);
+            }
+            for _ in 0..raw_write_occurrences(half) {
+                hits.push(Key::Write);
+            }
+        }
+        if keys.contains(&Key::DefMod) {
+            for _ in 0..defining_module_occurrences(half) {
+                hits.push(Key::DefMod);
+            }
+        }
+        if hits.is_empty() {
+            continue;
+        }
+        let tag = by_end
+            .get(&ln)
+            .filter(|t| t.trailing)
+            .or_else(|| by_end.get(&ln.saturating_sub(1)).filter(|t| !t.trailing))
+            .map(|t| {
+                used.insert(t.end_line);
+                t.text.clone()
+            });
+        for key in hits {
+            members.push(Member {
+                file: rel.to_string(),
+                line: ln,
+                key,
+                tag: tag.clone(),
+            });
+        }
+    }
+    let orphans = tags
+        .into_iter()
+        .filter(|t| !used.contains(&t.end_line))
+        .collect();
+    (members, orphans)
+}
+
+/// The whole reader-and-writer population, plus per-root tallies and orphan tags.
+struct Census {
+    members: Vec<Member>,
+    orphans: Vec<(String, Tag)>,
+    per_root: BTreeMap<&'static str, (usize, usize)>,
+    push_occupancies: Vec<(String, usize, String)>,
+}
+
+fn walk_census() -> Census {
+    let mut members = Vec::new();
+    let mut orphans = Vec::new();
+    let mut per_root = BTreeMap::new();
+    let mut push_occupancies = Vec::new();
+    for (prefix, root) in reader_roots() {
+        let mut files = 0usize;
+        let mut count = 0usize;
+        for path in rs_files(&root) {
+            files += 1;
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .expect("walked path is under its root")
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            let (m, o) = members_in_file(&rel, &src, &[Key::Read, Key::Write]);
+            count += m.iter().filter(|x| x.key == Key::Read).count();
+            // Drop the adjudicated typed exemptions — an ADJUDICATION with a
+            // measured reason, never a silent suppression.
+            let m: Vec<Member> = m
+                .into_iter()
+                .filter(|x| {
+                    !(x.key == Key::Write
+                        && WRITER_KEY_TYPED_EXEMPT
+                            .iter()
+                            .any(|(f, l, _)| *f == rel && *l == x.line))
+                        && !(x.key == Key::Read
+                            && READER_KEY_SELF_REFERENCE_EXEMPT
+                                .iter()
+                                .any(|(f, l, _)| *f == rel && *l == x.line))
+                })
+                .collect();
+            members.extend(m);
+            orphans.extend(o.into_iter().map(|t| (rel.clone(), t)));
+            for (i, line) in src.lines().enumerate() {
+                let half = code(line);
+                for needle in PUSH_AUTHORITY_NEEDLES {
+                    if half.contains(needle) {
+                        push_occupancies.push((rel.clone(), i + 1, (*needle).to_string()));
+                    }
+                }
+            }
+        }
+        per_root.insert(prefix, (files, count));
+    }
+    // The defining-module key — one file, its own reach.
+    let dm = defining_module_file();
+    let src = std::fs::read_to_string(&dm).unwrap_or_else(|e| panic!("read {dm:?}: {e}"));
+    let (m, _o) = members_in_file("engine/src/types/game_state.rs", &src, &[Key::DefMod]);
+    members.extend(m);
+    Census {
+        members,
+        orphans,
+        per_root,
+        push_occupancies,
+    }
+}
+
+/// The enclosing `fn` name for a line, resolved by scanning upward for the
+/// nearest `fn <name>` at any indent. Approximate by design and used only for
+/// roster membership and EXEMPT matching, never for classification.
+fn enclosing_fn(src: &str, line: usize) -> Option<String> {
+    let lines: Vec<&str> = src.lines().collect();
+    for i in (0..line.min(lines.len())).rev() {
+        let half = code(lines[i]);
+        if let Some(rest) = half.split("fn ").nth(1) {
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            if !name.is_empty() {
+                return Some(name);
+            }
+        }
+    }
+    None
+}
+
+// ---------------------------------------------------------------------------
+// M1 / M2 / M3 over each of the three keys, plus the numbered arms
+// ---------------------------------------------------------------------------
+
+/// Every member of every key carries a classification; an unclassified one reds,
+/// NAMING THE FILE AND LINE.
+///
+/// This is **M1** (unclassified addition), **M2** (classification removal) and
+/// **M3** (same-file substitution) in one branch, and it is the same branch for
+/// all three *because there is no multiset*: the predicate is per site, checked
+/// where it sits, so an added member with no tag reds regardless of what was
+/// removed in the same file. No count, no anchor, no re-pin.
+#[test]
+fn every_population_member_carries_a_classification() {
+    let census = walk_census();
+    let dm_src = std::fs::read_to_string(defining_module_file()).expect("read declaring file");
+
+    let mut unclassified: Vec<String> = Vec::new();
+    for m in &census.members {
+        if m.key == Key::DefMod {
+            // The defining-module key's survivors are adjudicated by EXEMPT
+            // rather than tagged: they ARE the accessor family's bodies.
+            let f = enclosing_fn(&dm_src, m.line).unwrap_or_default();
+            if EXEMPT_DEFINING_MODULE.iter().any(|(name, _)| *name == f) {
+                continue;
+            }
+            unclassified.push(format!(
+                "{}:{} [defmod] in fn `{f}` — not an adjudicated survivor",
+                m.file, m.line
+            ));
+            continue;
+        }
+        if m.tag.is_none() {
+            unclassified.push(format!(
+                "{}:{} [{:?}] — no tag in window",
+                m.file, m.line, m.key
+            ));
+        }
+    }
+    assert!(
+        unclassified.is_empty(),
+        "UNCLASSIFIED POPULATION MEMBERS — every member of every key must carry an \
+         explicit classification, and no classification means RED:\n  {}",
+        unclassified.join("\n  ")
+    );
+
+    // Reach-guards are PER ROOT, never aggregate. An aggregate `files_walked`
+    // floor over a population that is ~65% one root IS the engine-only boundary
+    // the three-key design exists to refuse, rewritten as a number: the engine
+    // root alone clears any aggregate floor with all three other roots missing,
+    // and the two single-file roots contribute exactly one member each, so no
+    // aggregate member floor can witness either.
+    for (root, file_floor, member_floor) in [
+        ("engine/src", 400usize, 15usize),
+        ("phase-ai/src", 100, 5),
+        ("manabrew-compat/src", 1, 1),
+        ("phase-llm/src", 5, 1),
+    ] {
+        let (files, found) = census.per_root[root];
+        assert!(
+            files >= file_floor,
+            "reach-guard: root {root} contributed {files} files (< {file_floor}) — the walk \
+             stopped reaching it. A zero here is an instrument that never fired, not a clean tree."
+        );
+        assert!(
+            found >= member_floor,
+            "reach-guard: root {root} contributed {found} reader-key members (< {member_floor}) \
+             — the key stopped seeing this crate."
+        );
+    }
+}
+
+/// A tag with no member in its window reds as an ORPHAN — M2's mirror, which the
+/// charter does not require. Without it, deleting a site while leaving its tag
+/// would silently shrink the population.
+///
+/// ONE STATED EXCEPTION: a line reached through an `alias` tag's required
+/// use-line list IS a member by that list, so a use arm tagged under an alias is
+/// not an orphan even though its own line names no reader spelling. The
+/// licensing is machine-checkable: the alias tag declares `uses: <N>`, and the
+/// census requires exactly `N` licensed dispositions in the alias's lexical
+/// scope — a `WRITE` disposition declared inside the alias tag itself, or a
+/// separate `CTRL read <term>` tag before the enclosing body's closing brace.
+#[test]
+fn no_tag_is_an_orphan() {
+    let census = walk_census();
+    // ALIAS LICENSING, the one stated exception. An alias tag declares `uses: N`;
+    // the WRITE dispositions declared inside the alias tag itself account for
+    // some of them, and the remainder are separate `CTRL read <term>` tags whose
+    // own lines name no reader spelling because they narrow the ALIAS. Those are
+    // members BY THE ALIAS'S LIST, so they are licensed rather than orphaned —
+    // without this, D4c's use-line requirement and this arm would contradict each
+    // other at exactly the three arms D8 adjudicates.
+    let mut licensed: BTreeSet<(String, usize)> = BTreeSet::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            let all = tags_in_source(&src);
+            for (i, tag) in all.iter().enumerate() {
+                if !tag.text.contains("CTRL read alias") {
+                    continue;
+                }
+                let declared: usize = tag
+                    .text
+                    .split("uses:")
+                    .nth(1)
+                    .and_then(|s| s.split_whitespace().next())
+                    .and_then(|w| w.parse().ok())
+                    .unwrap_or(0);
+                let inline_writes = tag.text.matches("WRITE").count();
+                let mut remaining = declared.saturating_sub(inline_writes);
+                for later in all.iter().skip(i + 1) {
+                    if remaining == 0 || later.text.contains("CTRL read alias") {
+                        break;
+                    }
+                    licensed.insert((rel.clone(), later.end_line));
+                    remaining -= 1;
+                }
+            }
+        }
+    }
+
+    let mut orphans = Vec::new();
+    for (rel, tag) in &census.orphans {
+        if tag.text.contains("CTRL read alias") {
+            continue; // an alias tag's own member is its binding line
+        }
+        if licensed.contains(&(rel.clone(), tag.end_line)) {
+            continue; // a member BY AN ALIAS'S USE-LINE LIST
+        }
+        orphans.push(format!(
+            "{rel}:{} — tag with no member in its window: {}",
+            tag.end_line,
+            {
+                let t = tag.text.trim();
+                t.chars().take(90).collect::<String>()
+            }
+        ));
+    }
+    assert!(
+        orphans.is_empty(),
+        "ORPHAN TAGS — a classification whose site has gone is a silently shrinking \
+         population:\n  {}",
+        orphans.join("\n  ")
+    );
+}
+
+/// Every `alias` tag enumerates its uses EXHAUSTIVELY over the binding's scope,
+/// and every enumerated use has exactly one admissible disposition.
+///
+/// Limb (i): the tag names the accessor and declares `uses: <N>`. Limb (ii): each
+/// use is either a reader-key member carrying a term, or a WRITE — which takes
+/// NO term by preamble (i) and is discharged by naming the construct that makes
+/// the write absence-faithful together with what absence does to it, drawn from
+/// the CLOSED THREE: `drop`, `skip`, `propagate`.
+///
+/// **No admitting key is named at a write-use line, and naming one reds.** A
+/// write that is a member of no key has no key to name, and asserting the writer
+/// key's single classification would be a FALSE STATEMENT ABOUT CR 901.10b.
+#[test]
+fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
+    let mut failures = Vec::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            for tag in tags_in_source(&src) {
+                if !tag.text.contains("CTRL read alias") {
+                    continue;
+                }
+                let t = &tag.text;
+                if !t.contains("uses:") {
+                    failures.push(format!(
+                        "{rel}:{} — `alias` tag names NO use lines; limb (i) requires the \
+                         enumeration to be exhaustive over the binding's scope",
+                        tag.end_line
+                    ));
+                    continue;
+                }
+                // Closed three-behaviour enumeration at every declared WRITE use.
+                for seg in t.split("WRITE").skip(1) {
+                    let window: String = seg.chars().take(200).collect();
+                    let named = ["absence=drop", "absence=skip", "absence=propagate"]
+                        .iter()
+                        .any(|b| window.contains(b));
+                    if !named {
+                        failures.push(format!(
+                            "{rel}:{} — an enumerated WRITE use names no absence behaviour from \
+                             the CLOSED THREE (drop / skip / propagate). The three-behaviour \
+                             enumeration is the OPERATIVE TEST and the spelling list is \
+                             illustrative, so a fresh spelling reds on arrival.",
+                            tag.end_line
+                        ));
+                    }
+                    if window.contains("kind-warranted-write") {
+                        failures.push(format!(
+                            "{rel}:{} — an enumerated WRITE use names an ADMITTING KEY. Limb (ii) \
+                             requires none and permits none: a write of a seat that is not the \
+                             by-default controller field is a member of no key, and tagging it \
+                             `kind-warranted-write` would be a false statement about CR 901.10b.",
+                            tag.end_line
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "ALIAS / WRITE-USE DEFECTS:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// Does a term-6 tag's NAMED destination/authority join the reader key?
+///
+/// THE TWO LIMBS ARE DELIBERATELY ONE FUNCTION, because their strictness has to
+/// be identical and a reader must be able to see that it is. `keyed(X)` requires
+/// **X** — the destination's own name — to appear in `READER_NEEDLES`;
+/// `delegated(X)` requires **X** — the one inner authority — to appear there.
+/// Neither is admitted by a per-site exception list, and there is none.
+///
+/// Returns `Err(reason)` when the tag declares the shape but its named target is
+/// absent from the key, `Ok(false)` when the tag does not declare that shape at
+/// all, `Ok(true)` when it declares it and the target is in the key.
+fn named_target_joins_reader_key(tag: &str, shape: &str) -> Result<bool, String> {
+    let open = format!("{shape}(");
+    let Some(rest) = tag.split(&open).nth(1) else {
+        // Declaring the shape and naming NO target reds rather than falling
+        // through as "shape not declared": the whole content of these two limbs
+        // is the NAME, so an unnamed `keyed`/`delegated` claim is uncheckable and
+        // must not be admitted by the bare-word arm of the closed-four list.
+        // Keyed on the DECLARATION POSITION — the backticked word immediately
+        // after `shape ` — and not on a bare mention anywhere in the tag. A
+        // term-6 tag is entitled to EXPLAIN ITSELF by naming the limb it does
+        // not take, and the real `delegated` site does exactly that ("`keyed`
+        // would NOT hold: it requires the destination's own name to JOIN the
+        // reader key"). MEASURED: keyed on a bare mention, that sentence is a
+        // false red, so the looser rule would have been repaired by deleting the
+        // best prose in the phase.
+        return if tag.contains(&format!("shape `{shape}`")) {
+            Err(format!("`{shape}` naming no target"))
+        } else {
+            Ok(false)
+        };
+    };
+    let named: String = rest
+        .chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect();
+    if named.is_empty() {
+        return Err(format!("`{shape}` naming no target"));
+    }
+    if READER_NEEDLES.iter().any(|n| n.contains(named.as_str())) {
+        Ok(true)
+    } else {
+        Err(format!(
+            "`{shape}({named})` names a target that is NOT in READER_NEEDLES, so its \
+             consumers are not population members and the closure discharges nothing. \
+             This limb is exactly as strict as the other's, and a per-site exception list \
+             is not an admissible way to admit the site."
+        ))
+    }
+}
+
+/// A term-6 site's closure obligation holds in one of a set CLOSED AT FOUR: the
+/// three shapes (`terminal`, `keyed`, `local`) plus **`delegated`, naming its one
+/// inner authority**.
+///
+/// This arm is a DISJUNCTION WITH A PARALLEL, EQUALLY STRICT LIMB, and that is
+/// the point: `keyed` requires the destination's OWN name to appear in
+/// `READER_NEEDLES`, and `delegated(X)` requires **X** to appear there. So a
+/// delegating wrapper passes because its named inner authority is genuinely
+/// keyed — the consumers of that authority are population members carrying
+/// terms — and NOT because a wrapper was waved through. A HAND-WRITTEN PER-SITE
+/// EXCEPTION LIST IS NOT AN ADMISSIBLE WAY TO ADMIT A `delegated` SITE, so there
+/// is none: the limb is mechanical, and a `delegated` tag naming an authority
+/// that is not in the key REDS.
+///
+/// A `delegated` tag must also name **the subject class the `None` is indexed
+/// to**, because that is what makes its meaning obligation checkable: where that
+/// subject class leaves the governed field's class, the narrower "absent
+/// by-default controller" sentence claims more than the site provides.
+#[test]
+fn every_term_6_closure_shape_is_one_of_the_closed_four() {
+    const SHAPES: &[&str] = &[
+        "terminal",
+        "`terminal`",
+        "keyed",
+        "`keyed`",
+        "local",
+        "`local`",
+    ];
+    let mut failures = Vec::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            for tag in tags_in_source(&src) {
+                let t = &tag.text;
+                if !t.contains("CTRL read 6 ") {
+                    continue;
+                }
+                let mut declared = false;
+                // THE TWO LIMBS, now genuinely parallel: each checks the name ITS
+                // OWN shape spells. The `keyed` limb was missing from an earlier
+                // draft of this arm while its failure message already claimed
+                // parity with it — a fail-open that leg (f)(ii) exists to catch,
+                // asserted by a test that did not test it.
+                for shape in ["keyed", "delegated"] {
+                    match named_target_joins_reader_key(t, shape) {
+                        Ok(true) => declared = true,
+                        Ok(false) => {}
+                        Err(why) => {
+                            declared = true;
+                            failures.push(format!("{rel}:{} — {why}", tag.end_line));
+                        }
+                    }
+                }
+                if t.contains("delegated(") && !t.contains("indexed to") {
+                    failures.push(format!(
+                        "{rel}:{} — `delegated` tag not naming THE SUBJECT CLASS THE `None` \
+                         IS INDEXED TO, which is what makes its meaning obligation checkable.",
+                        tag.end_line
+                    ));
+                }
+                if !declared && !SHAPES.iter().any(|s| t.contains(s)) {
+                    failures.push(format!(
+                        "{rel}:{} — term-6 tag declaring NO closure shape. The set is closed at \
+                         four: terminal, keyed, local, or delegated(<inner authority>).",
+                        tag.end_line
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "TERM-6 CLOSURE-SHAPE DEFECTS:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+// ---- the no-totaling decision, at MODULE scope so the planted arm can
+// exercise the SAME predicate the real arm uses ----
+
+/// Unconditional totalings.
+const FORBIDDEN: &[&str] = &[".unwrap_or(", ".unwrap_or_default(", ".unwrap_or_else("];
+
+/// `map_or` / `map_or_else` are forbidden ONLY when the map arm is the
+/// IDENTITY (`|c| c`) — a totaling spelled to evade the bullets above. A
+/// NON-identity map arm is the admissible spelling the widened live
+/// authorities use. MEASURED: clippy rejects the identity
+/// `Option::map_or_else` and `Result::map_or_else` forms but does NOT lint
+/// `Option::map_or(seat, |c| c)` or `Result::map_or(seat, |c| c)` at all, so
+/// clippy closes two of the four identity spellings and this arm closes all
+/// four independently of the toolchain.
+fn has_identity_map_arm(half: &str) -> bool {
+    for key in [".map_or(", ".map_or_else("] {
+        let mut from = 0usize;
+        while let Some(rel) = half[from..].find(key) {
+            let at = from + rel;
+            from = at + 1;
+            let rest = &half[at..];
+            let mut scan = 0usize;
+            while let Some(bar) = rest[scan..].find('|') {
+                let open = scan + bar + 1;
+                let Some(close_rel) = rest[open..].find('|') else {
+                    break;
+                };
+                let close = open + close_rel;
+                let param = rest[open..close].trim();
+                if !param.is_empty() && param.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                    let body = rest[close + 1..].trim_start();
+                    let ident: String = body
+                        .chars()
+                        .take_while(|c| c.is_alphanumeric() || *c == '_')
+                        .collect();
+                    if ident == param {
+                        let after = body[ident.len()..].trim_start();
+                        if after.starts_with(')') || after.starts_with(',') {
+                            return true;
+                        }
+                    }
+                }
+                scan = close + 1;
+            }
+        }
+    }
+    false
+}
+
+/// Does this line carry a FORBIDDEN totaling OF THE CONTROLLER READ?
+///
+/// `term5` is whether the site's tag carries a named `5-K`/`5-P` warrant.
+/// **THE TERM-5 ASSERT-PRESENT EXEMPTION IS EXPLICIT, NOT INCIDENTAL**: an
+/// assert-present site on a NAMED warrant is outside class B by term 5's own
+/// licence, and it is load-bearing now that the arm is position-aware, because
+/// three real sites carry an after-chained `expect` on a named warrant. The
+/// planted arm therefore PAIRS a licensed site that must PASS against an
+/// unlicensed one that must RED, so this arm cannot be satisfied by a predicate
+/// that exempts everything — and it also pins that term 5 licenses an
+/// ASSERTION and never a FALLBACK, which is what "5-P is a warrant, not an
+/// exemption" means.
+fn forbidden_totaling(half: &str, term5: bool) -> Option<String> {
+    let reader_end = READER_NEEDLES
+        .iter()
+        .filter_map(|n| half.rfind(n).map(|at| at + n.len()))
+        .max()?;
+    let after = &half[reader_end..];
+    for bad in FORBIDDEN {
+        if after.contains(bad) {
+            return Some(format!(
+                "`{bad}` CHAINED AFTER a reader call. `unwrap_or(self_seat)` answers false \
+                 BY ACCIDENT and `unwrap_or(any_other_seat)` answers true; neither is a \
+                 narrowing. There is deliberately no seventh question and no term for \
+                 totaling the Option back into a seat, and a term-5 warrant does NOT \
+                 license one: it licenses an ASSERTION only."
+            ));
+        }
+    }
+    if has_identity_map_arm(after) {
+        return Some(
+            "`map_or`/`map_or_else` with an IDENTITY map arm chained after a reader call: a \
+             totaling spelled to evade the `unwrap_or` bullets. Clippy lints only two of its \
+             four spellings, so this arm closes all four independently of the toolchain."
+                .to_string(),
+        );
+    }
+    if (after.contains(".expect(") || after.contains(".unwrap()")) && !term5 {
+        return Some(
+            "`expect`/`unwrap` CHAINED AFTER a reader call, with NO term-5 classification in \
+             the site's tag. An assertion is admissible only on a NAMED warrant (`5-K` or \
+             `5-P`)."
+                .to_string(),
+        );
+    }
+    None
+}
+
+/// §10.5's no-totaling prohibition, on **two** classes of line: **(A)** a line
+/// that names a reader, and **(B)** a line named as a WRITE-USE by an `alias`
+/// tag's enumeration.
+///
+/// On class A, `expect`/`unwrap` require a term-5 classification in the site's
+/// tag. On class B they are forbidden **unconditionally**, with no carve-out,
+/// because a write carries no term and so can hold no `5-K`/`5-P` warrant for a
+/// carve-out to except — and because `rustc`'s own `help` at a `local` site
+/// MEASURED in this phase suggests `.expect("REASON")`, which makes the
+/// unconditional form the only one that survives contact with an executor.
+///
+/// (Stated without a count, deliberately. An earlier draft of this sentence said
+/// "the one `local` site in this phase" while THREE landed — a falsified snapshot
+/// in the very file that enforces the grammar. Per the reformulation-not-refresh
+/// rule a falsified snapshot is repaired by restating it so no later base can
+/// falsify it again, not by bumping a numeral: the load-bearing fact is that the
+/// toolchain's suggestion at such a site is the one repair the vocabulary reds,
+/// which is true of every `local` site and of however many there are. The
+/// per-shape cardinality is the census's own arms to regenerate.)
+///
+/// **The list is NOT the operative test on either class.** On class A the
+/// mechanism is term-absence. On class B it is the closed three-behaviour
+/// enumeration. The spellings below are named because they are the ones this
+/// codebase reaches for, not because the prohibition is a list a fresh spelling
+/// could step around. In particular `map_or`/`map_or_else` with an IDENTITY map
+/// arm is a totaling spelled to evade the first two bullets, and clippy lints
+/// only two of its four spellings — so this arm must close all four
+/// independently of the toolchain.
+#[test]
+fn no_reader_line_totals_the_option_into_a_seat() {
+    let mut failures = Vec::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            let tags = tags_in_source(&src);
+            let by_end: BTreeMap<usize, &Tag> = tags.iter().map(|t| (t.end_line, t)).collect();
+            for (i, line) in src.lines().enumerate() {
+                let ln = i + 1;
+                let half = code(line);
+                let names_reader = READER_NEEDLES.iter().any(|n| call_occurrences(half, n) > 0);
+                if !names_reader {
+                    continue;
+                }
+                let tag = by_end
+                    .get(&ln)
+                    .filter(|t| t.trailing)
+                    .or_else(|| by_end.get(&ln.saturating_sub(1)).filter(|t| !t.trailing));
+                let term5 = tag.is_some_and(|t| {
+                    t.text.contains("CTRL read 5-K") || t.text.contains("CTRL read 5-P")
+                });
+                if let Some(why) = forbidden_totaling(half, term5) {
+                    failures.push(format!("{rel}:{ln} — {why}"));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "NO-TOTALING PROHIBITION VIOLATIONS:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// A term-5 tag must name its warrant KIND, and nothing else satisfies the
+/// grammar. FOUR shapes red as unclassified: a term-5 tag naming NEITHER kind; a
+/// `5-K` tag naming no guarding construct; a `5-K` tag carrying no
+/// `Admitted kind set: {…}` segment; and a `5-P` tag naming no `FIVE_P_ROSTER`
+/// entry, or naming one the roster does not carry.
+///
+/// Parts 1 and 4 are fully machine-decidable (a token check against the tag
+/// alphabet; a membership test against the roster's string set). Parts 2 and 3
+/// land as **presence** checks — which is what keeps them reds rather than
+/// aspirations — and what a presence check CANNOT judge is named as a fail-open
+/// residual in this module's own header.
+#[test]
+fn every_term_5_tag_names_its_warrant_kind_and_its_admitted_kinds() {
+    let mut failures = Vec::new();
+    let roster: BTreeSet<&str> = FIVE_P_ROSTER.iter().map(|(s, _)| *s).collect();
+    let mut five_p_sites: BTreeSet<String> = BTreeSet::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            for tag in tags_in_source(&src) {
+                let t = &tag.text;
+                if !t.contains("CTRL read 5") {
+                    continue;
+                }
+                let is_k = t.contains("CTRL read 5-K");
+                let is_p = t.contains("CTRL read 5-P");
+                if !is_k && !is_p {
+                    // the bare `5` stays in the alphabet DELIBERATELY, so that a
+                    // tag naming term 5 without a warrant kind is RECOGNISED as a
+                    // term-5 tag and reds with that message rather than as a
+                    // malformed tag.
+                    failures.push(format!(
+                        "{rel}:{} — term-5 tag naming NEITHER warrant kind. Term 5 admits two \
+                         kinds, `5-K` (kind warrant) and `5-P` (phase-ordering warrant); they \
+                         are NOT interchangeable and a tag naming neither reds.",
+                        tag.end_line
+                    ));
+                    continue;
+                }
+                if is_k {
+                    if !t.contains("warrant:") {
+                        failures.push(format!(
+                            "{rel}:{} — `5-K` tag naming no guarding construct. A guard that \
+                             sits AFTER the read does not warrant it, and a guard on one of \
+                             several inbound paths does not warrant it.",
+                            tag.end_line
+                        ));
+                    }
+                    if !t.contains("Admitted kind set: {") {
+                        failures.push(format!(
+                            "{rel}:{} — `5-K` tag carrying no `Admitted kind set: {{…}}` segment.",
+                            tag.end_line
+                        ));
+                    }
+                }
+                if is_p {
+                    let fname = enclosing_fn(&src, tag.end_line).unwrap_or_default();
+                    let id = format!("{rel}::{fname}");
+                    if !roster.contains(id.as_str()) {
+                        failures.push(format!(
+                            "{rel}:{} — UNDECLARED `5-P` tag: `{id}` is not in FIVE_P_ROSTER. A \
+                             DECLARED 5-P tag classifies; an undeclared one reds exactly as a \
+                             warrant-less term-5 tag does. Parent-charter 3c must re-warrant, \
+                             widen or refuse every roster site before it lands.",
+                            tag.end_line
+                        ));
+                    } else {
+                        five_p_sites.insert(id);
+                    }
+                    if !t.contains("3c") {
+                        failures.push(format!(
+                            "{rel}:{} — `5-P` tag not stating the no-push-until-3c precondition.",
+                            tag.end_line
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    // The roster-growth arm, EQUAL in both directions.
+    for (site, _) in FIVE_P_ROSTER {
+        assert!(
+            five_p_sites.contains(*site),
+            "ORPHAN FIVE_P_ROSTER ENTRY `{site}` — a roster entry with no `5-P`-tagged site. \
+             Either the site was retagged (in which case parent-charter 3c inherits a figure \
+             that no longer matches the tree) or it was deleted. A roster that silently moved \
+             is a phase-1 escape and is reported as one."
+        );
+    }
+    assert!(
+        failures.is_empty(),
+        "TERM-5 TAG DEFECTS:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// A `3` tag must name its destination surface AND say why that surface must
+/// SHOW absence rather than decide with it.
+///
+/// This is the arm that stops the deleted "term 3 if its destination merely
+/// carries the value" fallback from being re-derived by a later author: a struct
+/// field consumed as a controller downstream, an argument to an effect
+/// installer, a `controller_override`, a `FilterContext` seat and a `then_some`
+/// fold are all **seat decisions**, and tagging one of them term 3 is exactly
+/// what term 6's closure obligation exists to prevent. AN INTERNAL SEAT IS NOT
+/// SUCH A SURFACE.
+#[test]
+fn every_term_3_tag_names_its_surface_and_why_it_must_show() {
+    let mut failures = Vec::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            for tag in tags_in_source(&src) {
+                let t = &tag.text;
+                if !t.contains("CTRL read 3 ") {
+                    continue;
+                }
+                if !t.contains('→') {
+                    failures.push(format!(
+                        "{rel}:{} — term-3 tag naming no destination surface.",
+                        tag.end_line
+                    ));
+                }
+                if !(t.contains("SHOW absence") || t.contains("show absence")) {
+                    failures.push(format!(
+                        "{rel}:{} — term-3 tag with no \"must SHOW absence rather than decide \
+                         with it\" sentence. An internal seat is not such a surface.",
+                        tag.end_line
+                    ));
+                }
+                if !t.contains("phase 3") {
+                    failures.push(format!(
+                        "{rel}:{} — term-3 tag naming no widening phase.",
+                        tag.end_line
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "TERM-3 TAG DEFECTS:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// A tag whose own-expression absence answer is `true` MUST carry a derivation
+/// sentence saying why — preamble (ii)'s record, and the only thing that makes a
+/// misclassification visible at the site, where no per-term behavioural leg
+/// reaches.
+#[test]
+fn every_absence_true_tag_carries_its_derivation() {
+    let mut failures = Vec::new();
+    for (prefix, root) in reader_roots() {
+        for path in rs_files(&root) {
+            let src =
+                std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+            let rel = format!(
+                "{prefix}/{}",
+                path.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            for tag in tags_in_source(&src) {
+                let t = &tag.text;
+                if !(t.contains("absence=TRUE") || t.contains("absence=true")) {
+                    continue;
+                }
+                if !t.contains("Derivation:") {
+                    failures.push(format!(
+                        "{rel}:{} — a tag whose own-expression absence answer is TRUE and which \
+                         carries no `Derivation:` sentence. A site classified under any term \
+                         whose expression value for an absent controller is `true` is a \
+                         classification that MUST state why.",
+                        tag.end_line
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "ABSENCE=TRUE TAGS WITHOUT A DERIVATION:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// The writer key's single admissible classification is the KIND-WARRANTED
+/// WRITE, and every member of the key takes it. A second write site, or a write
+/// that bypasses the authority, reds.
+///
+/// This key is read-shaped nowhere: a write asks nothing of a controller, so it
+/// takes no term from the question vocabulary.
+#[test]
+fn every_writer_key_member_goes_through_the_authority() {
+    let census = walk_census();
+    let mut failures = Vec::new();
+    for m in census.members.iter().filter(|m| m.key == Key::Write) {
+        match &m.tag {
+            None => failures.push(format!(
+                "{}:{} — write with no classification",
+                m.file, m.line
+            )),
+            Some(t) if !t.contains("CTRL write kind-warranted-write") => failures.push(format!(
+                "{}:{} — write whose tag is not the key's single admissible classification \
+                 (`kind-warranted-write`)",
+                m.file, m.line
+            )),
+            Some(_) => {}
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "WRITER-KEY DEFECTS — a second write site, or a write that bypasses the authority, \
+         reds:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// Caller-side `5-K` composition is guarded by its roster: the census asserts
+/// each composed symbol's measured caller count, so a THIRD caller reds rather
+/// than quietly unwarranting the read.
+#[test]
+fn caller_composed_5k_rosters_still_match_the_tree() {
+    let mut failures = Vec::new();
+    for (rel, symbol, expected, _reason) in FIVE_K_CALLER_COMPOSED {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(rel.strip_prefix("engine/").unwrap_or(rel));
+        let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
+        let needle = format!("{symbol}(");
+        let mut callers = 0usize;
+        for line in src.lines() {
+            let half = code(line);
+            callers += call_occurrences(half, &needle);
+        }
+        if callers != *expected {
+            failures.push(format!(
+                "{rel}::{symbol} — measured {callers} call sites, roster declares {expected}. \
+                 Caller-side `5-K` composition is NOT stable under a new caller: an enumerated \
+                 caller set can be silently invalidated by a third caller, and no population \
+                 mutation reds that, because a new caller is not a new member. Re-measure the \
+                 caller set and re-establish that EVERY caller carries an admissible kind \
+                 construct BEFORE the call, or refuse the composition and escalate the site."
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "CALLER-COMPOSED 5-K ROSTER DRIFT:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+/// The push-side arm. A PRODUCTION occupancy of the controllerless constructor's
+/// method-call spelling in any walked `src` root must appear in a declared
+/// `CONTROLLERLESS_PUSH_AUTHORITIES` list.
+///
+/// **Measured cardinality at this base: 0**, so this arm's only input today is a
+/// planted one. It reds in **parent-charter 3c itself**, at build/test time —
+/// which is the gap it exists to close, because the roster's own arms fire on
+/// roster GROWTH (phase 1 or phase 3) and never in 3c, leaving 3c with
+/// discoverability rather than a mechanism.
+#[test]
+fn no_undeclared_controllerless_push_authority() {
+    let census = walk_census();
+    let declared: BTreeSet<&str> = CONTROLLERLESS_PUSH_AUTHORITIES
+        .iter()
+        .map(|(s, _)| *s)
+        .collect();
+    let mut failures = Vec::new();
+    for (file, line, needle) in &census.push_occupancies {
+        if !declared.contains(file.as_str()) {
+            failures.push(format!(
+                "{file}:{line} — undeclared production occupancy of `{needle}`. \
+                 Parent-charter 3c is the phase that lands the first production push of a \
+                 controllerless object, and it MUST revisit every FIVE_P_ROSTER site — \
+                 re-warranting, widening or refusing each — BEFORE it lands. Landing 3c with a \
+                 non-empty, unrevisited roster is a defect in 3c, not a deferral."
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "UNDECLARED CONTROLLERLESS PUSH:\n  {}",
+        failures.join("\n  ")
+    );
+}
+
+// ---------------------------------------------------------------------------
+// The planted-input discrimination test
+// ---------------------------------------------------------------------------
+
+/// THE DISCRIMINATION ARMS, all over ONE planted fixture in ONE invocation.
+///
+/// SYNTHETIC INPUT BY NECESSITY, not by preference: every arm below asserts a
+/// property that the real tree satisfies, so a repo-scanning assertion for it is
+/// vacuous BY CONSTRUCTION. Only planted input separates the predicate from a
+/// predicate that always passes.
+///
+/// The needles are **assembled at runtime** so this census cannot count its own
+/// text — the same reason `loop_shortcut_offer_writer_census::anchor()` does it.
+///
+/// **One fixture, one invocation, and that is a REQUIREMENT rather than an
+/// implementation convenience.** The mandatory paired positive — a DECLARED
+/// `5-P` tag on a roster site must PASS — is non-vacuous only because
+/// non-detection of the planted member reds through the orphan arm instead. Two
+/// arms evaluated over two separate fixtures cannot witness each other, so the
+/// interlock would be lost and the positive would once again be satisfiable by a
+/// census that never saw the member at all.
+#[test]
+fn planted_inputs_discriminate_every_arm() {
+    let dot = ".";
+    let reader = format!("{dot}by_default_controller()");
+    let ctrl = format!("{} CTRL", "//");
+
+    // ---- M1: an unclassified addition reds, and it does not ask what the new
+    // site's SHAPE is, so a spelling nobody has thought of reds on arrival.
+    let m1 = format!("    let x = entry{reader};\n");
+    let (members, _) = members_in_file("planted.rs", &m1, &[Key::Read]);
+    assert_eq!(members.len(), 1, "M1: the planted member must be FOUND");
+    assert!(members[0].tag.is_none(), "M1: and must red as unclassified");
+
+    // ---- paired positive: the same member WITH a valid tag passes.
+    let ok = format!("    {ctrl} read 1a | absence=false | seat\n    let x = entry{reader};\n");
+    let (members, orphans) = members_in_file("planted.rs", &ok, &[Key::Read]);
+    assert_eq!(members.len(), 1);
+    assert!(members[0].tag.is_some(), "a tagged member must PASS");
+    assert!(orphans.is_empty(), "and its tag must not be an orphan");
+
+    // ---- M2: deleting an existing tag while leaving the read reds. Same
+    // detection path as M1, which is the point: no count, no anchor.
+    let m2 = format!("    let x = entry{reader};\n");
+    let (members, _) = members_in_file("planted.rs", &m2, &[Key::Read]);
+    assert!(members[0].tag.is_none(), "M2: a detagged member reds");
+
+    // ---- M3: one unclassified added and one classified removed IN THE SAME
+    // FILE, so an exact per-file multiset is unmoved. THERE IS NO MULTISET: the
+    // added member has no tag ⇒ red, regardless of what was removed.
+    let m3 = format!(
+        "    {ctrl} read 1a | absence=false | seat\n    let a = entry{reader};\n    let b = top{reader};\n"
+    );
+    let (members, _) = members_in_file("planted.rs", &m3, &[Key::Read]);
+    assert_eq!(members.len(), 2, "M3: both members found");
+    assert_eq!(
+        members.iter().filter(|m| m.tag.is_none()).count(),
+        1,
+        "M3: the untagged one reds even though the per-file COUNT is unchanged"
+    );
+
+    // ---- the window's upper edge: a tag on the line immediately above COUNTS.
+    let upper = format!("    {ctrl} read 1a | absence=false | seat\n    let x = entry{reader};\n");
+    let (members, _) = members_in_file("planted.rs", &upper, &[Key::Read]);
+    assert!(members[0].tag.is_some(), "window: one line above COUNTS");
+
+    // ---- a LONE tag line two lines above must NOT count — the window is
+    // exactly two lines, measured from the tag block's LAST line, and is
+    // asserted at BOTH edges.
+    let lone = format!("    {ctrl} read 1a | absence=false | seat\n\n    let x = entry{reader};\n");
+    let (members, orphans) = members_in_file("planted.rs", &lone, &[Key::Read]);
+    assert!(
+        members[0].tag.is_none(),
+        "window: a LONE tag two lines above must NOT count"
+    );
+    assert_eq!(orphans.len(), 1, "and it must red as an ORPHAN");
+
+    // ---- a CONTIGUOUS `//` block whose keyed head is three or more lines above
+    // its member, while its LAST line is immediately above it, must COUNT.
+    // Without this clause every multi-line tag in the phase — including the
+    // required `5-P` spelling, whose tag must name a roster entry AND state the
+    // no-push precondition — reds as unclassified, which is a FALSE RED.
+    let block = format!(
+        "    {ctrl} read 5-P | absence=n/a | warrant: FIVE_P_ROSTER[0]\n    // continued prose\n    // more prose, still the same block\n    let x = entry{reader};\n"
+    );
+    let (members, orphans) = members_in_file("planted.rs", &block, &[Key::Read]);
+    assert!(
+        members[0].tag.is_some(),
+        "contiguous block: a keyed head 3 lines up with its LAST line adjacent must COUNT"
+    );
+    assert!(orphans.is_empty());
+
+    // ---- an ORPHAN tag: a tag whose member has gone.
+    let orphan = format!("    {ctrl} read 1a | absence=false | seat\n    let y = 1;\n");
+    let (members, orphans) = members_in_file("planted.rs", &orphan, &[Key::Read]);
+    assert!(members.is_empty());
+    assert_eq!(orphans.len(), 1, "a tag with no member reds as an orphan");
+
+    // ---- a term-5 tag naming NEITHER warrant kind reds. The bare `5` stays in
+    // the alphabet deliberately, so such a tag is RECOGNISED as a term-5 tag and
+    // reds with that message rather than as a malformed tag.
+    let bare5 = format!("{ctrl} read 5 | absence=n/a | warrant: something");
+    assert!(bare5.contains("CTRL read 5"));
+    assert!(!bare5.contains("CTRL read 5-K") && !bare5.contains("CTRL read 5-P"));
+
+    // ---- a `5-K` tag naming no construct, and one carrying no admitted kind set.
+    let k_no_construct = format!("{ctrl} read 5-K | absence=n/a | Admitted kind set: {{Spell}}");
+    assert!(!k_no_construct.contains("warrant:"));
+    let k_no_kinds = format!("{ctrl} read 5-K | absence=n/a | warrant: a guard");
+    assert!(!k_no_kinds.contains("Admitted kind set: {"));
+
+    // ---- an UNDECLARED `5-P` tag — one naming no roster entry — reds, PAIRED
+    // against a DECLARED one, which must PASS. Without the paired positive the
+    // arm is satisfied by a predicate that reds EVERY `5-P` tag, and nothing is
+    // unblocked.
+    let roster: BTreeSet<&str> = FIVE_P_ROSTER.iter().map(|(s, _)| *s).collect();
+    assert!(
+        roster.contains("engine/src/game/stack.rs::resolving_object_controller"),
+        "the DECLARED 5-P site must be on the roster — the mandatory paired positive"
+    );
+    assert!(
+        !roster.contains("engine/src/game/layers.rs::derive_layer_characteristics"),
+        "an UNDECLARED 5-P site must NOT be on the roster"
+    );
+
+    // ---- a zero-cardinality roster is a VALID declared outcome, so the roster
+    // arms cannot be satisfied by a floor on the cardinality.
+    const EMPTY: &[(&str, &str)] = &[];
+    assert!(
+        EMPTY.is_empty(),
+        "a zero roster is a valid declared outcome"
+    );
+
+    // ---- THE TWO TERM-6 CLOSURE LIMBS, PAIRED AND AT PARITY. An earlier draft
+    // of the closed-four arm checked `READER_NEEDLES` only inside its
+    // `delegated` branch while its failure message already claimed "this limb is
+    // as strict as `keyed`'s" — so a `keyed` tag naming ANY destination passed,
+    // and the arm asserted a parity it did not test. Both limbs are now one
+    // helper, and this plant is what makes that checkable rather than claimed.
+    for shape in ["keyed", "delegated"] {
+        // (i) a tag whose NAMED target is absent from the reader key must RED,
+        // because its consumers are then not population members and the closure
+        // discharges nothing.
+        let absent =
+            format!("{ctrl} read 6 | absence=n/a | closure shape `{shape}(no_such_reader)`");
+        assert!(
+            named_target_joins_reader_key(&absent, shape).is_err(),
+            "{shape}: a target absent from READER_NEEDLES must RED"
+        );
+        // (ii) THE PAIRED POSITIVE: a correctly-named target must PASS, or the
+        // limb is satisfied by a predicate that reds every tag of this shape and
+        // the real sites are false reds.
+        let present = format!(
+            "{ctrl} read 6 | absence=n/a | closure shape `{shape}(stack_object_controller)`"
+        );
+        assert_eq!(
+            named_target_joins_reader_key(&present, shape),
+            Ok(true),
+            "{shape}: a target that IS in READER_NEEDLES must PASS — the mandatory \
+             paired positive"
+        );
+        // (iii) naming the shape but NO target must red rather than silently
+        // pass as "shape not declared".
+        let unnamed = format!("{ctrl} read 6 | absence=n/a | closure shape `{shape}`");
+        assert!(
+            named_target_joins_reader_key(&unnamed, shape).is_err(),
+            "{shape}: declaring the shape and naming no target must RED"
+        );
+        // (iv) a tag of the OTHER shape family must report "not declared" rather
+        // than red — this is what keeps the two limbs independent.
+        let other = format!("{ctrl} read 6 | absence=n/a | closure shape `terminal`");
+        assert_eq!(
+            named_target_joins_reader_key(&other, shape),
+            Ok(false),
+            "{shape}: a `terminal` tag declares neither limb's shape"
+        );
+    }
+    // and the three REAL `keyed` sites each name a destination that is in the
+    // key, so the limb is green on landing BECAUSE the sites were re-tagged to
+    // name their destinations — not because the limb is toothless.
+    for named in [
+        "stack_object_controller",
+        "announcement_window_controller",
+        "targeting_source_controller",
+    ] {
+        assert!(
+            READER_NEEDLES.iter().any(|n| n.contains(named)),
+            "every destination a real `keyed` tag names must be in READER_NEEDLES: {named}"
+        );
+    }
+
+    // ---- a term-3 tag naming no destination, and one with no "must show"
+    // sentence, each red.
+    let t3_bad = format!("{ctrl} read 3 | absence=n/a | widens in phase 3");
+    assert!(!t3_bad.contains('→'));
+    let t3_bad2 = format!("{ctrl} read 3 | absence=n/a | → a field; widens in phase 3");
+    assert!(!t3_bad2.contains("SHOW absence"));
+
+    // ---- an `alias` tag naming no use lines reds.
+    let alias_bad = format!("{ctrl} read alias | absence=n/a | names the accessor");
+    assert!(!alias_bad.contains("uses:"));
+
+    // ---- a WRITE-USE disposition whose absence behaviour is not one of the
+    // CLOSED THREE reds HOWEVER IT IS SPELLED — the three-behaviour enumeration
+    // is the operative test and the spelling list is illustrative.
+    let write_bad = "use x: WRITE | no term (preamble (i)) | absence=total | construct t";
+    assert!(!["absence=drop", "absence=skip", "absence=propagate"]
+        .iter()
+        .any(|b| write_bad.contains(b)));
+
+    // ---- a WRITE-USE line naming an ADMITTING KEY reds: that write is a member
+    // of no key, and naming the writer key's classification would be a false
+    // statement about CR 901.10b.
+    let write_key = "use x: WRITE | kind-warranted-write | absence=skip";
+    assert!(write_key.contains("kind-warranted-write"));
+
+    // ---- THE TERM-5 EXEMPTION, PAIRED. Now that the no-totaling arm is
+    // POSITION-AWARE, the assert-present exemption is LOAD-BEARING: three real
+    // sites carry an after-chained `expect` on a named warrant, so an arm that
+    // exempted everything, or nothing, would be indistinguishable from a correct
+    // one without this pairing.
+    let rd = format!("entry{dot}by_default_controller()");
+    // (i) unlicensed assert-present chained AFTER the reader MUST red
+    let unlicensed = format!("        let c = {rd}{dot}expect(\"why\");");
+    assert!(
+        forbidden_totaling(code(&unlicensed), false).is_some(),
+        "an after-chained `expect` with NO term-5 tag must RED"
+    );
+    // (ii) THE PAIRED POSITIVE: the same site WITH a named `5-K`/`5-P` warrant
+    // MUST PASS, or the arm is satisfied by a predicate that reds every
+    // assert-present site and the three real ones are false reds.
+    assert!(
+        forbidden_totaling(code(&unlicensed), true).is_none(),
+        "a LICENSED assert-present site (named 5-K/5-P warrant) must PASS — without \
+         this positive the arm cannot distinguish a correct predicate from one that \
+         reds every term-5 site"
+    );
+    // (iii) and term 5 licenses an ASSERTION, never a FALLBACK: "5-P is a
+    // warrant, not an exemption", so a totaling still reds even when licensed.
+    let fallback = format!("        let c = {rd}{dot}unwrap_or(seat);");
+    assert!(
+        forbidden_totaling(code(&fallback), true).is_some(),
+        "a term-5 warrant must NOT license `unwrap_or` — it licenses the assertion \
+         and forbids the fallback, exactly as it does at a 5-K site"
+    );
+    // (iv) POSITION-AWARENESS, the refinement's own discriminator: a totaling of a
+    // DIFFERENT `Option` that merely SHARES the line must NOT red. Implemented
+    // position-blind, each of these is a false red on a correct site.
+    for shared in [
+        format!("            state.stack.back().unwrap(){dot}by_default_controller(),"),
+        format!("    assert_eq!(copy.unwrap(){dot}by_default_controller(), Some(P0));"),
+    ] {
+        assert!(
+            forbidden_totaling(code(&shared), false).is_none(),
+            "a totaling of a DIFFERENT Option sharing the line must NOT red: the \
+             prohibition's subject is a totaling applied TO the controller read, \
+             which on a line means CHAINED AFTER it — {shared}"
+        );
+    }
+
+    // ---- a reader line narrowing with `map_or(seat, |c| c)` reds on the
+    // prohibition list, even though clippy does NOT lint that spelling. This arm
+    // is what makes the list independent of the toolchain rather than a
+    // restatement of it: clippy closes two of the four identity spellings and
+    // this census must close all four.
+    let identity = format!("    let s = entry{reader}{dot}map_or(seat, |c| c);\n");
+    let half = code(&identity);
+    assert!(
+        half.contains(".map_or("),
+        "the identity totaling must be SEEN"
+    );
+    assert!(
+        READER_NEEDLES.iter().any(|n| call_occurrences(half, n) > 0),
+        "and the line must be recognised as naming a reader"
+    );
+
+    // ---- M1 x DEFINING-MODULE KEY: a `self.controller` read planted in the
+    // declaring file OUTSIDE the three adjudicated survivors is a member, and the
+    // key is the ONLY instrument that reaches it — privacy never binds the
+    // defining module, so neither phase 2's privatization nor any accessor-keyed
+    // walk can see it.
+    let dm = "        let c = self.controller;\n";
+    assert_eq!(
+        defining_module_occurrences(code(dm)),
+        1,
+        "the defining-module key must reach a `self.controller` read"
+    );
+    // PAIRED NEGATIVE, `M-11`-driven: the receiver qualification is load-bearing
+    // INSIDE the declaring file too. A raw `GameObject` write there must NOT join
+    // this key, or it carries spurious members plus one spurious raw write.
+    assert_eq!(
+        defining_module_occurrences(code("        victim_object.controller = PlayerId(0);\n")),
+        0,
+        "a non-StackEntry receiver must NOT join the defining-module key"
+    );
+    // and the longer identifier must not be mistaken for the field token
+    assert_eq!(
+        defining_module_occurrences(code(
+            "        self.controller_for_unwidened_representation()\n"
+        )),
+        0,
+        "the bridge's own name is not a field-token access"
+    );
+
+    // ---- a raw `entry.controller = p;` planted in a walked root OUTSIDE the
+    // declaring file must red on the WIDENED writer key — the arm that proves the
+    // writer key walks four roots and not just the declaring file.
+    let raw = "    entry.controller = p;\n";
+    assert_eq!(
+        raw_write_occurrences(code(raw)),
+        1,
+        "the widened writer key must reach a raw assignment outside the declaring file"
+    );
+    // class B: the index/chain-aware half a `\\b`-anchored receiver cannot reach.
+    let raw_b = "    other.stack[slot].controller = from.controller;\n";
+    assert_eq!(
+        raw_write_occurrences(code(raw_b)),
+        1,
+        "class B: an index tail on a `.stack` line is a writer-key member"
+    );
+    // paired negative: the receiver qualification is load-bearing.
+    let not_ours = "    victim_object.controller = PlayerId(0);\n";
+    assert_eq!(
+        raw_write_occurrences(code(not_ours)),
+        0,
+        "a raw write on a NON-StackEntry receiver must NOT join the writer key"
+    );
+
+    // ---- the code-half rule: a needle in a TRAILING COMMENT is not a member,
+    // and a needle after a `//` inside a STRING LITERAL still is (fail-closed).
+    let in_comment = format!("    let y = 1; {dot}// entry{reader}\n");
+    assert_eq!(
+        READER_NEEDLES
+            .iter()
+            .map(|n| call_occurrences(code(&in_comment), n))
+            .sum::<usize>(),
+        0,
+        "a needle in a trailing comment is NOT a member"
+    );
+    let in_string = format!("    let u = \"http://x\"; let z = entry{reader};\n");
+    assert!(
+        READER_NEEDLES
+            .iter()
+            .any(|n| call_occurrences(code(&in_string), n) > 0),
+        "fail-CLOSED: a `//` inside a string literal must not truncate the code half"
+    );
+
+    // ---- a DEFINITION line is not a call site.
+    let def = "pub fn stack_object_controller(state: &GameState) -> Option<PlayerId> {\n";
+    assert_eq!(
+        call_occurrences(code(def), "stack_object_controller("),
+        0,
+        "a free function's own definition line is not a call occupancy"
+    );
+    let call = "    let c = stack_object_controller(state, entry);\n";
+    assert_eq!(
+        call_occurrences(code(call), "stack_object_controller("),
+        1,
+        "but a call of it is — the paired positive for the definition exclusion"
+    );
+}

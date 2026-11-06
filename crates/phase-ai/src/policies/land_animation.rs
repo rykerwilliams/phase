@@ -1210,8 +1210,9 @@ mod tests {
         }
         let top = runner.state().stack.back().unwrap().id;
         assert_eq!(
-            runner.state().stack.back().unwrap().controller,
-            P0,
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
+            runner.state().stack.back().unwrap().by_default_controller(),
+            Some(P0),
             "reach guard: the counter's controller is P0, the same as the pending entry's"
         );
         assert!(
@@ -1310,7 +1311,8 @@ mod tests {
         let top = runner.state().stack.back().expect("the copy spell");
         assert!(
             runner.state().stack.len() == 2
-                && top.controller == P1
+                // CTRL read 1a | absence=false | a CONJUNCT; absence ⇒ false.
+                && top.by_default_controller() == Some(P1)
                 && matches!(top.kind, StackEntryKind::Spell { .. })
                 && entry_targets(runner.state(), top.id).contains(&TargetRef::Object(pending)),
             "reach guard: P1's Return the Favor is on the stack above, targeting, the pending animation"
@@ -1986,16 +1988,23 @@ mod tests {
         {
             runner.cast(charge).commit();
         }
-        let order: Vec<(ObjectId, PlayerId)> = runner
+        let order: Vec<(ObjectId, Option<PlayerId>)> = runner
             .state()
             .stack
             .iter()
-            .map(|entry| (entry.id, entry.controller))
+            // CTRL read 1a | absence=false | the collected `Vec` is Option-shaped and
+            // its USES ask a question (the tuple equalities below), so per claim 6(e)'s
+            // Aliasing clause it takes that question's term rather than term 6 —
+            // unlike `game/layers.rs`'s syntactically identical projection, whose only
+            // use is a WRITE and which is therefore term 6 `local`. Absence ⇒ the
+            // tuples differ ⇒ the assertion reds. The expected sides gain `Some(..)`
+            // around their unchanged expressions — shape only, no expected seat moves.
+            .map(|entry| (entry.id, entry.by_default_controller()))
             .collect();
         assert_eq!(order.len(), 2, "reach guard: both on the stack");
         assert_eq!(
             order[0],
-            (pending, P0),
+            (pending, Some(P0)),
             "reach guard: the AI's pump sits above its own pending animation"
         );
         assert!(

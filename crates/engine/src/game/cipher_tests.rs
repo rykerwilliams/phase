@@ -434,7 +434,11 @@ fn recast_trigger_resolves_into_a_cast_copy_from_exile() {
         copy.is_some(),
         "a copy of the encoded card must be cast onto the stack"
     );
-    assert_eq!(copy.unwrap().controller, PlayerId(0));
+    // CTRL read 1a | absence=false | "controlled by P0?" — absence ⇒ false ⇒ the
+    // equality fails and the assertion reds, which is fail-closed for a test.
+    // Receiver `copy.unwrap()`: a class-B `)` tail whose line does NOT name
+    // `.stack`, so class B never fired — D4f's residual, found by S-0b pass 2c.
+    assert_eq!(copy.unwrap().by_default_controller(), Some(PlayerId(0)));
 
     // ...and the original card stays encoded in exile (CR 702.99c).
     assert_eq!(state.objects[&card].zone, Zone::Exile);

@@ -21,9 +21,9 @@ use engine::types::ability::{
 use engine::types::actions::{AlternativeCastDecision, GameAction, MulliganChoice};
 use engine::types::card_type::CoreType;
 use engine::types::game_state::{
-    CastOfferKind, CompanionDeclaration, CostResume, DistributionScope, DistributionUnit,
-    GameState, ManaChoice, ManaChoiceContext, ManaChoicePrompt, MulliganDecisionPhase,
-    PendingMulliganAction, StackEntryKind, WaitingFor,
+    controlled_by_other_seat, CastOfferKind, CompanionDeclaration, CostResume, DistributionScope,
+    DistributionUnit, GameState, ManaChoice, ManaChoiceContext, ManaChoicePrompt,
+    MulliganDecisionPhase, PendingMulliganAction, StackEntryKind, WaitingFor,
 };
 use engine::types::identifiers::{ObjectId, ObjectIdentityBinding, ObjectIncarnationRef};
 use engine::types::keywords::Keyword;
@@ -1286,7 +1286,18 @@ fn low_value_priority_pass_from_actions(
         && state
             .stack
             .iter()
-            .all(|entry| entry.controller == ai_player);
+            // CTRL read 1a | absence=false | "controlled by the AI?"
+            //
+            // RIDER FIRES — DIRECTION REVERSAL. The predicate's absence answer is
+            // `false`, but the enclosing expression is a UNIVERSALLY QUANTIFIED
+            // affirmative, which an absent member FLIPS: `all` goes true → false
+            // the moment a controllerless entry is on the stack, so
+            // `owns_entire_stack` becomes false and the own-stack pass is not
+            // taken. (An existential `any` would be unmoved — see the `any` site
+            // further down THIS SAME FILE, which is why the direction is recorded
+            // per enclosing expression and not per file.) Fail-closed.
+            // Behaviourally observable only in phase 3.
+            .all(|entry| entry.by_default_controller() == Some(ai_player));
     let own_stack_pass = owns_entire_stack
         && actions
             .iter()
@@ -1581,7 +1592,11 @@ fn zero_counter_payment_owed_by(state: &GameState, payer: PlayerId) -> bool {
         && countered.iter().all(|id| {
             state.stack.iter().any(|entry| {
                 entry.id == *id
-                    && entry.controller == payer
+                    // CTRL read 1a | absence=false | a CONJUNCT inside an
+                    // existential `any(..)`, so absence ⇒ false ⇒ that entry does
+                    // not match and the quantifier is unmoved. NO kind warrant:
+                    // the `matches!` conjunct sits AFTER this read.
+                    && entry.by_default_controller() == Some(payer)
                     && matches!(entry.kind, StackEntryKind::Spell { .. })
             })
         })
@@ -3883,7 +3898,12 @@ impl RootDecisionContext {
         if state
             .stack
             .iter()
-            .any(|entry| entry.controller != ai_player)
+            // CTRL read 1b | absence=false | "controlled by a seat OTHER than the
+            // AI?" — with no controller there is no other seat. Enclosing `any` is
+            // EXISTENTIALLY quantified ⇒ unmoved by an absence-⇒-false member —
+            // the opposite direction from the `all` site earlier in this same
+            // file.
+            .any(|entry| controlled_by_other_seat(entry.by_default_controller(), ai_player))
         {
             return Self::StackResponse;
         }
@@ -7744,9 +7764,18 @@ mod tests {
                 state
                     .stack
                     .iter()
-                    .map(|entry| entry.controller)
+                    // CTRL read 1a | absence=false | the collected `Vec` is
+                    // Option-shaped and its USE asks a question (this equality),
+                    // so per claim 6(e)'s Aliasing clause it takes that question's
+                    // term rather than term 6. Absence ⇒ the vectors differ ⇒ the
+                    // assertion reds, which is fail-closed. NOT `filter_map`,
+                    // which would discard absence before the comparison and be an
+                    // unclassifiable absence-⇒-drop projection. The EXPECTED side
+                    // gains `Some(..)` around its unchanged expression — shape
+                    // only, no expected seat moves.
+                    .map(|entry| entry.by_default_controller())
                     .collect::<Vec<_>>(),
-                spell_controller.into_iter().collect::<Vec<_>>()
+                spell_controller.into_iter().map(Some).collect::<Vec<_>>()
             );
             let contract = AiDecisionContract::issue(&state, P0);
             assert!(contract.contains_action(&state, &GameAction::PayUnlessCost { pay: true }));

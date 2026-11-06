@@ -1621,7 +1621,21 @@ pub(crate) fn record_resolutions(state: &mut GameState, before: &BeforeResolutio
             trace.record(
                 &prior,
                 TraceEntry {
-                    seat: entry.controller,
+                    // CTRL read 5-K | absence=n/a | warrant: by CALLEE-SIDE
+                    // COMPOSITION — this read sits behind
+                    // `let Some(key) = trigger_node(state, entry, at) else { continue; }`,
+                    // and `trigger_node`'s FIRST STATEMENT is the refutable
+                    // `let StackEntryKind::TriggeredAbility { ability, .. } =
+                    // &entry.kind else { return None; };` — so the kind guard
+                    // provably precedes this read on EVERY inbound path through
+                    // the callee. CR 113.8 with CR 603.7d-g assigns a triggered
+                    // ability's controller unconditionally.
+                    // Admitted kind set: {TriggeredAbility}
+                    seat: entry.by_default_controller().expect(
+                        "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always \
+                         has a controller; trigger_node's first statement refuses every \
+                         other kind before this read",
+                    ),
                     kind: EntryKind::Resolution { node },
                     depth: before.stack.len() - resolved,
                     prompt: PromptClass::Priority,

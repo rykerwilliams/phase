@@ -9,7 +9,7 @@ use engine::types::ability::{
 };
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
-use engine::types::game_state::{GameState, StackEntry, WaitingFor};
+use engine::types::game_state::{controlled_by_other_seat, GameState, StackEntry, WaitingFor};
 use engine::types::keywords::Keyword;
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
@@ -435,7 +435,12 @@ fn removal_score(ctx: &PolicyContext<'_>) -> f64 {
     // reads any payload on the entry.
     let pump_response = if !ctx.state.stack.is_empty()
         && ctx.state.stack.iter().any(|entry| {
-            entry.controller != ctx.ai_player
+            // CTRL read 1b | absence=false | "controlled by a seat OTHER than the
+            // AI?" — with no controller there is no other seat (CR 102.2 +
+            // CR 102.3). NOT `!(c == ai)`, which answers TRUE. A CONJUNCT inside
+            // an existential `any(..)`, so absence ⇒ false ⇒ that entry does not
+            // match and the quantifier is unmoved.
+            controlled_by_other_seat(entry.by_default_controller(), ctx.ai_player)
                 && entry
                     .ability()
                     .map(|a| {
@@ -481,7 +486,9 @@ fn counterspell_score(ctx: &PolicyContext<'_>) -> f64 {
     // scales with existing opponent board pressure (each additional creature compounds).
     let creature_urgency = if !ctx.state.stack.is_empty() {
         let has_creature_on_stack = ctx.state.stack.iter().any(|entry| {
-            entry.controller != ctx.ai_player
+            // CTRL read 1b | absence=false | same question; a CONJUNCT inside an
+            // existential `any(..)`, so absence ⇒ false ⇒ unmoved.
+            controlled_by_other_seat(entry.by_default_controller(), ctx.ai_player)
                 && ctx.state.objects.get(&entry.source_id).is_some_and(|obj| {
                     obj.card_types
                         .core_types
@@ -567,7 +574,9 @@ fn best_counter_impact(ctx: &PolicyContext<'_>) -> f64 {
     ctx.state
         .stack
         .iter()
-        .filter(|entry| entry.controller != ctx.ai_player)
+        // CTRL read 1b | absence=false | enclosing `filter` DROPS the
+        // absent-controller entry rather than retaining it with a false verdict.
+        .filter(|entry| controlled_by_other_seat(entry.by_default_controller(), ctx.ai_player))
         .map(|entry| counter_target_worth(ctx, entry))
         .fold(0.0_f64, f64::max)
 }
@@ -578,7 +587,9 @@ fn threatened_own_spell_value(state: &GameState, ai_player: PlayerId) -> f64 {
     state
         .stack
         .iter()
-        .filter(|entry| entry.controller != ai_player)
+        // CTRL read 1b | absence=false | enclosing `filter` DROPS the
+        // absent-controller entry.
+        .filter(|entry| controlled_by_other_seat(entry.by_default_controller(), ai_player))
         .filter_map(|entry| foreign_counter_target_of_ai(state, entry, ai_player))
         .fold(0.0_f64, f64::max)
 }

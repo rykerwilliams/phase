@@ -854,7 +854,29 @@ impl WitnessBaseline {
                     return None;
                 };
                 if *entry_card_id != *card_id
-                    || entry.controller != *payer
+                    // CTRL read 5-K | absence=n/a | warrant: the refutable
+                    // `let StackEntryKind::Spell { .. } = &entry.kind else { return
+                    // None; }` immediately above, which RETURNS EARLY for every
+                    // other kind and so provably precedes this read on every
+                    // inbound path. CR 112.2 — "Every spell has a controller".
+                    // Admitted kind set: {Spell}
+                    //
+                    // DEVIATION FROM THE PLAN'S §10.2 ROW, recorded rather than
+                    // silent: that row assigns this site term 1b. The charter's
+                    // term-1b clause is categorical — "Where a kind warrant already
+                    // guards the site, the site is term 5 and not 1b, and the plan
+                    // states which warrant" — and the plan's rendering of this row
+                    // omits the refutable-let, which IS such a warrant at this base.
+                    // Both readings are behaviourally identical in every phase
+                    // because the guard returns early before the read either way;
+                    // the charter governs the label, and term 5 records the REAL
+                    // reason the site is safe rather than asserting a narrowing
+                    // obligation that is vacuous under the warrant.
+                    || entry.by_default_controller().expect(
+                        "CR 112.2: every spell has a controller; the refutable-let on \
+                         StackEntryKind::Spell above returns early for every other kind \
+                         before this read",
+                    ) != *payer
                     || state.stack_paid_facts.contains_key(object_id)
                 {
                     return None;
@@ -906,7 +928,9 @@ fn finalized_root_matches(
                 return false;
             };
             *entry_card_id == *card_id
-                && entry.controller == *controller
+                // CTRL read 1a | absence=false | "controlled by this seat?" — a
+                // CONJUNCT, so absence ⇒ false ⇒ the whole conjunction is false.
+                && entry.by_default_controller() == Some(*controller)
                 && *entry_spent == paid.actual_mana_spent
                 && events.iter().any(|event| {
                     matches!(
@@ -933,7 +957,9 @@ fn finalized_root_matches(
             state.stack.iter().any(|entry| {
                 !baseline.pre_stack_ids.contains(&entry.id)
                     && entry.source_id == *source_id
-                    && entry.controller == *payer
+                    // CTRL read 1a | absence=false | "controlled by the payer?" — a
+                    // CONJUNCT, so absence ⇒ false ⇒ the conjunction is false.
+                    && entry.by_default_controller() == Some(*payer)
                     && matches!(
                         &entry.kind,
                         StackEntryKind::ActivatedAbility {

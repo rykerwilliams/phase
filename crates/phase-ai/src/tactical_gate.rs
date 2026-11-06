@@ -1287,7 +1287,15 @@ fn counter_reaches_nothing_foreign(ctx: &PolicyContext<'_>) -> bool {
     }
     let ai = ctx.ai_player;
     if ctx.state.stack.iter().all(|entry| {
-        stack_object_controller(ctx.state, entry) == ai
+        // CTRL read 1a | absence=false | "controlled by the AI?", via authority (2).
+        //
+        // RIDER FIRES — DIRECTION REVERSAL: the enclosing expression is a
+        // UNIVERSALLY QUANTIFIED affirmative, which an absent member FLIPS, so
+        // `all` goes true → false the moment a controllerless entry is on the
+        // stack and the "AI owns the whole stack" shortcut is not taken.
+        // Fail-closed. NO kind warrant: the `matches!` conjunct sits AFTER this
+        // read in evaluation order.
+        stack_object_controller(ctx.state, entry) == Some(ai)
             && matches!(entry.kind, StackEntryKind::Spell { .. })
     }) {
         return true;
@@ -1576,7 +1584,12 @@ fn committed_counter_ability<'a>(
     // newness excludes old instances, even with the same originating index.
     let mut matching = state.stack.iter().filter(|entry| {
         entry.source_id == root.0
-            && entry.controller == owner
+            // CTRL read 1a | absence=false | "controlled by this owner?" — a
+            // CONJUNCT inside `filter`, so absence ⇒ false ⇒ the entry is DROPPED
+            // from the matching set, which is fail-closed for an activation-newness
+            // test. NO kind warrant: the `match (&entry.kind, ..)` conjunct sits
+            // AFTER this read.
+            && entry.by_default_controller() == Some(owner)
             && match (&entry.kind, root.1, root.2) {
                 (
                     StackEntryKind::Spell {
@@ -1595,7 +1608,13 @@ fn committed_counter_ability<'a>(
                             .find(|old| old.id == entry.id)
                             .is_none_or(|old| {
                                 old.source_id == root.0
-                                    && old.controller == owner
+                                    // CTRL read 1a | absence=false | "controlled by
+                                    // this owner?" — a CONJUNCT inside `is_none_or`,
+                                    // so absence ⇒ false ⇒ the closure is false ⇒
+                                    // `is_none_or` is false ⇒ the enclosing && chain
+                                    // is false. Fail-closed. Receiver `old`, which no
+                                    // class-A pattern reaches — found by S-0b pass 2c.
+                                    && old.by_default_controller() == Some(owner)
                                     && matches!(&old.kind,
                                     StackEntryKind::Spell { card_id, ability: None, .. }
                                         if *card_id == expected)
@@ -1727,7 +1746,12 @@ fn is_pure_counter_payload(effects: &[&Effect]) -> bool {
 fn is_own_stack_spell(state: &GameState, ai_player: PlayerId, id: ObjectId) -> bool {
     state.stack.iter().any(|entry| {
         entry.id == id
-            && stack_object_controller(state, entry) == ai_player
+            // CTRL read 1a | absence=false | "controlled by the AI?", via authority
+            // (2). A CONJUNCT inside an existential `any(..)`, so absence ⇒ false ⇒
+            // that entry does not match and the quantifier is unmoved — the opposite
+            // direction from the `all` site earlier in this same file. NO kind
+            // warrant: the `matches!` conjunct sits AFTER this read.
+            && stack_object_controller(state, entry) == Some(ai_player)
             && matches!(entry.kind, StackEntryKind::Spell { .. })
     })
 }
@@ -7972,8 +7996,15 @@ mod tests {
             .find(|entry| entry.id == stolen)
             .expect("reach guard: the stolen spell is still on the stack");
         assert_eq!(
-            (entry.controller, state.objects[&stolen].controller),
-            (caster, new_controller),
+            (
+                // CTRL read 1a | absence=false | the by-default/live HOSTILE FIXTURE: a
+                // stolen spell where by-default != live. Absence ⇒ the tuples differ ⇒ the
+                // assertion reds. The expected side gains `Some(..)` around its unchanged
+                // expression — shape only; neither expected seat moves.
+                entry.by_default_controller(),
+                state.objects[&stolen].controller
+            ),
+            (Some(caster), new_controller),
             "reach guard: the entry records the caster, the live object the new controller"
         );
         assert_eq!(state.stack.len(), 1, "reach guard: Commandeer has resolved");
@@ -8129,7 +8160,9 @@ mod tests {
             .contains(&CoreType::Creature));
         assert_eq!(state.objects[&victim].spell_mana_value(), 2);
         assert!(state.stack.iter().any(|entry| entry.id == victim
-            && entry.controller == controller
+            // CTRL read 1a | absence=false | a CONJUNCT inside an existential
+            // `any(..)`, so absence ⇒ false ⇒ no entry matches ⇒ the assertion reds.
+            && entry.by_default_controller() == Some(controller)
             && matches!(entry.kind, StackEntryKind::Spell { .. })));
         (state.clone(), victim)
     }
@@ -8322,7 +8355,9 @@ mod tests {
         for (id, controller, mv) in [(bolt, bolt_controller, 1), (counter, counter_controller, 2)] {
             assert_eq!(state.objects[&id].spell_mana_value(), mv);
             assert!(state.stack.iter().any(|entry| entry.id == id
-                && entry.controller == controller
+                // CTRL read 1a | absence=false | same shape; absence ⇒ false ⇒ the
+                // assertion reds.
+                && entry.by_default_controller() == Some(controller)
                 && matches!(entry.kind, StackEntryKind::Spell { .. })));
         }
         (state.clone(), bolt, counter)
@@ -8397,7 +8432,8 @@ mod tests {
                 .unwrap();
             assert_eq!(entry.id, announcement.id);
             assert_eq!(entry.source_id, announcement.source_id);
-            assert_eq!(entry.controller, announcement.controller);
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
+            assert_eq!(entry.by_default_controller(), Some(announcement.controller));
             assert!(matches!(&entry.kind,
                 StackEntryKind::Spell { card_id, ability: Some(_), .. }
                     if *card_id == state.objects[&blast].card_id));
@@ -8550,7 +8586,8 @@ mod tests {
         runner.act(GameAction::PassPriority).unwrap();
         assert_eq!(runner.state().objects[&creature].spell_mana_value(), 2);
         assert!(runner.state().stack.iter().any(|entry| entry.id == creature
-            && entry.controller == P1
+            // CTRL read 1a | absence=false | same shape; absence ⇒ false ⇒ reds.
+            && entry.by_default_controller() == Some(P1)
             && matches!(entry.kind, StackEntryKind::Spell { .. })));
         runner.cast(counter).target_object(creature).commit();
         let state = runner.state_mut();
@@ -8604,7 +8641,8 @@ mod tests {
             .unwrap();
         assert_eq!(entry.id, announcement.id);
         assert_eq!(entry.source_id, announcement.source_id);
-        assert_eq!(entry.controller, announcement.controller);
+        // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
+        assert_eq!(entry.by_default_controller(), Some(announcement.controller));
         assert!(matches!(&entry.kind,
             StackEntryKind::Spell { card_id, ability: Some(_), .. }
                 if *card_id == state.objects[&charm].card_id));
@@ -9575,7 +9613,9 @@ mod tests {
                     })
                     .expect("the engine announces the harmful own ability");
                 assert!(runner.state().stack.iter().any(|entry| {
-                    entry.controller == P0
+                    // CTRL read 1a | absence=false | a CONJUNCT inside an
+                    // existential `any(..)`; absence ⇒ false ⇒ reds.
+                    entry.by_default_controller() == Some(P0)
                         && matches!(&entry.kind, StackEntryKind::ActivatedAbility { ability, .. }
                             if matches!(ability.effect, Effect::LoseLife { .. }))
                 }), "reach-guard: the harmful own ability is on the stack");
@@ -11924,7 +11964,8 @@ mod tests {
             let trigger_acts_on_victim = |board: &GameState| {
                 let entry = board.stack.back().expect("Ghyrson Starn's trigger");
                 matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })
-                    && entry.controller == P1
+                    // CTRL read 1a | absence=false | a CONJUNCT; absence ⇒ false.
+                    && entry.by_default_controller() == Some(P1)
                     && chain_has_effect(entry, removes_or_damages)
                     && engine::game::effects::stack_reach::stack_entry_node_reach(board, entry)
                         .iter()

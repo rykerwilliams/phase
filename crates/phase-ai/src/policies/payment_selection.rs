@@ -5,7 +5,9 @@ use engine::types::ability::{ActivationRestriction, StaticCondition, TriggerCond
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
 use engine::types::counter::{CounterMatch, CounterType};
-use engine::types::game_state::{CostResume, GameState, PayCostKind, WaitingFor};
+use engine::types::game_state::{
+    controlled_by_other_seat, CostResume, GameState, PayCostKind, WaitingFor,
+};
 use engine::types::identifiers::ObjectId;
 use engine::types::player::PlayerId;
 use engine::types::statics::CrewAction;
@@ -198,7 +200,14 @@ fn playable_lands_after_stack_clears(state: &GameState, player: PlayerId) -> Vec
         || next_priority
             .stack
             .get(0)
-            .is_some_and(|entry| entry.controller != player)
+            // CTRL read 1b | absence=false | "controlled by a seat OTHER than this
+            // player?" — the narrowing NESTS inside an `is_some_and` over a
+            // DIFFERENT `Option` (the `stack.get(0)` lookup), which is why the
+            // predicate's explicit name matters here: two nested `is_some_and`s
+            // over different `Option`s would be unreadable. Absence ⇒ false ⇒ the
+            // disjunct contributes nothing ⇒ the early `return Vec::new()` is not
+            // taken on this ground.
+            .is_some_and(|entry| controlled_by_other_seat(entry.by_default_controller(), player))
     {
         return Vec::new();
     }

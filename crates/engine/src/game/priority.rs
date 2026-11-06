@@ -388,7 +388,13 @@ pub(crate) fn standing_priority_pass(
         // outranks castability, see `auto_pass_recommended`): whatever the
         // player could do now, they can still do once it resolves — except
         // activate a mana ability of a permanent it moves off the battlefield.
-        Some(top) if top.controller == player => {
+        // CTRL read 1a | absence=false | "is the window's top controlled by this
+        // seat?" — the CR 117.3d / CR 117.1 standing-pass decision. The read is a
+        // MATCH GUARD, so absence ⇒ guard false ⇒ this arm does not match ⇒ the
+        // match falls through to `Some(_) | None => Undecided` ⇒ NO standing pass
+        // is granted, which is the fail-closed direction. The yield rung is a
+        // SEPARATE, EARLIER arm above and asks nothing of the controller.
+        Some(top) if top.by_default_controller() == Some(player) => {
             if resolution_can_remove_activatable_mana_source(state, player, top) {
                 StandingPriorityPass::Held
             } else {

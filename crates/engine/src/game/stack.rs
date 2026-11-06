@@ -440,10 +440,20 @@ pub fn apply_resolved_stack_push(
     if !state
         .players
         .iter()
-        .any(|player| player.id == command.entry.controller)
+        // CTRL read 1a | absence=false | "is this entry's named controller a seated
+        // player?" The `players` iterator is existentially quantified and the read is
+        // its comparand, so absence ⇒ `any` goes false ⇒ the negation is true ⇒ the
+        // replay REFUSES the push, which is the fail-closed direction.
+        .any(|player| Some(player.id) == command.entry.by_default_controller())
     {
         return Err(ResolvedStackPushReplayInvariantError::UnknownController(
-            command.entry.controller,
+            // CTRL read 3 | absence=n/a | → ResolvedStackPushReplayInvariantError::
+            // UnknownController(PlayerId); a DIAGNOSTIC that must SHOW absence
+            // rather than decide with it — it reports WHICH seat the replay could
+            // not seat, so inventing one misreports the unknown player. Paired with the
+            // term-1a guard above, which has already refused the push. Widens in
+            // phase 3, with D3's other six destinations.
+            command.entry.controller_for_unwidened_representation(),
         ));
     }
 
@@ -1440,11 +1450,24 @@ fn move_prevented_permanent_spell_to_graveyard_if_still_on_stack(
 /// replaces — i.e. it can lag a live control change by at most one pass. (Before that
 /// mark existed it degraded to the card's OWNER, which is the defect this design
 /// closes.)
-pub fn stack_object_controller(state: &GameState, entry: &StackEntry) -> PlayerId {
+///
+/// The return is `Option`-shaped as of phase 1 of the controller-privatization
+/// run, because its fallback arm IS the by-default read and so widens with it.
+/// `None` is UNREACHABLE in this phase: `StackEntry::controller` is still
+/// `PlayerId`, so `by_default_controller()` is total. The arm becomes reachable
+/// in phase 3.
+pub fn stack_object_controller(state: &GameState, entry: &StackEntry) -> Option<PlayerId> {
     state
         .objects
         .get(&entry.id)
-        .map_or(entry.controller, |obj| obj.controller)
+        // CTRL read 6 | absence=n/a | → this authority's own `Option<PlayerId>`
+        // return; meaning: None means "no controller for this stack object", the
+        // same meaning as an absent by-default controller. Closure shape
+        // `keyed(stack_object_controller)` — the destination is NAMED so the census
+        // can check mechanically that it joins the reader key, rather than taking
+        // the claim on trust; every consumer is then a population member carrying
+        // its own term.
+        .map_or_else(|| entry.by_default_controller(), |obj| Some(obj.controller))
 }
 
 /// CR 109.4 + CR 113.8 + CR 400.7 + CR 608.2h + CR 608.2m + CR 613.1b: the
@@ -1478,18 +1501,33 @@ pub fn stack_object_controller(state: &GameState, entry: &StackEntry) -> PlayerI
 pub(crate) fn resolving_object_controller(state: &GameState, entry: &StackEntry) -> PlayerId {
     let recast = state.stack.iter().any(|live| live.id == entry.id);
     match state.objects.get(&entry.id) {
+        // UNTOUCHED — this arm reads no by-default controller at all.
         Some(obj) if obj.zone == Zone::Stack && !recast => obj.controller,
-        Some(_) | None => state
-            .resolving_stack_object
-            .filter(|object| object.object_id == entry.id)
-            .and_then(|object| {
-                super::ability_utils::incarnation_controller(
-                    state,
-                    object.object_id,
-                    object.incarnation,
-                )
-            })
-            .unwrap_or(entry.controller),
+        Some(_) | None => {
+            // CTRL read 5-P | absence=n/a | FIVE_P_ROSTER[0] — no production path
+            // pushes a controllerless object until PARENT-CHARTER phase 3c (a
+            // LATER RUN, not this charter's phase 3); no construct excludes the
+            // kind on EVERY inbound path (change_zone's call is 5-K on its own
+            // path, choose_from_zone's is not).
+            let by_default = entry.by_default_controller().expect(
+                "CR 112.2 / CR 113.8: PHASE-ORDERING WARRANT (5-P), NOT a kind warrant — no \
+                 production path pushes a controllerless stack object until PARENT-CHARTER \
+                 phase 3c, which is a LATER RUN and NOT this charter's phase 3 (that phase \
+                 widens the field to Option and adds no push authority). Parent-charter 3c \
+                 MUST re-warrant, widen or refuse this site before it lands (FIVE_P_ROSTER).",
+            );
+            state
+                .resolving_stack_object
+                .filter(|object| object.object_id == entry.id)
+                .and_then(|object| {
+                    super::ability_utils::incarnation_controller(
+                        state,
+                        object.object_id,
+                        object.incarnation,
+                    )
+                })
+                .unwrap_or(by_default)
+        }
     }
 }
 
@@ -1556,7 +1594,30 @@ fn pending_spell_resolution_snapshot(
         // CR 601.2a: "that player becomes its controller" — the CASTER, a historical fact
         // keyed by every "if you cast it" rider on the resulting permanent. Stays by-default
         // deliberately; unaffected by the CR 608.2c re-stamp in `resolve_top`.
-        cast_controller: Some(entry.controller),
+        //
+        // CTRL read 5-K | absence=n/a | warrant by CALLER-SIDE COMPOSITION, and
+        // NOT term 6: this destination's `None` already means "caster unknown /
+        // hand-built fixture" (see `elimination.rs`'s teardown), which is NOT the
+        // same meaning as an absent controller, so term 6's meaning obligation
+        // FAILS here while term 5's kind warrant holds. Conflating the two `None`s
+        // would be a rules error, not merely a shape error: flattening would make
+        // a controllerless entry indistinguishable from the fixture default and
+        // the teardown would fire on the wrong player's departure.
+        // warrant: this function contains NO kind construct of its own, so the
+        // guarding construct is its CALLERS'. Closed caller set: exactly THREE, all inside `resolve_top`
+        // and all strictly AFTER its dispatching `match &entry.kind`, whose
+        // `CombatDamage` arm is `unreachable!` and whose `Spell` /
+        // `ActivatedAbility` / `TriggeredAbility` arms each bind an ability — so
+        // the guard provably precedes this read on every inbound path. Declared in
+        // the census's `FIVE_K_CALLER_COMPOSED` roster with that measured count,
+        // so a fourth caller reds rather than quietly unwarranting this read.
+        // CR 112.2 ("Every spell has a controller") with CR 113.8.
+        // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+        cast_controller: Some(entry.by_default_controller().expect(
+            "CR 112.2 + CR 113.8: a resolving spell or ability always has a controller; \
+             resolve_top's dispatching match &entry.kind refuses CombatDamage before any \
+             of this function's three callers runs",
+        )),
         cast_timing_permission,
         spell_targets: spell_targets.to_vec(),
         actual_mana_spent,
@@ -1616,7 +1677,17 @@ pub(crate) fn bind_resolution_scope(
                 .map(|ability| super::triggers::delayed_intervening_if(state, ability));
             Some(TriggeredResolutionScope {
                 condition: rederived.as_ref().unwrap_or(condition).as_ref(),
-                controller: entry.controller,
+                // CTRL read 5-K | absence=n/a | warrant: the ENCLOSING
+                // `match &entry.kind` construct, whose arm this read sits inside
+                // binds `StackEntryKind::TriggeredAbility`, so the kind is fixed
+                // before the read. CR 113.8 with CR 603.7d-g assigns a triggered
+                // ability's controller unconditionally.
+                // Admitted kind set: {TriggeredAbility}
+                controller: entry.by_default_controller().expect(
+                    "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has \
+                     a controller; the enclosing match &entry.kind arm binds \
+                     TriggeredAbility before this read",
+                ),
                 trigger_source: entry
                     .ability()
                     .and_then(|ability| ability.trigger_source.as_ref()),
@@ -1764,7 +1835,15 @@ fn resolving_saga_chapter(entry: &StackEntry) -> Option<ResolvingSagaChapter> {
 
     Some(ResolvingSagaChapter {
         saga: saga.clone(),
-        controller: entry.controller,
+        // CTRL read 5-K | absence=n/a | warrant: this function's FIRST STATEMENT
+        // is the refutable `let StackEntryKind::TriggeredAbility { ability, .. } =
+        // &entry.kind else { return None; }`, so the kind guard provably precedes
+        // this read on every inbound path. CR 113.8 with CR 603.7d-g.
+        // Admitted kind set: {TriggeredAbility}
+        controller: entry.by_default_controller().expect(
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
+             controller; this function's first statement refuses every other kind",
+        ),
         chapter,
         final_chapter,
     })
@@ -1982,7 +2061,32 @@ fn arm_on_resolution_hooks(
         // KNOWN LIMITATION (CR 702.88a): closing it requires the arming test to
         // record WHOSE hand, then both halves move together.
         if has_rebound && cast_from_zone == Some(Zone::Hand) {
-            super::effects::rebound::arm_rebound(state, entry.id, entry.controller, events)
+            super::effects::rebound::arm_rebound(
+                state,
+                entry.id,
+                // CTRL read 5-K | absence=n/a | warrant by CALLER-SIDE COMPOSITION.
+                // This function contains NO construct inspecting `entry.kind`, and
+                // the enclosing `if has_rebound && cast_from_zone == Some(Zone::Hand)`
+                // is NOT a kind warrant: it does force `ability.is_some()`, but
+                // `ability: Option<&ResolvedAbility>` is a parameter DECOUPLED from
+                // `entry` in this signature — a caller may pass `Some(ability)` with
+                // any `entry` and the type system permits it. So the caller
+                // enumeration is load-bearing rather than decorative. Closed caller
+                // set: exactly TWO — one inside `resolve_top`, after its dispatching
+                // `match &entry.kind` whose `CombatDamage` arm is `unreachable!`; one
+                // behind the refutable `let StackEntryKind::Spell { .. } = &entry.kind
+                // else { unreachable!(..) }` in the deferred-final-part path. Declared
+                // in the census's `FIVE_K_CALLER_COMPOSED` roster with that measured
+                // count, so a THIRD caller reds rather than quietly unwarranting this
+                // read. CR 112.2 with CR 113.8 and CR 603.7d-g.
+                // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                entry.by_default_controller().expect(
+                    "CR 112.2 + CR 113.8: a resolving spell or ability always has a \
+                     controller; both of this function's two callers exclude \
+                     CombatDamage before the call",
+                ),
+                events,
+            )
         } else {
             false
         }
@@ -2245,7 +2349,18 @@ pub(super) fn finish_deferred_spell_resolution(
     // while the object is still on the stack — the same latch `resolve_top`
     // takes before its instructions run, taken again here because a layer-2
     // control change can have moved the spell while it was paused.
-    let live_controller = stack_object_controller(state, &entry);
+    // CTRL read 5-K | absence=n/a | warrant: this function's refutable
+    // `let StackEntryKind::Spell { ability, casting_variant, .. } = &entry.kind
+    // else { unreachable!("`spell_awaiting_final_part` admits only spell
+    // carriers") }` above, which DIVERGES for every other kind and so provably
+    // precedes this read. Narrowed AT THE BINDING rather than at each use, so
+    // `live_controller` stays a `PlayerId` and its downstream uses are untouched.
+    // CR 112.2 — "Every spell has a controller".
+    // Admitted kind set: {Spell}
+    let live_controller = stack_object_controller(state, &entry).expect(
+        "CR 112.2: every spell has a controller; the enclosing refutable-let on \
+         StackEntryKind::Spell diverges for every other kind before this read",
+    );
     // CR 608.2c + CR 109.5: re-stamp the baked announcement controller so the
     // hooks run for whoever controls the spell now (mirrors `resolve_top`).
     let ability = ability.as_deref().map(|ability| {
@@ -2269,9 +2384,24 @@ pub(super) fn finish_deferred_spell_resolution(
     };
     let dest =
         resolved_spell_destination(state, entry.id, ability.as_ref(), casting_variant, arming);
-    // `spell_awaiting_final_part` admits only a spell still on the stack, so
-    // the inline path's stack-residency guard holds here by construction.
-    match deliver_resolved_spell_off_stack(state, entry.id, entry.controller, dest, events) {
+    match deliver_resolved_spell_off_stack(
+        state,
+        entry.id,
+        // `spell_awaiting_final_part` admits only a spell still on the stack, so
+        // the inline path's stack-residency guard holds here by construction.
+        // CTRL read 5-K | absence=n/a | warrant: the enclosing function's refutable
+        // `let StackEntryKind::Spell { ability, casting_variant, .. } = &entry.kind
+        // else { unreachable!("`spell_awaiting_final_part` admits only spell
+        // carriers") }`, which DIVERGES on every other kind and so provably precedes
+        // this read on every path. CR 112.2 — "Every spell has a controller".
+        // Admitted kind set: {Spell}
+        entry.by_default_controller().expect(
+            "CR 112.2: every spell has a controller; the enclosing refutable-let on \
+             StackEntryKind::Spell diverges for every other kind before this read",
+        ),
+        dest,
+        events,
+    ) {
         ZoneMoveResult::Done => {
             finish_spell_stack_exit(state, entry.id, casting_variant, events);
             events.push(resolved);
@@ -2567,7 +2697,19 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
     //     pinned by `incremental_flush_escalates_when_a_stack_object_is_a_layer_recipient`.
     // With both in place a stale read here degrades to `entry.controller` -- the CR 112.2
     // value this replaces -- and never to origin-zone data.
-    let live_controller = stack_object_controller(state, &entry);
+    // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+    // `match &entry.kind` above, whose `CombatDamage` arm is `unreachable!` and
+    // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind an
+    // ability — the ENCLOSING construct, which provably precedes this read.
+    // Narrowed AT THE BINDING rather than at each use, so `live_controller` stays
+    // a `PlayerId` and all eight of its downstream uses are untouched.
+    // CR 112.2 with CR 113.8 and CR 603.7d-g.
+    // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+    let live_controller = stack_object_controller(state, &entry).expect(
+        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always has a \
+         controller; resolve_top's dispatching match &entry.kind refuses CombatDamage \
+         with unreachable! before this read",
+    );
 
     // CR 608.2c + CR 109.5: re-stamp the resolving spell's baked announcement controller
     // so its own effects run for whoever controls it now. Gated on `is_spell` per CR 113.8
@@ -2703,7 +2845,20 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
             let filter = super::casting::mutate_target_filter();
             let ctx = super::filter::FilterContext::from_source_with_controller(
                 entry.id,
-                entry.controller,
+                // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                // an ability. That match is the ENCLOSING construct and it provably
+                // precedes every read after it in this body, so ONE warrant discharges
+                // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                // reachable for every kind and has no warrant. These nine sit after it.)
+                // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                entry.by_default_controller().expect(
+                    "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                     has a controller; resolve_top's dispatching match &entry.kind refuses \
+                     CombatDamage with unreachable! before this read",
+                ),
             );
             super::filter::matches_target_filter(state, id, &filter, &ctx)
         });
@@ -3012,7 +3167,20 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                 ..
             } = &mut proposed
             {
-                *controller_override = Some(entry.controller);
+                // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                // an ability. That match is the ENCLOSING construct and it provably
+                // precedes every read after it in this body, so ONE warrant discharges
+                // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                // reachable for every kind and has no warrant. These nine sit after it.)
+                // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                *controller_override = Some(entry.by_default_controller().expect(
+                    "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                     has a controller; resolve_top's dispatching match &entry.kind refuses \
+                     CombatDamage with unreachable! before this read",
+                ));
             }
             // CR 702.190b: Sneak-cast permanent enters the battlefield tapped.
             // Seed the ZoneChange so ETB-tapped goes through the replacement
@@ -3163,15 +3331,30 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                     if let Some(cast_from_zone) = ability.context.cast_from_zone {
                         obj.cast_from_zone = Some(cast_from_zone);
                     }
-                    // CR 601.2a: "that player becomes its controller" — the CASTER, a
-                    // historical fact keyed by every "if you cast it" rider on the resulting
-                    // permanent. Unaffected by the CR 608.2c re-stamp above: `set_controller_
-                    // recursive` writes only `ResolvedAbility::controller` and recurses into
-                    // `sub_ability` / `else_ability`; it never touches `context.cast_
-                    // controller`, so the preferred arm is unchanged and this fallback still
-                    // answers the CR 112.2 by-default caster.
-                    obj.cast_controller =
-                        ability.context.cast_controller.or(Some(entry.controller));
+                    obj.cast_controller = ability
+                        .context
+                        .cast_controller
+                        // CR 601.2a: "that player becomes its controller" — the CASTER, a
+                        // historical fact keyed by every "if you cast it" rider on the resulting
+                        // permanent. Unaffected by the CR 608.2c re-stamp above: `set_controller_
+                        // recursive` writes only `ResolvedAbility::controller` and recurses into
+                        // `sub_ability` / `else_ability`; it never touches `context.cast_
+                        // controller`, so the preferred arm is unchanged and this fallback still
+                        // answers the CR 112.2 by-default caster.
+                        // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                        // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                        // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                        // an ability. That match is the ENCLOSING construct and it provably
+                        // precedes every read after it in this body, so ONE warrant discharges
+                        // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                        // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                        // reachable for every kind and has no warrant. These nine sit after it.)
+                        // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                        .or(Some(entry.by_default_controller().expect(
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                             has a controller; resolve_top's dispatching match &entry.kind refuses \
+                             CombatDamage with unreachable! before this read",
+                    )));
                 }
             }
             match super::replacement::replace_event(state, proposed, events) {
@@ -3381,7 +3564,20 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                             super::room::unlock_door_designation(
                                 state,
                                 entry.id,
-                                entry.controller,
+                                // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                                // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                                // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                                // an ability. That match is the ENCLOSING construct and it provably
+                                // precedes every read after it in this body, so ONE warrant discharges
+                                // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                                // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                                // reachable for every kind and has no warrant. These nine sit after it.)
+                                // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                                entry.by_default_controller().expect(
+                                    "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                                     has a controller; resolve_top's dispatching match &entry.kind refuses \
+                                     CombatDamage with unreachable! before this read",
+                                ),
                                 cast_door,
                                 events,
                             );
@@ -3490,7 +3686,20 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                 match deliver_resolved_spell_off_stack(
                     state,
                     entry.id,
-                    entry.controller,
+                    // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                    // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                    // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                    // an ability. That match is the ENCLOSING construct and it provably
+                    // precedes every read after it in this body, so ONE warrant discharges
+                    // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                    // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                    // reachable for every kind and has no warrant. These nine sit after it.)
+                    // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                    entry.by_default_controller().expect(
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                         has a controller; resolve_top's dispatching match &entry.kind refuses \
+                         CombatDamage with unreachable! before this read",
+                    ),
                     dest,
                     events,
                 ) {
@@ -3657,15 +3866,33 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                         .any(|k| matches!(k, crate::types::keywords::Keyword::Warp(_)))
                 });
                 if has_warp {
-                    // CR 702.185a + CR 603.7d. Chooser: who controls the end-step exile
-                    // trigger for the PERMANENT this spell became.
-                    // KNOWN LIMITATION (CR 603.7d): a permanent rider. CR 400.7a carries a
-                    // spell-level control change onto the permanent, but the permanent's
-                    // controller can then change again independently, and the trigger
-                    // keeps this latched value either way — the same pre-existing defect
-                    // as dash/blitz below, on the permanent's control lineage rather than
-                    // the spell's.
-                    create_warp_delayed_trigger(state, entry.id, entry.controller, events);
+                    create_warp_delayed_trigger(
+                        state,
+                        entry.id,
+                        // CR 702.185a + CR 603.7d. Chooser: who controls the end-step exile
+                        // trigger for the PERMANENT this spell became.
+                        // KNOWN LIMITATION (CR 603.7d): a permanent rider. CR 400.7a carries a
+                        // spell-level control change onto the permanent, but the permanent's
+                        // controller can then change again independently, and the trigger
+                        // keeps this latched value either way — the same pre-existing defect
+                        // as dash/blitz below, on the permanent's control lineage rather than
+                        // the spell's.
+                        // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                        // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                        // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                        // an ability. That match is the ENCLOSING construct and it provably
+                        // precedes every read after it in this body, so ONE warrant discharges
+                        // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                        // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                        // reachable for every kind and has no warrant. These nine sit after it.)
+                        // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                        entry.by_default_controller().expect(
+                            "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                             has a controller; resolve_top's dispatching match &entry.kind refuses \
+                             CombatDamage with unreachable! before this read",
+                        ),
+                        events,
+                    );
                 }
                 // CR 702.185a + CR 400.7: stamp the per-object warp marker after
                 // `reset_for_battlefield_entry` cleared it, mirroring the Evoke /
@@ -3852,7 +4079,20 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                     // reproduces the printed behavior exactly (a stolen suspend spell's
                     // haste ends immediately, because the caster HAS lost control).
                     // By-default is correct here; not routed to `live_controller`.
-                    let resolution_controller = entry.controller;
+                    // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                    // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                    // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                    // an ability. That match is the ENCLOSING construct and it provably
+                    // precedes every read after it in this body, so ONE warrant discharges
+                    // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                    // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                    // reachable for every kind and has no warrant. These nine sit after it.)
+                    // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                    let resolution_controller = entry.by_default_controller().expect(
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                         has a controller; resolve_top's dispatching match &entry.kind refuses \
+                         CombatDamage with unreachable! before this read",
+                    );
                     let suspended_id = entry.id;
                     state.add_transient_continuous_effect(
                         suspended_id,
@@ -3896,7 +4136,25 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
             // KNOWN LIMITATION (CR 603.7d): same permanent-lineage class as blitz
             // below.
             if casting_variant == CastingVariant::Dash {
-                crate::game::dash::install_dash_riders(state, entry.id, entry.controller, events);
+                crate::game::dash::install_dash_riders(
+                    state,
+                    entry.id,
+                    // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                    // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                    // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                    // an ability. That match is the ENCLOSING construct and it provably
+                    // precedes every read after it in this body, so ONE warrant discharges
+                    // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                    // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                    // reachable for every kind and has no warrant. These nine sit after it.)
+                    // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                    entry.by_default_controller().expect(
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                         has a controller; resolve_top's dispatching match &entry.kind refuses \
+                         CombatDamage with unreachable! before this read",
+                    ),
+                    events,
+                );
             }
             // CR 702.152a: a blitz-cast permanent gains haste and a dies-draw
             // trigger, and is sacrificed at the beginning of the next end step.
@@ -3916,7 +4174,25 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
             // delayed-trigger creation site against the permanent's live
             // controller — a separate unit with its own gate run.
             if casting_variant == CastingVariant::Blitz {
-                crate::game::blitz::install_blitz_riders(state, entry.id, entry.controller, events);
+                crate::game::blitz::install_blitz_riders(
+                    state,
+                    entry.id,
+                    // CTRL read 5-K | absence=n/a | warrant: `resolve_top`'s dispatching
+                    // `match &entry.kind`, whose `CombatDamage` arm is `unreachable!` and
+                    // whose `Spell` / `ActivatedAbility` / `TriggeredAbility` arms each bind
+                    // an ability. That match is the ENCLOSING construct and it provably
+                    // precedes every read after it in this body, so ONE warrant discharges
+                    // all nine `resolve_top` sites. (It does NOT weaken the common-prologue
+                    // hazard: a site BETWEEN `pop_top_stack_entry` and that match is
+                    // reachable for every kind and has no warrant. These nine sit after it.)
+                    // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
+                    entry.by_default_controller().expect(
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
+                         has a controller; resolve_top's dispatching match &entry.kind refuses \
+                         CombatDamage with unreachable! before this read",
+                    ),
+                    events,
+                );
             }
         }
     }
@@ -4834,7 +5110,16 @@ fn self_counter_run_key<'a>(
 
     Some(SelfCounterRunKey {
         source_id: *source_id,
-        controller: entry.controller,
+        // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
+        // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
+        // = &entry.kind else { return None; }`, so the kind guard provably
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
+        // assigns a triggered ability's controller unconditionally.
+        // Admitted kind set: {TriggeredAbility}
+        controller: entry.by_default_controller().expect(
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
+             controller; this function's first statement refuses every other kind",
+        ),
         ability,
         description: description.as_deref(),
         paid: state.stack_paid_facts.get(&entry.id),
@@ -5091,7 +5376,16 @@ fn fixed_controller_gain_life_run_key<'a>(
     }
 
     Some(FixedControllerGainLifeRunKey {
-        controller: entry.controller,
+        // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
+        // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
+        // = &entry.kind else { return None; }`, so the kind guard provably
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
+        // assigns a triggered ability's controller unconditionally.
+        // Admitted kind set: {TriggeredAbility}
+        controller: entry.by_default_controller().expect(
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
+             controller; this function's first statement refuses every other kind",
+        ),
         ability,
         paid: state.stack_paid_facts.get(&entry.id),
     })
@@ -5325,7 +5619,16 @@ fn fixed_opponent_effect_run_key<'a>(
     }
 
     Some(FixedOpponentEffectRunKey {
-        controller: entry.controller,
+        // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
+        // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
+        // = &entry.kind else { return None; }`, so the kind guard provably
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
+        // assigns a triggered ability's controller unconditionally.
+        // Admitted kind set: {TriggeredAbility}
+        controller: entry.by_default_controller().expect(
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
+             controller; this function's first statement refuses every other kind",
+        ),
         ability,
         condition: condition.as_ref(),
         paid: state.stack_paid_facts.get(&entry.id),
@@ -6036,7 +6339,16 @@ fn batch_run_key<'a>(state: &'a GameState, entry: &'a StackEntry) -> Option<Batc
         BatchSourceAxis::Source(*source_id)
     };
     Some(BatchRunKey {
-        controller: entry.controller,
+        // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
+        // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
+        // = &entry.kind else { return None; }`, so the kind guard provably
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
+        // assigns a triggered ability's controller unconditionally.
+        // Admitted kind set: {TriggeredAbility}
+        controller: entry.by_default_controller().expect(
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
+             controller; this function's first statement refuses every other kind",
+        ),
         source_axis,
         ability,
         description: description.as_deref(),

@@ -77,6 +77,20 @@
 //!   `EXEMPT_DEFINING_MODULE` bodies (`by_default_controller`,
 //!   `controller_for_unwidened_representation`, `replace_controller`), which is
 //!   why admitting `self` costs zero precision.
+//!
+//!   **THE WHITELIST'S RECALL IS NOW A NUMBER RATHER THAN AN ESTIMATE, measured
+//!   against a population whose membership is independently known.** Run the
+//!   same receiver rule over bucket (a)'s own three `BUCKET_A_DECLARED`
+//!   coordinates — governed-field reads established by adjudication, not by this
+//!   rule — and it finds **1 of the 3**. It matches `entry.controller.hash(` and
+//!   misses BOTH `Some(announcement.controller)` sites, because `announcement`
+//!   is not a whitelisted receiver name. So the recall gap is not hypothetical
+//!   and not small: on the one population where the answer is known
+//!   independently, this rule sees a third of it. (That measurement is over
+//!   bucket (a)'s roots rather than the declaring file, so it bounds the SHARED
+//!   receiver rule, which is what both this bullet and the writer-key bullet
+//!   above rest on — the declaring file's own recall remains unmeasured.)
+//!
 //!   Direction: **fail-open.** Closed by **phase 3's widening, NOT by phase 2's
 //!   privatization** — privacy never binds the declaring module, so the only
 //!   instrument that reds a bare `PlayerId`-shaped read there is `E0308`. That
@@ -100,19 +114,43 @@
 //!   alias tag that claims a measured singleton says it measured it.
 //! * **THE TERM-6 DECLARATION-POSITION CONVENTION, stated here because the
 //!   predicate REDS ON THE NATURAL ENGLISH WORD ORDER.** A term-6 tag declares
-//!   its closure shape in DECLARATION POSITION: the shape word immediately after
-//!   `shape `, backticked or bare, at full identifier width — i.e. "closure
-//!   shape `local`". The ordering a person reaches for first — "the same `local`
-//!   closure shape" — is **NOT accepted**, and one real tag (`game/layers.rs`'s
-//!   second `stack_bases` read) was re-spelled when this limb was tightened to
+//!   its disposition in DECLARATION POSITION, at full identifier width — and
+//!   **the closed four do not share one anchor, because `delegated` is not a
+//!   fourth shape.** The two anchors, which is the whole convention:
+//!   - the three SHAPES (`terminal`, `keyed`, `local`) declare themselves
+//!     immediately after `shape `, backticked or bare — i.e. "closure shape
+//!     `local`", "closure shape `keyed(stack_object_controller)`";
+//!   - the **`delegated` PRECONDITION** declares itself immediately after
+//!     `CLOSURE: `, naming its one inner authority in parens — i.e. "CLOSURE:
+//!     `delegated(stack_object_controller)`". It is deliberately NOT spelled
+//!     after `shape `, and a `delegated` claim in `shape ` position is
+//!     **REFUSED**: putting it there would make it a fourth shape, which is the
+//!     one structural distinction `SHAPES`'s absence of `delegated` exists to
+//!     hold. The refusal is mechanical, not a comment — see leg (vii).
+//!
+//!   The ordering a person reaches for first — "the same `local` closure shape"
+//!   — is **NOT accepted**, and one real tag (`game/layers.rs`'s second
+//!   `stack_bases` read) was re-spelled when this limb was tightened to
 //!   declaration position. Direction: **fail-CLOSED**, deliberately, and not to
-//!   be loosened. Why a convention rather than a looser predicate:
-//!   `named_target_joins_reader_key`'s two limbs were already keyed on
-//!   declaration position, so admitting a second word order would mean TWO
-//!   notions of "what shape does this tag declare" for one closed set — and the
-//!   looser notion is the one a bare substring test grows back out of. The whole
-//!   cost is one convention a tag author has to know, which is why it is written
-//!   down here instead of being re-derived from a confusing red.
+//!   be loosened. Why a convention rather than a looser predicate: admitting a
+//!   second word order would mean TWO notions of "what shape does this tag
+//!   declare" for one closed set — and the looser notion is the one a bare
+//!   substring test grows back out of. The whole cost is two anchors a tag
+//!   author has to know, which is why they are written down here instead of
+//!   being re-derived from a confusing red.
+//!
+//!   **THE ANCHORS ARE APPLIED ACROSS THE JOINER'S OWN `// ` MARKER, and that
+//!   is a NORMALISATION rather than a loosening.** `tags_in_source` joins a
+//!   whole-line comment run with `comment_half(l).trim()`, so every interior
+//!   line boundary deposits a literal `// ` INSIDE the tag text: a declaration
+//!   that wrapped between `shape ` and its word reads `shape // \`keyed(x)\``.
+//!   MEASURED at this base: of the seven real term-6 tags, **two of the three
+//!   `keyed` tags** (`game/derived_views.rs`, `game/stack.rs`) wrap exactly
+//!   there, so an anchor applied without skipping the marker would false-red
+//!   them — and the three `local` tags satisfy the un-normalised rule only
+//!   because their runs happen to wrap BEFORE `shape` instead. A convention
+//!   whose verdict depends on where a comment wrapped is one no author can see
+//!   and `rustfmt` does not control, which is why the marker is skipped.
 //! * **The `delegated` subject-class check is a PRESENCE check.**
 //!   `every_term_6_closure_shape_is_one_of_the_closed_four` reds a `delegated`
 //!   tag whose text omits the phrase "indexed to", which is all a text census
@@ -151,9 +189,19 @@
 //!   modules is **correct behaviour of a key that cannot see them — not evidence
 //!   that they are absent**, and that tension was previously undeclared.
 //!   **Cause: NEEDLE SHAPE, not reach** — the key does walk these files.
-//!   Direction: **fail-OPEN.** Measured members: `BUCKET_A_DECLARED`, the three
-//!   un-routable survivors; the other four were routed in this phase. **It is
-//!   not a new gap class:** it is the *same* blindness the **defining-module
+//!   Direction: **fail-OPEN.** What is RECORDED of this blind spot is
+//!   `BUCKET_A_DECLARED`, the three un-routable survivors, plus
+//!   `BUCKET_A_ROUTED`'s pinned spellings — seven between them, and **that seven
+//!   is this phase's ROUTING-PASS BOOKKEEPING RESIDUE: the sites the pass
+//!   happened to encounter and decide about. IT IS NOT A CARDINALITY OF THIS
+//!   BLIND SPOT, and no cardinality of this blind spot may be inferred from
+//!   it.** The class is strictly larger — measured at the phase base, with its
+//!   bounds and their instruments, in
+//!   `bucket_a_is_empty_of_undeclared_members`'s rustdoc — and sizing it needs
+//!   the receiver's TYPE, which no key here can see. A phase 2 or phase 3 planner
+//!   inheriting this residual by name must size its own work from that
+//!   measurement, never from the seven. **It is not a new gap class:** it is the
+//!   *same* blindness the **defining-module
 //!   field key** was invented to cover (see that key's note above, which says so
 //!   in its own words), and that key closes it for **exactly one** of the four
 //!   walked roots. Stated as a rule rather than a count: *the reader key's
@@ -355,14 +403,25 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
 /// inline `#[cfg(test)]` modules in walked `src/` roots that **cannot be routed
 /// without deleting the evidence phase 1 exists to produce**.
 ///
+/// **BUCKET (a) IS A ROUTING-PASS RESIDUE, NOT A TREE PROPERTY, and the two have
+/// very different cardinalities.** What this constant and `BUCKET_A_ROUTED`
+/// between them record is the set of sites the phase's routing pass ENCOUNTERED
+/// in inline test modules and had to decide about — three declared, four routed
+/// occurrences, seven in total. That seven is **not** the number of such raw
+/// occupancies in the tree; the tree-property reading is measured, with its
+/// bounds, at `bucket_a_is_empty_of_undeclared_members`, and it is far larger.
+/// The distinction matters because this residual's closure is attributed to
+/// phase 2 and phase 3 BY NAME, and a planner reading "seven" as the size of the
+/// blind spot would size its own work from a bookkeeping total.
+///
 /// The fourth instance of the `EXEMPT` adjudication-list pattern and the THIRD of
 /// its line-keyed `(file, line, reason)` sub-shape, which is why it extends an
 /// existing mechanism rather than inventing one. Bucket (a)'s condition is
 /// **empty of UNDECLARED members**, not "empty": "empty" admits no distinction
 /// between an *unrouted* read and an *un-routable* one, and these three are
-/// un-routable. The other four members of the bucket are ROUTED, and
-/// `BUCKET_A_ROUTED` below is the paired positive that stops "declare all seven"
-/// from satisfying the condition degenerately.
+/// un-routable. The routed members are in `BUCKET_A_ROUTED` below, the paired
+/// positive that stops "declare all seven" from satisfying the condition
+/// degenerately.
 ///
 /// Each reason carries the line-keyed grammar's
 /// `SHAPE AT THIS COORDINATE: \`<fragment>\`` segment, which is the mechanical
@@ -543,6 +602,34 @@ struct Tag {
     text: String,
     /// Whether the tag's own line carries code (a trailing-comment tag).
     trailing: bool,
+}
+
+impl Tag {
+    /// The run's LAST keyed head onwards — the head NEAREST the member line.
+    ///
+    /// **A MERGED RUN CAN CARRY MORE THAN ONE HEAD, AND A WHOLE-RUN `contains`
+    /// ATTRIBUTES ANY OF THEM TO THE MEMBER BELOW.** [`tags_in_source`] joins a
+    /// maximal whole-line comment run into ONE tag deliberately —
+    /// [`declared_closure_shape`] depends on that merge, since such a run can
+    /// carry two declarations — so the merge stays, and the predicates that must
+    /// be keyed to ONE head take this instead of [`Tag::text`]. The member line
+    /// sits immediately below the run's end, so the head governing it is the
+    /// LAST one.
+    ///
+    /// MEASURED at this base: of **148** `CTRL`-bearing runs in the four walked
+    /// roots, exactly **1** carries more than one head (`game/layers.rs`'s
+    /// `read 6` + `read alias` run), and it carries no `5-K`/`5-P` head — so no
+    /// live verdict changes and the narrowing is **latent**, which is why it is a
+    /// narrowing rather than a repair. The shape it forecloses: a `5-K` head
+    /// higher in a run licensing an assert-present on a member whose own head
+    /// names a different term. Its paired negative is the multi-head leg in
+    /// `planted_inputs_discriminate_every_arm`.
+    fn nearest_head(&self) -> &str {
+        match self.text.rfind("CTRL ") {
+            Some(at) => &self.text[at..],
+            None => &self.text,
+        }
+    }
 }
 
 /// Whether a line's comment half opens a `//` comment.
@@ -1401,6 +1488,44 @@ fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
     );
 }
 
+/// Skip the comment-continuation marker `tags_in_source` ITSELF deposits.
+///
+/// A whole-line comment run is joined with `comment_half(l).trim()`, so every
+/// interior line boundary puts a literal `// ` in the MIDDLE of the tag text. A
+/// declaration that wrapped between its anchor and its word therefore reads
+/// `shape // \`keyed(x)\``, and MEASURED at this base two of the three real
+/// `keyed` tags wrap exactly there. Skipping the marker normalises the JOINER'S
+/// OWN ARTIFACT; it does not widen what counts as a declaration, because the
+/// full-identifier-width rule still applies to whatever follows. The alternative
+/// is a convention whose verdict depends on where a comment happened to wrap —
+/// invisible to the author and not controlled by `rustfmt`.
+fn skip_comment_continuation(s: &str) -> &str {
+    let mut s = s.trim_start();
+    while let Some(rest) = s.strip_prefix("//") {
+        s = rest.trim_start();
+    }
+    s
+}
+
+/// THE CANONICAL DECLARATION ANCHOR of a member of the closed four.
+///
+/// **THE FOUR DO NOT SHARE ONE ANCHOR, AND THE ASYMMETRY IS THE STRUCTURE**, not
+/// an inconsistency to tidy away. Term 6's disposition set is closed at four: the
+/// three SHAPES (`terminal`, `keyed`, `local`) plus the `delegated`
+/// PRECONDITION, which is NOT a fourth shape. A shape declares itself after
+/// `shape `; the precondition declares itself after `CLOSURE: `, by naming its
+/// one inner authority in parens. Spelling `delegated` after `shape ` would
+/// promote it to a fourth shape, so that spelling is REFUSED here by
+/// construction — which is the same load-bearing absence `SHAPES` holds in its
+/// own list, now mechanical on the parenthesised spelling too rather than only
+/// on the bare one.
+fn declaration_anchor(shape: &str) -> &'static str {
+    match shape {
+        "delegated" => "CLOSURE: ",
+        _ => "shape ",
+    }
+}
+
 /// Does a term-6 tag's NAMED destination/authority join the reader key?
 ///
 /// THE TWO LIMBS ARE DELIBERATELY ONE FUNCTION, because their strictness has to
@@ -1409,24 +1534,61 @@ fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
 /// `delegated(X)` requires **X** — the one inner authority — to appear there.
 /// Neither is admitted by a per-site exception list, and there is none.
 ///
+/// **BOTH LIMBS ARE KEYED ON DECLARATION POSITION, AND THIS SENTENCE GOVERNS THE
+/// WHOLE FUNCTION.** The parenthesised spelling must begin at that shape's own
+/// [`declaration_anchor`] — `shape ` for `keyed`, `CLOSURE: ` for `delegated` —
+/// across an optional backtick and across the joiner's `// ` marker. A BARE
+/// MENTION ELSEWHERE IN THE TAG DECLARES NOTHING: a term-6 tag is entitled to
+/// EXPLAIN ITSELF by naming the limb it does not take, and the real `delegated`
+/// site does exactly that ("`keyed` would NOT hold: it requires the
+/// destination's own name to JOIN the reader key"). Until this was keyed on
+/// position the limbs admitted a `keyed(x)`/`delegated(x)` ANYWHERE in the joined
+/// run, so a tag could satisfy a limb out of prose that declared nothing — the
+/// same class of fail-open `declared_closure_shape` was tightened to refuse, left
+/// standing in the two limbs whose own doc claimed position-keying. Its paired
+/// negatives are legs (vi) and (vii) of the term-6 family in
+/// `planted_inputs_discriminate_every_arm`.
+///
+/// EVERY anchor occurrence is tried, for the same reason
+/// `declared_closure_shape` tries every `shape `: a merged run can carry more
+/// than one declaration, and stopping at the first would make a correct second
+/// one invisible.
+///
 /// Returns `Err(reason)` when the tag declares the shape but its named target is
 /// absent from the key, `Ok(false)` when the tag does not declare that shape at
 /// all, `Ok(true)` when it declares it and the target is in the key.
 fn named_target_joins_reader_key(tag: &str, shape: &str) -> Result<bool, String> {
+    let anchor = declaration_anchor(shape);
     let open = format!("{shape}(");
-    let Some(rest) = tag.split(&open).nth(1) else {
+    let mut declared: Option<&str> = None;
+    let mut from = 0usize;
+    while let Some(rel) = tag[from..].find(anchor) {
+        let at = from + rel + anchor.len();
+        from = at;
+        let decl = skip_comment_continuation(&tag[at..]);
+        let decl = decl.strip_prefix('`').unwrap_or(decl);
+        if let Some(rest) = decl.strip_prefix(open.as_str()) {
+            declared = Some(rest);
+            break;
+        }
+        // The shape word AT DECLARATION POSITION but with no parenthesised
+        // target: uncheckable, so it reds here rather than falling through to
+        // the bare-word arm of the closed-four list. Width-guarded, so
+        // `keyed_thing(..)` is not a `keyed` declaration.
+        if let Some(rest) = decl.strip_prefix(shape) {
+            if !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+                return Err(format!("`{shape}` naming no target"));
+            }
+        }
+    }
+    let Some(rest) = declared else {
         // Declaring the shape and naming NO target reds rather than falling
         // through as "shape not declared": the whole content of these two limbs
         // is the NAME, so an unnamed `keyed`/`delegated` claim is uncheckable and
         // must not be admitted by the bare-word arm of the closed-four list.
-        // Keyed on the DECLARATION POSITION — the backticked word immediately
-        // after `shape ` — and not on a bare mention anywhere in the tag. A
-        // term-6 tag is entitled to EXPLAIN ITSELF by naming the limb it does
-        // not take, and the real `delegated` site does exactly that ("`keyed`
-        // would NOT hold: it requires the destination's own name to JOIN the
-        // reader key"). MEASURED: keyed on a bare mention, that sentence is a
-        // false red, so the looser rule would have been repaired by deleting the
-        // best prose in the phase.
+        // THIS BRANCH'S OWN SUBJECT is only that Err-vs-`Ok(false)`
+        // discrimination; the declaration-position rule it used to assert is
+        // stated in the rustdoc above, where it governs the whole function.
         return if tag.contains(&format!("shape `{shape}`")) {
             Err(format!("`{shape}` naming no target"))
         } else {
@@ -1497,9 +1659,10 @@ const SHAPES: &[&str] = &[
 /// Which closed-set shape does this tag DECLARE, **at DECLARATION POSITION**?
 ///
 /// Keyed on the word immediately after `shape ` — the same declaration-position
-/// rule `named_target_joins_reader_key` applies to its two limbs — so ONE notion
-/// of "what shape does this tag declare" decides all four members of the closed
-/// set rather than two strict limbs and one loose one.
+/// rule `named_target_joins_reader_key` applies to its two limbs, across the same
+/// [`skip_comment_continuation`] normalisation — so ONE notion of "what shape
+/// does this tag declare" decides all four members of the closed set rather than
+/// two strict limbs and one loose one.
 ///
 /// It replaces a bare `t.contains(s)` over the whole joined tag text, which was a
 /// fail-open of the exact class the sibling limbs were tightened to refuse: the
@@ -1521,32 +1684,41 @@ const SHAPES: &[&str] = &[
 ///    `tags_in_source` merges a maximal whole-line comment run into ONE tag, and
 ///    such a run can carry more than one declaration; stopping at the first
 ///    occurrence would make a correct second declaration invisible.
+/// 3. **THE JOINER'S `// ` MARKER IS SKIPPED** via
+///    [`skip_comment_continuation`], so a declaration that wrapped between
+///    `shape ` and its word still counts. Without it the rule's verdict depends
+///    on where the comment wrapped: MEASURED at this base, the three real `local`
+///    tags satisfy the un-normalised rule only because their runs wrap BEFORE
+///    `shape`, while two of the three `keyed` tags wrap AFTER it — so the
+///    un-normalised rule was one re-wrap away from false-redding a canonically
+///    spelled tag.
 ///
 /// DEVIATION FROM THE REVIEW'S PRESCRIBED CHANGE, recorded rather than silent:
 /// the finding asks for this limb to be keyed on declaration position "using the
 /// same extraction `named_target_joins_reader_key` already performs, so ONE
 /// PREDICATE decides what shape a tag declares". The RULE is now one rule —
-/// declaration position, full identifier width — but it is spelled in a second
-/// function rather than folded into that one, and the reason is that the two
-/// cannot share an extraction without widening one of them.
-/// `named_target_joins_reader_key` extracts a *named target* (`split("{shape}(")`
-/// then take-while over an identifier) and its only positional test is the
-/// literal `shape \`{shape}\``, which cannot express the BARE, unbackticked
-/// spelling `SHAPES` must keep admitting — three shapes in six entries. Folding
-/// the three bare words into a `Result<bool, String>` keyed on a named target
+/// declaration position, full identifier width, continuation-normalised — and the
+/// two functions now SHARE its two mechanical halves
+/// ([`skip_comment_continuation`] and [`declaration_anchor`]) rather than only
+/// agreeing in prose. It is still spelled in a second function rather than folded
+/// into that one, because the two EXTRACT DIFFERENT THINGS:
+/// `named_target_joins_reader_key` extracts a *named target* and must then test
+/// it for `READER_NEEDLES` membership, which has no meaning for the three
+/// target-less bare words `SHAPES` must keep admitting — three shapes in six
+/// entries. Folding them into a `Result<bool, String>` keyed on a named target
 /// would mean either dropping the bare spellings or giving that function a
 /// second, target-less mode, and a predicate with two modes is how the loose
-/// copy survived the last time this arm was tightened. So: one rule, stated
-/// once, applied by the function whose subject is "which shape is declared" —
-/// and the parity between the two is asserted by planted legs rather than by
-/// shared code.
+/// copy survived the last time this arm was tightened. So: one rule, two
+/// extractions, the shared halves in shared code — and the remaining parity
+/// asserted by planted legs.
 fn declared_closure_shape(tag: &str) -> Option<&'static str> {
     let mut from = 0usize;
     while let Some(rel) = tag[from..].find("shape ") {
         let at = from + rel + "shape ".len();
         from = at;
+        let decl = skip_comment_continuation(&tag[at..]);
         for s in SHAPES {
-            let Some(rest) = tag[at..].strip_prefix(*s) else {
+            let Some(rest) = decl.strip_prefix(*s) else {
                 continue;
             };
             if !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
@@ -1617,7 +1789,7 @@ fn every_term_6_closure_shape_is_one_of_the_closed_four() {
                         tag.end_line
                     ));
                 }
-                // THE THIRD LIMB, now at the SAME strictness as its two siblings:
+                // THE THIRD LIMB, at the SAME strictness as its two siblings:
                 // keyed on DECLARATION POSITION (the word immediately after
                 // `shape `) and at full identifier width, so a shape word that
                 // occurs only in PROSE declares nothing. It was a bare substring
@@ -1625,12 +1797,20 @@ fn every_term_6_closure_shape_is_one_of_the_closed_four() {
                 // already asserted that the set is closed at four — the same
                 // shape of fail-open that leg (f)(ii) exists to catch, and the
                 // one this arm's own comment above says it was written to fix.
+                // ALL THREE LIMBS ARE NOW POSITION-KEYED: the two above were
+                // position-INSENSITIVE while their own doc claimed otherwise, so
+                // a `keyed(x)`/`delegated(x)` anywhere in the joined run
+                // satisfied them.
                 if !declared && declared_closure_shape(t).is_none() {
                     failures.push(format!(
-                        "{rel}:{} — term-6 tag declaring NO closure shape AT DECLARATION \
-                         POSITION. The set is closed at four: terminal, keyed, local, or \
-                         delegated(<inner authority>) — and the shape word must follow \
-                         `shape `, bare or backticked, at full identifier width. A shape word \
+                        "{rel}:{} — term-6 tag declaring NO disposition AT DECLARATION \
+                         POSITION. The set is closed at four, and THE FOUR DO NOT SHARE ONE \
+                         ANCHOR: the three SHAPES (terminal, keyed, local) must follow \
+                         `shape `, bare or backticked, at full identifier width; the \
+                         `delegated(<inner authority>)` PRECONDITION must follow `CLOSURE: ` \
+                         and is NOT a shape, so spelling it after `shape ` is refused — that \
+                         spelling would make it a fourth shape. Either anchor may be \
+                         separated from its word by the joiner's `// ` marker. A shape word \
                          appearing only in prose (`locally`, `value-keyed`, `terminally`, or a \
                          bare mention elsewhere in the tag) declares nothing.",
                         tag.end_line
@@ -1721,6 +1901,12 @@ enum Term5Warrant {
 
 /// The warrant a site's tag names, if any — the one place the tag alphabet is
 /// mapped onto the type, so the real arm and every planted leg agree on it.
+///
+/// **TAKES ONE HEAD, NOT A MERGED RUN.** Callers pass [`Tag::nearest_head`]: a
+/// `contains` over a run's joined text licenses a member from a head that is not
+/// its own, which is the merge hazard [`declared_closure_shape`] handles
+/// explicitly and this predicate used to inherit unhandled. See
+/// [`Tag::nearest_head`] for the measurement that makes it latent.
 fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
     if tag_text.contains("CTRL read 5-K") {
         Some(Term5Warrant::KindWarrant)
@@ -1731,7 +1917,102 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
     }
 }
 
+/// How many lines past the reader's own may its chained expression run?
+///
+/// A budget rather than "to the statement's end" so a pathological region cannot
+/// make this scan quadratic, and because a chain longer than this is not the
+/// shape `rustfmt` produces from a reader call.
+const CHAIN_LOOKAHEAD_LINES: usize = 6;
+
+/// Where does the reader's chained expression END inside `seg`, tracking bracket
+/// depth across the call? `None` means it continues past `seg`.
+///
+/// The boundary is the first `,` or `;` at depth **0**, or the bracket that
+/// closes the ENCLOSING group (depth below 0). Depth-aware rather than a plain
+/// `find(',')` for a measured reason: `.map_or(seat, |c| c)` carries a comma
+/// INSIDE its own parens, so a depth-blind boundary would cut the window before
+/// `has_identity_map_arm` could see the identity arm.
+fn expression_end(seg: &str, depth: &mut i32) -> Option<usize> {
+    for (at, ch) in seg.char_indices() {
+        match ch {
+            '(' | '[' | '{' => *depth += 1,
+            ')' | ']' | '}' => {
+                *depth -= 1;
+                if *depth < 0 {
+                    return Some(at);
+                }
+            }
+            ',' | ';' if *depth == 0 => return Some(at),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The part of the reader's chained expression that lives BEYOND its own line.
+///
+/// **WHY THIS EXISTS: `rustfmt` SPLITS A READER CHAIN AND THE PROHIBITION WAS
+/// LINE-LOCAL.** `forbidden_totaling` scans the reader line's tail, and the arm
+/// skips any line naming no reader needle — so a totaling whose `.unwrap_or(..)`
+/// landed on the NEXT line escaped entirely. The shape is already in the tree:
+/// `ai_support/evoke.rs`'s reader sits alone on its line with `.is_some_and(..)`
+/// below it, because the chain exceeded the line width. Adding an
+/// `.expect("…")` message to a site at that depth is enough to produce it, and in
+/// phase 3 totaling an absent controller into a seat is behaviourally wrong with
+/// this arm as its only standing enforcement.
+///
+/// **PURELY ADDITIVE, and that direction is deliberate.** The reader's OWN line
+/// is still scanned exactly as before — reach is only ever extended, never
+/// narrowed — so no previously-red shape can go green through this helper. Its
+/// imprecision runs the same way as the line-local scan's: a sibling expression
+/// inside the window can raise a spurious red, which is this census's stated
+/// fail-CLOSED direction ("spurious red, never a missed site"). MEASURED over the
+/// four roots at this base: line-local **0** violations, chained-expression
+/// **0** — so the widening introduces no false red here, and the paired plant in
+/// `planted_inputs_discriminate_every_arm` shows it reaches a split chain the
+/// line-local window cannot see.
+///
+/// AT MODULE SCOPE so the planted arm exercises the SAME extractor the real arm
+/// uses, which is this file's standing requirement for a detector whose live
+/// population is empty.
+fn reader_chained_tail(lines: &[&str], i: usize) -> String {
+    let half = code(lines[i]);
+    let Some(reader_end) = READER_NEEDLES
+        .iter()
+        .filter_map(|n| half.rfind(n).map(|at| at + n.len()))
+        .max()
+    else {
+        return String::new();
+    };
+    // DEPTH STARTS AT 1, not 0: every reader needle ends with `(`, so
+    // `reader_end` sits INSIDE the reader call's own parens. Starting at 0 makes
+    // that call's own `)` look like the end of the enclosing group and the window
+    // closes immediately — measured, as a bug in this helper's first draft.
+    let mut depth = 1i32;
+    if expression_end(&half[reader_end..], &mut depth).is_some() {
+        // The chain ends on the reader's own line; the line-local scan has it.
+        return String::new();
+    }
+    let mut out = String::new();
+    for line in lines.iter().skip(i + 1).take(CHAIN_LOOKAHEAD_LINES) {
+        let seg = code(line);
+        out.push(' ');
+        match expression_end(seg, &mut depth) {
+            Some(end) => {
+                out.push_str(&seg[..end]);
+                return out;
+            }
+            None => out.push_str(seg),
+        }
+    }
+    out
+}
+
 /// Does this line carry a FORBIDDEN totaling OF THE CONTROLLER READ?
+///
+/// `half` is the reader's own code half, optionally with its
+/// [`reader_chained_tail`] appended — the tail is text the chain continues into,
+/// so appending it leaves `reader_end` where it was and widens only `after`.
 ///
 /// `warrant` is the named `5-K`/`5-P` warrant the site's tag carries, if any.
 /// **THE TERM-5 ASSERT-PRESENT EXEMPTION IS EXPLICIT, NOT INCIDENTAL**: an
@@ -1807,6 +2088,19 @@ fn forbidden_totaling(half: &str, warrant: Option<Term5Warrant>) -> Option<Strin
 /// arm is a totaling spelled to evade the first two bullets, and clippy lints
 /// only two of its four spellings — so this arm must close all four
 /// independently of the toolchain.
+///
+/// **THE SCANNED WINDOW IS THE READER'S CHAINED EXPRESSION, NOT ITS LINE** —
+/// the function name is older than the reach and understates it. Class A's
+/// window runs from the reader call forward through [`reader_chained_tail`] to
+/// the expression's own boundary, because `rustfmt` splits a chain that exceeds
+/// the line width and this loop `continue`s past any line naming no needle: a
+/// `.unwrap_or(seat)` one line below the reader was previously invisible, and
+/// `ai_support/evoke.rs` already carries the split shape. The widening is
+/// ADDITIVE — the reader's own line is still scanned unchanged — so its
+/// imprecision is a spurious red, never a missed site. MEASURED over the four
+/// roots at this base: **0** violations line-local and **0** chained-expression,
+/// i.e. the widening false-reds nothing here, and the paired plant witnesses
+/// that it reaches what the line-local window could not.
 #[test]
 fn no_reader_line_totals_the_option_into_a_seat() {
     let mut failures = Vec::new();
@@ -1823,7 +2117,8 @@ fn no_reader_line_totals_the_option_into_a_seat() {
             );
             let tags = tags_in_source(&src);
             let by_end: BTreeMap<usize, &Tag> = tags.iter().map(|t| (t.end_line, t)).collect();
-            for (i, line) in src.lines().enumerate() {
+            let lines: Vec<&str> = src.lines().collect();
+            for (i, line) in lines.iter().enumerate() {
                 let ln = i + 1;
                 let half = code(line);
                 let names_reader = READER_NEEDLES.iter().any(|n| call_occurrences(half, n) > 0);
@@ -1834,8 +2129,15 @@ fn no_reader_line_totals_the_option_into_a_seat() {
                     .get(&ln)
                     .filter(|t| t.trailing)
                     .or_else(|| by_end.get(&ln.saturating_sub(1)).filter(|t| !t.trailing));
-                let warrant = tag.and_then(|t| tag_warrant(&t.text));
-                if let Some(why) = forbidden_totaling(half, warrant) {
+                let warrant = tag.and_then(|t| tag_warrant(t.nearest_head()));
+                // THE SCANNED WINDOW IS THE READER'S WHOLE CHAINED EXPRESSION,
+                // not just its line: `rustfmt` splits a chain that exceeds the
+                // line width, and a `.unwrap_or(seat)` on the continuation line
+                // escaped a line-local scan entirely (that line names no needle,
+                // so the loop above `continue`s past it). Additive only — the
+                // reader's own line is still scanned unchanged.
+                let scanned = half.to_string() + &reader_chained_tail(&lines, i);
+                if let Some(why) = forbidden_totaling(&scanned, warrant) {
                     failures.push(format!("{rel}:{ln} — {why}"));
                 }
             }
@@ -2220,10 +2522,40 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// inline `#[cfg(test)]` modules in walked `src/` roots — which this module's
 /// header declares IN the population while the reader key, being keyed on
 /// method-call spellings, is blind to them by construction (see the reader-key
-/// blindness residual above). Seven such members were measured at this phase's
-/// base. FOUR ARE ROUTED and THREE ARE DECLARED, and this arm holds both halves,
+/// blindness residual above).
+///
+/// **WHAT THE SEVEN ARE, AND WHAT THEY ARE NOT.** This arm pins SEVEN: four
+/// routed occurrences plus three declarations. That seven is the size of the
+/// phase's own ROUTING-PASS BOOKKEEPING — the sites the pass encountered in
+/// inline test modules and decided about — and it is **not** the cardinality of
+/// the class the sentence above describes. Earlier drafts of this doc stated it
+/// as the latter ("seven such members were measured at this phase's base", with
+/// plan §10.10 adding "all in `phase-ai`"); **both are false, by measurement**:
+///
+/// * Narrowed to the governed field by THIS CENSUS'S OWN receiver rule (the
+///   `entry`/`top`/`stack_entry` whitelist plus the index/chain rule that
+///   `raw_write_occurrences` and `defining_module_occurrences` share), the class
+///   held **28** members at this phase's base — **12 of them in `engine/src`**,
+///   16 in `phase-ai/src` — so "all in `phase-ai`" is wrong about the root as
+///   well as the count. At the candidate the same rule finds **1**.
+/// * That 28 is itself a **LOWER BOUND**, and the demonstration is this bucket's
+///   own membership: the receiver rule finds only ONE of the three
+///   `BUCKET_A_DECLARED` coordinates, missing both `Some(announcement.controller)`
+///   sites because `announcement` is not a whitelisted receiver name. Recall
+///   **1 of 3** against a known population — which is the header's
+///   "receiver-spelling recall is not measured" residual, shown rather than
+///   asserted.
+/// * Receiver-agnostic, the field token occupies **1341** such lines at the base
+///   and **1308** at the candidate. The true governed subset lies between that
+///   and the 28, and NO instrument in this file resolves it — deciding it needs
+///   the receiver's TYPE, which is precisely why the header considered and
+///   refused a fourth field-token key (~60:1 token dominance).
+///
+/// So: FOUR ARE ROUTED and THREE ARE DECLARED, and this arm holds both halves,
 /// because "declare all seven" is the degenerate reading the paired positive
-/// exists to refuse: a declaration is a RECORD, not a closure.
+/// exists to refuse: a declaration is a RECORD, not a closure. The seven is a
+/// bookkeeping total and the arm's own `assert_eq!` says so; it is not a claim
+/// about how many raw occupancies exist anywhere.
 ///
 /// V-28 above keeps each declared entry honest against its own coordinate; the
 /// two rows are a PAIR and neither substitutes for the other.
@@ -2296,8 +2628,12 @@ fn bucket_a_is_empty_of_undeclared_members() {
     assert_eq!(
         routed_total + BUCKET_A_DECLARED.len(),
         7,
-        "BUCKET (a) ACCOUNTING: {routed_total} routed + {} declared != the 7 members \
-         measured at this phase's base. This arm pins exactly three things — the \
+        "BUCKET (a) ACCOUNTING: {routed_total} routed + {} declared != the 7 sites this \
+         phase's ROUTING PASS recorded in inline test modules. (Seven is that \
+         bookkeeping total, NOT the number of such raw occupancies in the tree — by \
+         this census's own receiver rule the class held 28 at the phase base, 12 of \
+         them in `engine/src`, and that is a lower bound. See this arm's rustdoc.) \
+         This arm pins exactly three things — the \
          routed spellings are still routed at their measured occupancies, the \
          declarations still exist, and their sum is still 7 — so what it reds on is \
          SHRINKAGE: a routed member that lost its accessor, or a declaration that was \
@@ -2454,12 +2790,20 @@ fn planted_inputs_discriminate_every_arm() {
     // as strict as `keyed`'s" — so a `keyed` tag naming ANY destination passed,
     // and the arm asserted a parity it did not test. Both limbs are now one
     // helper, and this plant is what makes that checkable rather than claimed.
+    //
+    // EVERY FIXTURE BELOW IS SPELLED AT ITS OWN MEMBER'S CANONICAL ANCHOR, via
+    // the SAME `declaration_anchor` the predicate uses. Before the limbs were
+    // position-keyed these fixtures all said `closure shape `{shape}(…)`` —
+    // including for `delegated`, whose canonical anchor is `CLOSURE: ` — so the
+    // plant set ENCODED the position-insensitivity as correct and no leg in it
+    // could witness the gap. Deriving the anchor here rather than hard-coding it
+    // is also what stops this set from re-encoding a second notion of the rule.
     for shape in ["keyed", "delegated"] {
+        let anchor = declaration_anchor(shape);
         // (i) a tag whose NAMED target is absent from the reader key must RED,
         // because its consumers are then not population members and the closure
         // discharges nothing.
-        let absent =
-            format!("{ctrl} read 6 | absence=n/a | closure shape `{shape}(no_such_reader)`");
+        let absent = format!("{ctrl} read 6 | absence=n/a | {anchor}`{shape}(no_such_reader)`");
         assert!(
             named_target_joins_reader_key(&absent, shape).is_err(),
             "{shape}: a target absent from READER_NEEDLES must RED"
@@ -2467,9 +2811,8 @@ fn planted_inputs_discriminate_every_arm() {
         // (ii) THE PAIRED POSITIVE: a correctly-named target must PASS, or the
         // limb is satisfied by a predicate that reds every tag of this shape and
         // the real sites are false reds.
-        let present = format!(
-            "{ctrl} read 6 | absence=n/a | closure shape `{shape}(stack_object_controller)`"
-        );
+        let present =
+            format!("{ctrl} read 6 | absence=n/a | {anchor}`{shape}(stack_object_controller)`");
         assert_eq!(
             named_target_joins_reader_key(&present, shape),
             Ok(true),
@@ -2478,7 +2821,7 @@ fn planted_inputs_discriminate_every_arm() {
         );
         // (iii) naming the shape but NO target must red rather than silently
         // pass as "shape not declared".
-        let unnamed = format!("{ctrl} read 6 | absence=n/a | closure shape `{shape}`");
+        let unnamed = format!("{ctrl} read 6 | absence=n/a | {anchor}`{shape}`");
         assert!(
             named_target_joins_reader_key(&unnamed, shape).is_err(),
             "{shape}: declaring the shape and naming no target must RED"
@@ -2491,7 +2834,7 @@ fn planted_inputs_discriminate_every_arm() {
             Ok(false),
             "{shape}: a `terminal` tag declares neither limb's shape"
         );
-        // (v) THE TIGHTENING'S OWN PAIRED NEGATIVE, and the ONLY leg that
+        // (v) THE WIDTH TIGHTENING'S OWN PAIRED NEGATIVE, and the ONLY leg that
         // discriminates it: a name that is a PROPER SUBSTRING of a needle but
         // not an identifier in it must RED. `controller` is a substring of
         // `.by_default_controller(` and of three more needles, so under a
@@ -2499,13 +2842,76 @@ fn planted_inputs_discriminate_every_arm() {
         // (i)-(iv) are all satisfied by the substring join as well as by the
         // full-width one, so none of them can witness the narrowing; this one
         // can, which is what makes the narrowing admissible rather than untested.
-        let substring =
-            format!("{ctrl} read 6 | absence=n/a | closure shape `{shape}(controller)`");
+        let substring = format!("{ctrl} read 6 | absence=n/a | {anchor}`{shape}(controller)`");
         assert!(
             named_target_joins_reader_key(&substring, shape).is_err(),
             "{shape}: a PROPER SUBSTRING of a needle names no reader and must RED"
         );
+        // (vi) THE POSITION TIGHTENING'S OWN PAIRED NEGATIVE — a leg none of
+        // (i)-(v) can stand in for, because all five spell the fixture AT the
+        // anchor. A `{shape}(valid_reader)` naming a REAL needle but occurring
+        // only in PROSE, away from any anchor, declares nothing and must report
+        // "not declared"; position-blind it returned `Ok(true)` and the tag
+        // passed the closed-four arm having declared no disposition at all. The
+        // fixture is the real explanatory shape: a term-6 tag is entitled to name
+        // the limb it does NOT take, and the one real `delegated` site does
+        // exactly that.
+        let prose = format!(
+            "{ctrl} read 6 | absence=n/a | → a seat. `{shape}(stack_object_controller)` \
+             would NOT hold here, because nothing re-exports the Option"
+        );
+        assert_eq!(
+            named_target_joins_reader_key(&prose, shape),
+            Ok(false),
+            "{shape}: a parenthesised mention AWAY FROM THE ANCHOR declares nothing — \
+             the only leg that discriminates declaration-position keying from the \
+             position-blind `split` it replaced"
+        );
+        // and the arm's third limb must then find nothing either, so the tag
+        // REDS rather than passing silently. Both halves are needed: `Ok(false)`
+        // alone is also what a tag with no mention at all returns.
+        assert_eq!(
+            declared_closure_shape(&prose),
+            None,
+            "{shape}: …and with no shape at declaration position either, the arm reds"
+        );
+        // (vii) THE JOINER'S `// ` MARKER MUST NOT BREAK A CANONICAL TAG. This is
+        // the mandatory paired POSITIVE for the continuation normalisation, and it
+        // is not hypothetical: MEASURED at this base, two of the three real
+        // `keyed` tags (`game/derived_views.rs`, `game/stack.rs`) wrap between
+        // `shape ` and their backtick, so `tags_in_source` hands the predicate
+        // exactly this shape. Without the skip they are false reds.
+        let wrapped = format!(
+            "{ctrl} read 6 | absence=n/a | closure {anchor}// `{shape}(stack_object_controller)`"
+        );
+        assert_eq!(
+            named_target_joins_reader_key(&wrapped, shape),
+            Ok(true),
+            "{shape}: a declaration separated from its anchor by the joiner's `// ` \
+             marker is still a declaration — the shape two real tags actually have"
+        );
     }
+    // (viii) `delegated` IN `shape ` POSITION IS REFUSED, which is the
+    // closed-four's three-shapes-plus-one-precondition structure made MECHANICAL
+    // rather than left as a comment on `SHAPES`. Promoting `delegated` to a
+    // fourth shape is the one spelling the disposition set is closed against;
+    // position-blind, this fixture returned `Ok(true)` and the tag was admitted.
+    let delegated_as_shape = format!(
+        "{ctrl} read 6 | absence=n/a | closure shape `delegated(stack_object_controller)`, \
+         indexed to stack objects"
+    );
+    assert_eq!(
+        named_target_joins_reader_key(&delegated_as_shape, "delegated"),
+        Ok(false),
+        "`delegated` is NOT a fourth shape: spelled after `shape ` it declares nothing, \
+         because its canonical anchor is `CLOSURE: `"
+    );
+    assert_eq!(
+        declared_closure_shape(&delegated_as_shape),
+        None,
+        "…and `SHAPES` does not carry it in either spelling, so the arm REDS — the \
+         absence in that list and this anchor asymmetry are one decision"
+    );
     // and the three REAL `keyed` sites each name a destination that is in the
     // key, so the limb is green on landing BECAUSE the sites were re-tagged to
     // name their destinations — not because the limb is toothless. ROUTED THROUGH
@@ -2514,13 +2920,21 @@ fn planted_inputs_discriminate_every_arm() {
     // building-block rule refuses, and the loose one was the copy guarding the
     // real destinations, so tightening only the helper would have left the file
     // carrying two definitions of "joins the reader key" with the loose one live.
+    //
+    // SPELLED AT THE ANCHOR, and that correction matters: this leg used to pass a
+    // BARE `keyed({named})` with no `shape ` token anywhere, so it asserted
+    // `Ok(true)` of a string that declares nothing at all. It therefore certified
+    // the position-insensitivity as correct and was the one leg that would have
+    // had to change for the gap to be closed — which is exactly why a plant set
+    // must be spelled the way the tree is, not the way the predicate happens to
+    // accept.
     for named in [
         "stack_object_controller",
         "announcement_window_controller",
         "targeting_source_controller",
     ] {
         assert_eq!(
-            named_target_joins_reader_key(&format!("keyed({named})"), "keyed"),
+            named_target_joins_reader_key(&format!("closure shape `keyed({named})`"), "keyed"),
             Ok(true),
             "every destination a real `keyed` tag names must be in READER_NEEDLES: {named}"
         );
@@ -2590,6 +3004,135 @@ fn planted_inputs_discriminate_every_arm() {
         named_target_joins_reader_key(&bare_delegated, "delegated"),
         Ok(false),
         "and it falls through the named-target limb, so the SHAPES limb is what must red it"
+    );
+
+    // ---- (vi) AND THE SAME NORMALISATION ON THIS LIMB: a `local` declaration
+    // separated from `shape ` by the joiner's `// ` marker is still a
+    // declaration. This is not hypothetical in the other direction either — the
+    // three real `local` tags satisfy the UN-normalised rule only because their
+    // runs happen to wrap BEFORE `shape`, so without the skip this limb's verdict
+    // was one re-wrap away from false-redding a canonically spelled tag.
+    let wrapped_local = format!("{ctrl} read 6 | absence=n/a | closure shape // `local`");
+    assert_eq!(
+        declared_closure_shape(&wrapped_local),
+        Some("`local`"),
+        "a declaration separated from `shape ` by the joiner's `// ` marker is still a \
+         declaration — without the skip, where a comment WRAPPED decided the verdict"
+    );
+
+    // ---- THE NO-TOTALING ARM'S WINDOW IS THE READER'S CHAINED EXPRESSION, NOT
+    // ITS LINE. `rustfmt` splits a reader chain that exceeds the line width, and
+    // the arm `continue`s past any line naming no reader needle — so a totaling
+    // on the continuation line was invisible. The shape is already in the tree
+    // (`ai_support/evoke.rs`'s reader sits alone, with `.is_some_and(..)` below
+    // it); what makes it a live hazard is that adding an `.expect("…")` message
+    // at that depth is enough to produce the split, and in phase 3 totaling an
+    // absent controller into a seat is behaviourally wrong with this arm as its
+    // only standing enforcement.
+    //
+    // THE PAIR IS THE POINT: the same plant through the LINE-LOCAL window must
+    // come back clean, or this leg does not witness the widening at all.
+    // Assembled at runtime, like every other fixture here, so the census cannot
+    // count this file's own text as a population member.
+    let split_owned: Vec<String> = vec![
+        "    state.stack.iter().any(|entry| {".to_string(),
+        "        entry.id == *object_id".to_string(),
+        "            && entry".to_string(),
+        format!("                {reader}"),
+        format!("                {dot}unwrap_or(seat)"),
+        "    })".to_string(),
+    ];
+    let split_chain: Vec<&str> = split_owned.iter().map(String::as_str).collect();
+    let reader_i = 3;
+    let reader_half = code(split_chain[reader_i]);
+    assert!(
+        READER_NEEDLES
+            .iter()
+            .any(|n| call_occurrences(reader_half, n) > 0),
+        "reach guard: the plant's reader line must be recognised as naming a reader, \
+         or the leg below is asserting over a line the arm would skip"
+    );
+    assert!(
+        forbidden_totaling(reader_half, None).is_none(),
+        "THE FAIL-OPEN, WITNESSED: line-local, the split chain's `unwrap_or` is \
+         invisible — the reader line's own tail is just `)`. Without this negative the \
+         leg below cannot show the widening changed anything."
+    );
+    let widened = reader_half.to_string() + &reader_chained_tail(&split_chain, reader_i);
+    assert!(
+        forbidden_totaling(&widened, None).is_some(),
+        "and widened to the reader's CHAINED EXPRESSION it must RED: a totaling is \
+         forbidden wherever in the chain it is spelled, not only on the reader's own line"
+    );
+    // HOSTILE: the widening must NOT reach a SIBLING expression's totaling. A
+    // reader call that ends at a `,` is complete, and the next argument's own
+    // `.unwrap()` is not chained after it. This is a real shape, not an invented
+    // one — `phase-ai/src/planner/mod.rs`'s two-board reach guard puts exactly
+    // this pair of `assert_ne!` arguments on consecutive lines, and a depth-blind
+    // forward window false-reds it (MEASURED: the one false red a `;`-terminated
+    // window produced over the four roots).
+    let sib_owned: Vec<String> = vec![
+        "        assert_ne!(".to_string(),
+        format!("            a.stack.back().unwrap(){reader},"),
+        format!("            b.stack.back().unwrap(){reader},"),
+        "        );".to_string(),
+    ];
+    let siblings: Vec<&str> = sib_owned.iter().map(String::as_str).collect();
+    let sib_half = code(siblings[1]);
+    let sib_widened = sib_half.to_string() + &reader_chained_tail(&siblings, 1);
+    assert!(
+        forbidden_totaling(&sib_widened, None).is_none(),
+        "the window must stop at the reader's own expression boundary: a SIBLING \
+         argument's `.unwrap()` is not chained after this reader and must NOT red"
+    );
+
+    // ---- A MERGED COMMENT RUN MUST NOT LICENSE A MEMBER FROM A HEAD THAT IS NOT
+    // ITS OWN. `tags_in_source` joins a maximal run into one tag — deliberately,
+    // because `declared_closure_shape` needs the merge — so a whole-run
+    // `contains("CTRL read 5-K")` let a `5-K` head ANYWHERE in the block license
+    // an assert-present on the member line below. Keyed on the NEAREST head, the
+    // run below licenses nothing, because the head governing that member is the
+    // `read 1a` one.
+    let merged = Tag {
+        end_line: 10,
+        text: format!(
+            "{ctrl} read 5-K | warrant: the kind guard above | Admitted kind set: {{Spell}} \
+             // continuing prose that belongs to the head above \
+             {ctrl} read 1a | absence=false | a different term entirely"
+        ),
+        trailing: false,
+    };
+    assert_eq!(
+        tag_warrant(merged.nearest_head()),
+        None,
+        "the NEAREST head governs the member below: a `5-K` head higher in a merged run \
+         must NOT license an assert-present under a `read 1a` head"
+    );
+    // THE MANDATORY PAIRED POSITIVE: when the nearest head IS the `5-K` one, the
+    // licence still holds — or the narrowing is satisfied by a predicate that
+    // licenses nothing and the three real assert-present sites become false reds.
+    let merged_licensed = Tag {
+        end_line: 10,
+        text: format!(
+            "{ctrl} read 1a | absence=false | a different term entirely \
+             // continuing prose that belongs to the head above \
+             {ctrl} read 5-K | warrant: the kind guard above | Admitted kind set: {{Spell}}"
+        ),
+        trailing: false,
+    };
+    assert_eq!(
+        tag_warrant(merged_licensed.nearest_head()),
+        Some(Term5Warrant::KindWarrant),
+        "and a `5-K` head NEAREST the member still licenses it — the mandatory paired \
+         positive for the narrowing"
+    );
+    // and the whole-run reading is what DIVERGES, which is what makes this leg
+    // discriminating rather than decorative.
+    assert_eq!(
+        tag_warrant(&merged.text),
+        Some(Term5Warrant::KindWarrant),
+        "witness: read over the WHOLE RUN the same tag licenses the member — the \
+         divergence this narrowing closes"
     );
 
     // ---- THE PUSH-SIDE ARM'S ONLY POSSIBLE INPUT AT THIS BASE, PLANTED.

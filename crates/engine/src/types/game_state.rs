@@ -59453,9 +59453,29 @@ mod by_default_controller_accessor_family {
     ///
     /// THIS IS THE DISCRIMINATOR. Respell the predicate as the boolean negation
     /// of term 1a (`!matches!(controller, Some(c) if c == seat)`) and the first
-    /// assertion reds — the one separation available in this phase, and it
-    /// discriminates for EVERY canonical term-1b site at once, because they all
-    /// route through this one predicate.
+    /// assertion reds — the one separation available in this phase.
+    ///
+    /// **ITS REACH, MEASURED RATHER THAN CLAIMED: 10 of the 11 canonical
+    /// term-1b sites, not "every" one.** The walked roots carry **11** term-1b
+    /// classification tags and **10** of them call this predicate, so respelling
+    /// it reds those ten at once. The ONE that does not route through it is named
+    /// here, so the gap is not left to be inferred from a count:
+    /// `ai_support/mod.rs`'s declared absent-controller test guard, whose own
+    /// comment records that it is deliberately not converted.
+    ///
+    /// (It was 9 of 11 until this round routed `game/triggers.rs`'s ward-tax
+    /// check, which hand-spelled the question as
+    /// `if let Some(src_ctrl) = … { if src_ctrl != controller … }` — a clean
+    /// substitution, `src_ctrl` having had exactly one use.)
+    ///
+    /// The remaining exception is semantically correct in phase 1 and phase 3 —
+    /// the earlier "EVERY canonical term-1b site" was a reach over-claim, not a
+    /// behaviour defect — but a reader must not take this one assertion as
+    /// covering a site that answers the question by hand.
+    ///
+    /// (Stated WITHOUT the literal tag token, deliberately: this file is a
+    /// walked census root, so spelling the tag here would plant a classification
+    /// tag in prose and the population census would count it as a site.)
     #[test]
     fn controlled_by_other_seat_answers_false_for_an_absent_controller() {
         // The absent case — the leg that discriminates the spelling.

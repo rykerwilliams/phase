@@ -5776,14 +5776,25 @@ fn collect_pending_triggers_with_collection(
                             // asks, which per claim 6(e)'s Aliasing clause is the
                             // classification this line takes. Derivation: with no
                             // controller there is no OTHER seat (CR 102.2 +
-                            // CR 102.3), so the answer is false rather than
-                            // vacuously true. Enclosing-expression direction: the
-                            // use is `if let Some(src_ctrl) = source_controller {
-                            // if src_ctrl != controller && … }`, so absence ⇒ the
-                            // `if let` does not bind ⇒ the whole CR 702.21a
-                            // ward-tax block is SKIPPED and NO WARD TRIGGER FIRES
-                            // for a source whose controller is unknown —
-                            // fail-closed.
+                            // CR 102.3 define `opponent` as a player relation and
+                            // are cited only for that distinction; the
+                            // presence/absence authority is CR 112.2's "Every
+                            // spell has a controller" + CR 113.8), so the answer
+                            // is false rather than vacuously true.
+                            // Enclosing-expression direction: the single use is
+                            // `controlled_by_other_seat(source_controller,
+                            // controller) && !ward_suppressed`, so absence ⇒ the
+                            // predicate is FALSE ⇒ the whole CR 702.21a ward-tax
+                            // block is SKIPPED and NO WARD TRIGGER FIRES for a
+                            // source whose controller is unknown — fail-closed.
+                            // ROUTED through the term-1b predicate rather than
+                            // hand-spelled as
+                            // `if let Some(src_ctrl) = … { if src_ctrl != … }`,
+                            // which was a clean substitution (`src_ctrl` had one
+                            // use, the `!=`) and brings the predicate's reach to
+                            // 10 of the 11 canonical term-1b sites, this being
+                            // one of the ten its unit assertion discriminates
+                            // for.
                             session.targeting_source_controller(state, *targeting_source_id);
 
                         // CR 702.21a + CR 611.3 + CR 613.11: An active
@@ -5801,50 +5812,52 @@ fn collect_pending_triggers_with_collection(
                             obj_id,
                             &active_suppress_triggers,
                         );
-                        if let Some(src_ctrl) = source_controller {
-                            if src_ctrl != controller && !ward_suppressed {
-                                for ward in &ward_costs {
-                                    // CR 702.21a + CR 118.12: Ward generates a counter
-                                    // effect with an unless-pay modifier. Post-fold, the
-                                    // modifier lives on `ResolvedAbility.unless_pay` and
-                                    // is intercepted by the unified runtime pipeline.
-                                    let unless_cost = ward_cost_to_ability_cost(ward);
-                                    let counter_effect = Effect::Counter {
-                                        target: TargetFilter::TriggeringSource,
-                                        source_rider: None,
-                                        // CR 701.6a: Ward's counter uses the
-                                        // default graveyard destination.
-                                        countered_spell_zone: None,
-                                    };
-                                    let mut ward_ability = ResolvedAbility::new(
-                                        counter_effect,
-                                        Vec::new(),
-                                        obj_id,
-                                        controller,
-                                    );
-                                    ward_ability.unless_pay =
-                                        Some(crate::types::ability::UnlessPayModifier {
-                                            cost: unless_cost,
-                                            payer: TargetFilter::TriggeringSpellController,
-                                        });
-                                    pending.push(PendingTriggerContext::single(PendingTrigger {
-                                        source_id: obj_id,
-                                        controller,
-                                        condition: None,
-                                        ability: Box::new(ward_ability),
-                                        timestamp,
-                                        target_constraints: Vec::new(),
-                                        distribute: None,
-                                        trigger_event: Some(event.clone()),
-                                        modal: None,
-                                        mode_abilities: vec![],
-                                        description: Some("Ward".to_string()),
-                                        may_trigger_origin: None,
-                                        subject_match_count: None,
-                                        die_result: None,
-                                        provenance: None,
-                                    }));
-                                }
+                        if crate::types::game_state::controlled_by_other_seat(
+                            source_controller,
+                            controller,
+                        ) && !ward_suppressed
+                        {
+                            for ward in &ward_costs {
+                                // CR 702.21a + CR 118.12: Ward generates a counter
+                                // effect with an unless-pay modifier. Post-fold, the
+                                // modifier lives on `ResolvedAbility.unless_pay` and
+                                // is intercepted by the unified runtime pipeline.
+                                let unless_cost = ward_cost_to_ability_cost(ward);
+                                let counter_effect = Effect::Counter {
+                                    target: TargetFilter::TriggeringSource,
+                                    source_rider: None,
+                                    // CR 701.6a: Ward's counter uses the
+                                    // default graveyard destination.
+                                    countered_spell_zone: None,
+                                };
+                                let mut ward_ability = ResolvedAbility::new(
+                                    counter_effect,
+                                    Vec::new(),
+                                    obj_id,
+                                    controller,
+                                );
+                                ward_ability.unless_pay =
+                                    Some(crate::types::ability::UnlessPayModifier {
+                                        cost: unless_cost,
+                                        payer: TargetFilter::TriggeringSpellController,
+                                    });
+                                pending.push(PendingTriggerContext::single(PendingTrigger {
+                                    source_id: obj_id,
+                                    controller,
+                                    condition: None,
+                                    ability: Box::new(ward_ability),
+                                    timestamp,
+                                    target_constraints: Vec::new(),
+                                    distribute: None,
+                                    trigger_event: Some(event.clone()),
+                                    modal: None,
+                                    mode_abilities: vec![],
+                                    description: Some("Ward".to_string()),
+                                    may_trigger_origin: None,
+                                    subject_match_count: None,
+                                    die_result: None,
+                                    provenance: None,
+                                }));
                             }
                         }
                     }

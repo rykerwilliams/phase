@@ -3674,11 +3674,14 @@ fn stack_entry_controller_matches(
         // negation of the 1a arm would answer TRUE. CR 102.2 / CR 102.3 bear only
         // on distinguishing 1b from term 2 and are NOT the authority for that
         // verdict: they are a relation between PLAYERS, and 1b's other seat need
-        // not be an opponent. The answer is centralised in
+        // not be an opponent. THIS SITE's answer comes from
         // `controlled_by_other_seat` (the term-1b predicate, types::game_state),
         // whose absent-controller verdict is pinned by a value-level unit
         // assertion in this phase — the only instrument that separates this
-        // spelling from `!…` before phase 3.
+        // spelling from `!…` before phase 3. "Centralised" without a measured
+        // reach was an over-claim: 10 of the 11 canonical term-1b sites call that
+        // predicate, and the one that answers the question by hand is named in
+        // its own rustdoc. This is one of the ten.
         // NO KIND WARRANT, so term 5 is unavailable: this helper is reached from
         // `stack_ability_matches_filter`'s `TargetFilter::Typed` branch, which
         // `add_stack_abilities` reaches with no kind guard. The

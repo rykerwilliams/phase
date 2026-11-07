@@ -18,12 +18,14 @@
 //!
 //! # The three keys, as rules rather than lists
 //!
-//! * **Reader key** — every source occupancy of the **method-call spelling** of a
-//!   reader name, in the **code half** of a line, across four walked roots. Keyed
-//!   on the accessor's *names* rather than the bare field token because the token
-//!   is dominated ~60:1 by receivers this run does not touch, and keyed on the
-//!   **call** spelling rather than the bare name because the bare name already
-//!   occurs in a test function name and in a doc comment.
+//! * **Reader key** — every source occupancy of the **call spelling** of a reader
+//!   name — an identifier immediately followed by `(`, with a leading dot
+//!   required by only SOME of the needles — in the **code half** of a line,
+//!   across four walked roots. Keyed on the accessor's *names* rather than the
+//!   bare field token because the token is dominated ~60:1 by receivers this run
+//!   does not touch, and keyed on the **call** spelling rather than the bare name
+//!   because the bare name already occurs in a test function name and in a doc
+//!   comment.
 //! * **Defining-module field key** — every field-token access on a `StackEntry`
 //!   receiver inside the type's declaring file. This key exists because privacy
 //!   never binds the defining module and the reader key, being keyed on the
@@ -180,9 +182,10 @@
 //!   coordinate as work it must route rather than as a hole it must re-find.
 //! * **THE READER KEY'S BLINDNESS TO A RAW FIELD READ IN AN INLINE
 //!   `#[cfg(test)]` MODULE.** This module declares such modules **IN** the
-//!   population (above), while the reader key is keyed on the accessor's
-//!   **method-call spellings** — so a bare `entry.controller` read in one of them
-//!   names no accessor and is **invisible to the key**. The
+//!   population (above), while the reader key is keyed on the accessor's **call
+//!   spellings** — each an identifier immediately followed by `(`, with a leading
+//!   dot required by only SOME of the needles — so a bare `entry.controller` read
+//!   in one of them names no accessor and is **invisible to the key**. The
 //!   *"Reads and raw writes in a test root"* residual below does **not** reach
 //!   these: it scopes itself to `crates/engine/tests/`. So
 //!   `every_population_member_carries_a_classification` passing over these
@@ -687,10 +690,12 @@ const READER_KEY_SELF_REFERENCE_EXEMPT: &[(&str, usize, &str)] = &[(
     "The authority's OWN FIRST RUNG, not a consumer of it: inside \
      `targeting_source_controller`'s body this line is \
      `self.overlay.targeting_source_controller(source_id)`, a call to the OVERLAY's \
-     same-named trait method, which answers from the prepared-activation overlay and \
+     same-named INHERENT method, which answers from the prepared-activation overlay and \
      reads no `StackEntry` at all. It is the same self-reference class as the \
      function's own declaration line, which this key already drops by its `fn `-prefix \
-     rule; the only difference is that a trait-dispatched rung is spelled as a call. \
+     rule; the only difference is that this rung is spelled as a CALL rather than as a \
+     DECLARATION, so the `fn `-prefix rule cannot drop it and this key has to adjudicate \
+     it instead. \
      Classifying it would require assigning a term to a question about a DIFFERENT \
      authority's answer, which is not this vocabulary's subject. The site that DOES \
      need a term is the wrapper's single production consumer, and it carries one. \
@@ -2648,7 +2653,10 @@ fn caller_composed_5k_rosters_still_match_the_tree() {
 }
 
 /// The push-side arm. A PRODUCTION occupancy of the controllerless constructor's
-/// method-call spelling in any walked `src` root must appear in a declared
+/// ASSOCIATED-FUNCTION (path) call spelling — `StackEntry::combat_damage(`, a
+/// type-qualified path with no receiver and therefore no dot it could ever
+/// acquire, which is NOT the reader key's deliberately-dotless METHOD spelling —
+/// in any walked `src` root must appear in a declared
 /// `CONTROLLERLESS_PUSH_AUTHORITIES` list.
 ///
 /// **Measured cardinality at this base: 0**, so this arm's only input today is a
@@ -2747,9 +2755,10 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///
 /// Bucket (a) is the raw occupancies of the governed field that survive inside
 /// inline `#[cfg(test)]` modules in walked `src/` roots — which this module's
-/// header declares IN the population while the reader key, being keyed on
-/// method-call spellings, is blind to them by construction (see the reader-key
-/// blindness residual above).
+/// header declares IN the population while the reader key, being keyed on CALL
+/// spellings — identifiers immediately followed by `(`, with a leading dot
+/// required by only SOME of the needles — is blind to them by construction (see
+/// the reader-key blindness residual above).
 ///
 /// **WHAT THE SEVEN ARE, AND WHAT THEY ARE NOT.** This arm pins SEVEN: four
 /// routed occurrences plus three declarations. That seven is the size of the

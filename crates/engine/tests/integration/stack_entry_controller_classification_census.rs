@@ -221,10 +221,96 @@
 //!   hundred occurrences to adjudicate away *by type* — which it cannot see — to
 //!   find these few, making its own false-positive list larger than the
 //!   population it finds.
-//! * **Reads and raw writes in a test root.** Twenty-odd `StackEntry` members
-//!   live under `crates/engine/tests/`, which the frozen scope admits only for
-//!   this module and its `mod` line. Direction: **fail-open here, attributed** to
-//!   phase 3's widening, which reds every one on the test target.
+//! * **Reads and raw writes in a test root, with SPLIT attribution — because
+//!   READS and WRITES are not closed by the same phase here, and an earlier
+//!   draft of this bullet attributed both to phase 3.** `crates/engine/tests/`
+//!   carries `StackEntry` **reads** and **raw writes**, and the frozen scope
+//!   admits that root only for this module and its `mod` line. Direction:
+//!   **fail-open here**, attributed as follows:
+//!   - **reads → phase 3's widening**, which reds every one on the test target.
+//!     The instrument is `E0308` on the widened type, not privacy.
+//!   - **raw writes → phase 2's privatization**, NOT phase 3. A test target
+//!     links the library as an extern crate, so a private field is unassignable
+//!     there (`E0616`) exactly as it is from `engine-wasm` — the same reasoning
+//!     the writer-key residual above already spells out for a `cfg(test)`
+//!     module, which this bullet failed to apply to a test *target*.
+//!
+//!   The earlier wording also named the wrong class: "members" is this module's
+//!   word for *key* members, and the writes at issue are members of no key (see
+//!   the construction-class bullet below). **No cardinality is asserted here**,
+//!   deliberately — see that bullet for why a count in this area has no
+//!   business being written down.
+//! * **CONSTRUCTION OF THE GOVERNED FIELD IS OUTSIDE EVERY KEY, IN EVERY ROOT,
+//!   IN BOTH SPELLINGS. Cause: NEEDLE SHAPE, not reach — the keys do walk these
+//!   files.** Every key requires a **dot**: `READER_NEEDLES` are method-CALL
+//!   spellings, `WRITER_NEEDLE` is `.replace_controller(`, and both occurrence
+//!   scanners (`raw_write_occurrences`, `defining_module_occurrences`) search
+//!   `.controller`. A construction site has no dot and no assignment operator, so
+//!   a `StackEntry { … }` literal that sets the by-default controller is
+//!   invisible to every key — and **BOTH SPELLINGS MUST BE NAMED, because the
+//!   second one defeats the obvious needle**:
+//!   - the **colon** form, `controller: p`;
+//!   - the **field-init SHORTHAND** form — a bare `controller`, with **no colon
+//!     at all** (`StackEntry { id, source_id: source, controller, kind: … }`, as
+//!     `phase-ai/src/test_support.rs` writes it).
+//!
+//!   A needle keyed on `controller:` would miss every shorthand site, so a
+//!   declaration naming only that spelling would install a fresh blind spot in
+//!   the act of declaring the old one. No pattern anywhere in this module is
+//!   keyed on either form. This is the same needle-shape class as the
+//!   reader-key-blindness bullet above, one level up, and it is
+//!   **root-INDEPENDENT**: sites in both spellings occur inside the four WALKED
+//!   roots as well as outside them, so walking more files cannot close it.
+//!   Direction: **fail-OPEN.**
+//!
+//!   **ATTRIBUTION: THE WHOLE CLASS IS PHASE 2's, declaring-file literals
+//!   INCLUDED** — the charter's deferral list says so in as many words ("Every
+//!   construction-site rewrite, **including the literals inside the type's
+//!   declaring file that privacy never binds** → phase 2"), and phase 3's
+//!   deferral list contains no constructions at all. Do **not** split this class
+//!   across phases by asking what reds it: *what reds it* and *which phase owns
+//!   the rewrite* are different questions, and only the second decides
+//!   attribution. The mechanism distinction belongs INSIDE phase 2's half:
+//!   - privacy reds only the **separate-crate** sites — any compilation unit
+//!     other than the declaring crate's own lib target, i.e. every other package
+//!     plus this package's `tests/`, `benches/`, `examples/`, `src/bin/` and
+//!     `build.rs`, each of which links the lib as an extern crate. A constructor
+//!     naming a private field there is **`E0451`**.
+//!   - privacy never binds inside the declaring crate, so **phase 2 cannot rely
+//!     on the compiler alone for that half.** The charter already anticipates
+//!     this: claim 7(ii) proposes extending claim 6(a)'s defining-module key from
+//!     field *accesses* to field-name occupancies in a **construction position**
+//!     in that file, noting that the key as chartered "is read-shaped and does
+//!     not reach a literal"; claim 7(i)'s alternative re-runs the field rename,
+//!     where a literal naming the field fails **`E0560`** — and only on targets
+//!     that are actually built, so a lib-only pass reports an empty population
+//!     and is wrong.
+//!
+//!   **NO CARDINALITY IS ASSERTED, and the reason is evidence rather than
+//!   caution.** Enumerating this class was attempted **six** times during phase 1
+//!   and produced six different figures, and the instrument class fails on **both
+//!   available axes, not one**: *reach*, because the first example found sat in a
+//!   test root and that sample silently became the search space, so four
+//!   successive corrections each found one more population; and *predicate*,
+//!   because `StackEntry\s*\{` also matches **return-type position**
+//!   (`-> StackEntry {`, 52 occurrences in `crates/`), and a one-pass
+//!   nested-brace flattener collapses a flat literal to `{}` and silently drops
+//!   every shorthand hit. A figure from an instrument that has failed on both
+//!   axes is not a measurement a later phase should plan against; a rule stated
+//!   over the mechanism needs no cardinality and cannot go stale the way those
+//!   six figures did. **Phase 2 sizes this from the compiler** by one of claim
+//!   7's two named routes — the only instruments here with no reach gap. Whether
+//!   a literal that does NOT name the field is admissible at all against a type
+//!   with a private field is likewise the compiler's to settle, so even the
+//!   population's SHAPE is a phase-2 measurement rather than a phase-1 claim.
+//!
+//!   **PHASE 1 OWES THE DECLARATION, NOT A KEY.** Adding a construction key here
+//!   would be phase 2's claim 7(ii) done in the wrong phase, so this bullet adds
+//!   none — the same split the `5-K` prose bullet below takes. The raw **write**
+//!   at `engine/tests/integration/cr733_resolved_stack_push.rs:230`
+//!   (`stranger.entry.controller = …` on a `ResolvedStackPushCommand`'s
+//!   `Box<StackEntry>`) joins the separate-crate half as an **access** rather
+//!   than a construction, `E0616`, exactly as `engine-wasm/src/lib.rs:4323` does.
 //! * **The PROSE CONTENT of a `5-K` warrant.** The arms below are **presence**
 //!   checks: that a `5-K` tag names a construct at all, and that it carries an
 //!   `Admitted kind set: {…}` segment. Whether the construct it names genuinely
@@ -1499,6 +1585,21 @@ fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
 /// full-identifier-width rule still applies to whatever follows. The alternative
 /// is a convention whose verdict depends on where a comment happened to wrap —
 /// invisible to the author and not controlled by `rustfmt`.
+///
+/// **THE DECLARED HOSTILE SHAPE, STATED AT THE CODE'S ACTUAL REACH AND NOT
+/// NARROWER.** The loop strips markers **repeatedly**, and `tags_in_source`
+/// joins with `" "` over `comment_half(l).trim()`, so a `//`-only line
+/// contributes a bare `//` to the joined text. The admitted shape is therefore
+/// an anchor separated from its word by **any number of `//`-only lines**, not
+/// merely by one wrap — e.g. a tag reading
+/// `… not a closure shape` / `//` / `` `local` would be wrong … `` resolves to
+/// `Some("`local`")` while declaring nothing. An earlier draft of this residual
+/// said "immediately followed", which was narrower than the code and so declared
+/// less than the function admits. MEASURED at this base: **0** instances in the
+/// tree. Bounding the strip to a single marker was considered and refused — it
+/// would reintroduce exactly the wrap-sensitivity this skip exists to remove,
+/// trading a declared fail-open for an undeclared false red. Direction:
+/// **fail-OPEN**, declared rather than repaired.
 fn skip_comment_continuation(s: &str) -> &str {
     let mut s = s.trim_start();
     while let Some(rest) = s.strip_prefix("//") {
@@ -1922,6 +2023,20 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 /// A budget rather than "to the statement's end" so a pathological region cannot
 /// make this scan quadratic, and because a chain longer than this is not the
 /// shape `rustfmt` produces from a reader call.
+///
+/// **THE BUDGET'S EXHAUSTION BEHAVIOUR IS MEASURED, NOT ASSUMED, and the figure
+/// is the reason this is a residual rather than a defect.** Over the 133 reader
+/// sites at this base: **68** chains end on the reader's own line, **55** find a
+/// boundary inside the tail, and **14** exhaust the budget — about 21% of the
+/// sites that have a tail at all, which looks alarming and is not. Inspecting
+/// all 14: in **every** case the window had already OVER-RUN the real expression
+/// into unrelated statements or into the contents of an `expect` string, i.e.
+/// the cause is [`expression_end`] failing to find a boundary, not a genuine
+/// chain running past six lines. **Zero genuine reader chains exceed the
+/// budget.** Over-reach is the fail-CLOSED direction (spurious red, never a
+/// missed site), so exhausting the budget there TRUNCATES an already-too-wide
+/// window rather than dropping a real one. Direction: **fail-closed**; no arm is
+/// owed, and the budget is a cost control rather than a semantic boundary.
 const CHAIN_LOOKAHEAD_LINES: usize = 6;
 
 /// Where does the reader's chained expression END inside `seg`, tracking bracket
@@ -1961,16 +2076,24 @@ fn expression_end(seg: &str, depth: &mut i32) -> Option<usize> {
 /// phase 3 totaling an absent controller into a seat is behaviourally wrong with
 /// this arm as its only standing enforcement.
 ///
-/// **PURELY ADDITIVE, and that direction is deliberate.** The reader's OWN line
-/// is still scanned exactly as before — reach is only ever extended, never
-/// narrowed — so no previously-red shape can go green through this helper. Its
-/// imprecision runs the same way as the line-local scan's: a sibling expression
-/// inside the window can raise a spurious red, which is this census's stated
-/// fail-CLOSED direction ("spurious red, never a missed site"). MEASURED over the
-/// four roots at this base: line-local **0** violations, chained-expression
-/// **0** — so the widening introduces no false red here, and the paired plant in
-/// `planted_inputs_discriminate_every_arm` shows it reaches a split chain the
-/// line-local window cannot see.
+/// **PURELY ADDITIVE — and this is now true BY CONSTRUCTION rather than by
+/// assertion, which it was not when first written.** The tail is returned as its
+/// own value and handed to `forbidden_totaling` as a SEPARATE parameter, so it
+/// can only extend the scanned region; it cannot move `reader_end`. The first
+/// draft had the caller concatenate tail onto the line, and because `reader_end`
+/// is an `rfind`, a needle in the tail moved it INTO the tail and the reader's
+/// own line dropped out of the scan — the opposite of additive, and fail-OPEN.
+/// The claim and the mechanism now agree; see `forbidden_totaling`'s rustdoc for
+/// the measurement that showed it latent (0 of 64 non-empty tails carried a
+/// needle) and the leg that holds the repair.
+///
+/// The remaining imprecision runs the same way as the line-local scan's: a
+/// sibling expression inside the window can raise a spurious red, which is this
+/// census's stated fail-CLOSED direction ("spurious red, never a missed site").
+/// MEASURED over the four roots at this base: line-local **0** violations,
+/// chained-expression **0** — so the widening introduces no false red here, and
+/// the paired plant in `planted_inputs_discriminate_every_arm` shows it reaches a
+/// split chain the line-local window cannot see.
 ///
 /// AT MODULE SCOPE so the planted arm exercises the SAME extractor the real arm
 /// uses, which is this file's standing requirement for a detector whose live
@@ -2010,9 +2133,26 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
 
 /// Does this line carry a FORBIDDEN totaling OF THE CONTROLLER READ?
 ///
-/// `half` is the reader's own code half, optionally with its
-/// [`reader_chained_tail`] appended — the tail is text the chain continues into,
-/// so appending it leaves `reader_end` where it was and widens only `after`.
+/// `half` is the reader's OWN code half; `tail` is the continuation of its
+/// chained expression beyond that line ([`reader_chained_tail`]), or `""`.
+///
+/// **THE TWO ARE SEPARATE PARAMETERS RATHER THAN ONE CONCATENATED STRING, AND
+/// THAT SEPARATION IS THE WHOLE CORRECTNESS ARGUMENT.** `reader_end` is found by
+/// `rfind` over the needles, i.e. by the LAST needle occurrence. When the tail
+/// was concatenated into `half` by the caller, a needle *in the tail* sat at a
+/// later offset than the one on the reader's own line, so `reader_end` landed
+/// INSIDE the tail and `after` no longer covered the reader's own line at all —
+/// a `.unwrap_or(..)` on that line then went unseen. That is **fail-OPEN**, in an
+/// arm whose own doc claims "spurious red, never a missed site", and it is the
+/// shape that made the previous round's "PURELY ADDITIVE … the reader's own line
+/// is still scanned exactly as before" FALSE in general rather than merely
+/// imprecise. Measured when found: 141 reader-needle lines, 0 naming two
+/// needles, 64 non-empty tails and **0 of the 64 carrying a needle** — latent,
+/// never live. Repaired at the MECHANISM: `reader_end` is now derived from
+/// `half` alone, so the tail can only ever EXTEND `after`, and "additive only"
+/// is true by construction rather than by the population happening to cooperate.
+/// Its paired negative is the tail-needle leg in
+/// `planted_inputs_discriminate_every_arm`.
 ///
 /// `warrant` is the named `5-K`/`5-P` warrant the site's tag carries, if any.
 /// **THE TERM-5 ASSERT-PRESENT EXEMPTION IS EXPLICIT, NOT INCIDENTAL**: an
@@ -2024,12 +2164,15 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
 /// that exempts everything — and it also pins that term 5 licenses an
 /// ASSERTION and never a FALLBACK, which is what "5-P is a warrant, not an
 /// exemption" means.
-fn forbidden_totaling(half: &str, warrant: Option<Term5Warrant>) -> Option<String> {
+fn forbidden_totaling(half: &str, tail: &str, warrant: Option<Term5Warrant>) -> Option<String> {
+    // `half` ALONE — never `half` + `tail`. See the rustdoc above: a needle in
+    // the tail would otherwise drag `reader_end` past the reader's own line.
     let reader_end = READER_NEEDLES
         .iter()
         .filter_map(|n| half.rfind(n).map(|at| at + n.len()))
         .max()?;
-    let after = &half[reader_end..];
+    let scanned = format!("{}{tail}", &half[reader_end..]);
+    let after = scanned.as_str();
     for bad in FORBIDDEN {
         if after.contains(bad) {
             return Some(format!(
@@ -2096,11 +2239,15 @@ fn forbidden_totaling(half: &str, warrant: Option<Term5Warrant>) -> Option<Strin
 /// the line width and this loop `continue`s past any line naming no needle: a
 /// `.unwrap_or(seat)` one line below the reader was previously invisible, and
 /// `ai_support/evoke.rs` already carries the split shape. The widening is
-/// ADDITIVE — the reader's own line is still scanned unchanged — so its
-/// imprecision is a spurious red, never a missed site. MEASURED over the four
-/// roots at this base: **0** violations line-local and **0** chained-expression,
-/// i.e. the widening false-reds nothing here, and the paired plant witnesses
-/// that it reaches what the line-local window could not.
+/// ADDITIVE **by construction** — the line and its tail are passed to
+/// `forbidden_totaling` as separate parameters, so the tail cannot move
+/// `reader_end` off the reader's own line — so its imprecision is a spurious
+/// red, never a missed site. (That separation is a repair: concatenating them,
+/// as the first draft did, let a needle in the tail drop the reader's own line
+/// out of the scan, which was fail-OPEN under a doc claiming the opposite.)
+/// MEASURED over the four roots at this base: **0** violations line-local and
+/// **0** chained-expression, i.e. the widening false-reds nothing here, and the
+/// paired plant witnesses that it reaches what the line-local window could not.
 #[test]
 fn no_reader_line_totals_the_option_into_a_seat() {
     let mut failures = Vec::new();
@@ -2134,10 +2281,13 @@ fn no_reader_line_totals_the_option_into_a_seat() {
                 // not just its line: `rustfmt` splits a chain that exceeds the
                 // line width, and a `.unwrap_or(seat)` on the continuation line
                 // escaped a line-local scan entirely (that line names no needle,
-                // so the loop above `continue`s past it). Additive only — the
-                // reader's own line is still scanned unchanged.
-                let scanned = half.to_string() + &reader_chained_tail(&lines, i);
-                if let Some(why) = forbidden_totaling(&scanned, warrant) {
+                // so the loop above `continue`s past it). The line and its tail
+                // are passed SEPARATELY, never concatenated here: concatenating
+                // let a needle in the tail move `reader_end` off the reader's own
+                // line, which was a fail-OPEN. Additive only, now by
+                // construction — see `forbidden_totaling`'s rustdoc.
+                let tail = reader_chained_tail(&lines, i);
+                if let Some(why) = forbidden_totaling(half, &tail, warrant) {
                     failures.push(format!("{rel}:{ln} — {why}"));
                 }
             }
@@ -2532,9 +2682,14 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// as the latter ("seven such members were measured at this phase's base", with
 /// plan §10.10 adding "all in `phase-ai`"); **both are false, by measurement**:
 ///
-/// * Narrowed to the governed field by THIS CENSUS'S OWN receiver rule (the
-///   `entry`/`top`/`stack_entry` whitelist plus the index/chain rule that
-///   `raw_write_occurrences` and `defining_module_occurrences` share), the class
+/// * Narrowed to the governed field by THIS CENSUS'S OWN receiver rule — the
+///   `entry`/`top`/`stack_entry` whitelist plus `raw_write_occurrences`'s
+///   index/chain conjunct. (`defining_module_occurrences` does **not** carry
+///   that conjunct: it is the whitelist plus `self`, and nothing else. An
+///   earlier draft of this sentence said the two functions "share" the
+///   index/chain rule, which is false — the figures below are unaffected,
+///   because they were produced by the rule as described here and never by that
+///   function.) So narrowed, the class
 ///   held **28** members at this phase's base — **12 of them in `engine/src`**,
 ///   16 in `phase-ai/src` — so "all in `phase-ai`" is wrong about the root as
 ///   well as the count. At the candidate the same rule finds **1**.
@@ -3053,14 +3208,18 @@ fn planted_inputs_discriminate_every_arm() {
          or the leg below is asserting over a line the arm would skip"
     );
     assert!(
-        forbidden_totaling(reader_half, None).is_none(),
+        forbidden_totaling(reader_half, "", None).is_none(),
         "THE FAIL-OPEN, WITNESSED: line-local, the split chain's `unwrap_or` is \
          invisible — the reader line's own tail is just `)`. Without this negative the \
          leg below cannot show the widening changed anything."
     );
-    let widened = reader_half.to_string() + &reader_chained_tail(&split_chain, reader_i);
     assert!(
-        forbidden_totaling(&widened, None).is_some(),
+        forbidden_totaling(
+            reader_half,
+            &reader_chained_tail(&split_chain, reader_i),
+            None
+        )
+        .is_some(),
         "and widened to the reader's CHAINED EXPRESSION it must RED: a totaling is \
          forbidden wherever in the chain it is spelled, not only on the reader's own line"
     );
@@ -3079,11 +3238,40 @@ fn planted_inputs_discriminate_every_arm() {
     ];
     let siblings: Vec<&str> = sib_owned.iter().map(String::as_str).collect();
     let sib_half = code(siblings[1]);
-    let sib_widened = sib_half.to_string() + &reader_chained_tail(&siblings, 1);
     assert!(
-        forbidden_totaling(&sib_widened, None).is_none(),
+        forbidden_totaling(sib_half, &reader_chained_tail(&siblings, 1), None).is_none(),
         "the window must stop at the reader's own expression boundary: a SIBLING \
          argument's `.unwrap()` is not chained after this reader and must NOT red"
+    );
+
+    // ---- THE TAIL MUST NOT MOVE `reader_end` OFF THE READER'S OWN LINE. This is
+    // the leg for the round-3 repair's own fail-OPEN: `reader_end` is an `rfind`,
+    // so when the caller CONCATENATED the tail onto the line, a reader needle
+    // sitting in the tail at a later offset dragged `reader_end` into the tail and
+    // the reader's own line fell out of the scanned region entirely. A
+    // `.unwrap_or(..)` on that line then went unseen — fail-OPEN, under a doc
+    // claiming "the reader's OWN line is still scanned exactly as before".
+    // MEASURED when found: 141 reader-needle lines, 0 naming two needles, 64
+    // non-empty tails and 0 of the 64 carrying a needle — latent, never live.
+    let totaling_line = format!("    let x = entry{reader}{dot}unwrap_or(seat)");
+    let needle_tail = format!("        + stack_object_controller(state, e){dot}map_or(0, |_| 0)");
+    // (i) THE REPAIRED FORM MUST RED: `reader_end` comes from the line alone, so
+    // the line's own `unwrap_or` is still in the scanned region.
+    assert!(
+        forbidden_totaling(code(&totaling_line), &needle_tail, None).is_some(),
+        "a forbidden totaling ON THE READER'S OWN LINE must RED even when the chain's \
+         TAIL also names a reader needle — the tail may only EXTEND the scanned region, \
+         never relocate its start"
+    );
+    // (ii) THE WITNESS, and the only leg that discriminates the repair: the OLD
+    // concatenated spelling, reproduced by passing line+tail as the `half`
+    // argument, comes back CLEAN on the same input. Without this the leg above is
+    // equally satisfied by the broken mechanism.
+    assert!(
+        forbidden_totaling(&format!("{}{needle_tail}", code(&totaling_line)), "", None).is_none(),
+        "witness: concatenated into one string, the needle in the tail moves `reader_end` \
+         past the line's own `unwrap_or` and the violation DISAPPEARS — the fail-open this \
+         separation closes"
     );
 
     // ---- A MERGED COMMENT RUN MUST NOT LICENSE A MEMBER FROM A HEAD THAT IS NOT
@@ -3358,7 +3546,7 @@ fn planted_inputs_discriminate_every_arm() {
     // (i) unlicensed assert-present chained AFTER the reader MUST red
     let unlicensed = format!("        let c = {rd}{dot}expect(\"why\");");
     assert!(
-        forbidden_totaling(code(&unlicensed), None).is_some(),
+        forbidden_totaling(code(&unlicensed), "", None).is_some(),
         "an after-chained `expect` with NO term-5 tag must RED"
     );
     // and the tag-alphabet mapping the real arm uses answers `None` for a tag
@@ -3380,7 +3568,7 @@ fn planted_inputs_discriminate_every_arm() {
     // MUST PASS, or the arm is satisfied by a predicate that reds every
     // assert-present site and the three real ones are false reds.
     assert!(
-        forbidden_totaling(code(&unlicensed), Some(Term5Warrant::KindWarrant)).is_none(),
+        forbidden_totaling(code(&unlicensed), "", Some(Term5Warrant::KindWarrant)).is_none(),
         "a LICENSED assert-present site (named 5-K/5-P warrant) must PASS — without \
          this positive the arm cannot distinguish a correct predicate from one that \
          reds every term-5 site"
@@ -3389,7 +3577,7 @@ fn planted_inputs_discriminate_every_arm() {
     // warrant, not an exemption", so a totaling still reds even when licensed.
     let fallback = format!("        let c = {rd}{dot}unwrap_or(seat);");
     assert!(
-        forbidden_totaling(code(&fallback), Some(Term5Warrant::PhaseOrdering)).is_some(),
+        forbidden_totaling(code(&fallback), "", Some(Term5Warrant::PhaseOrdering)).is_some(),
         "a term-5 warrant must NOT license `unwrap_or` — it licenses the assertion \
          and forbids the fallback, exactly as it does at a 5-K site"
     );
@@ -3401,7 +3589,7 @@ fn planted_inputs_discriminate_every_arm() {
         format!("    assert_eq!(copy.unwrap(){dot}by_default_controller(), Some(P0));"),
     ] {
         assert!(
-            forbidden_totaling(code(&shared), None).is_none(),
+            forbidden_totaling(code(&shared), "", None).is_none(),
             "a totaling of a DIFFERENT Option sharing the line must NOT red: the \
              prohibition's subject is a totaling applied TO the controller read, \
              which on a line means CHAINED AFTER it — {shared}"
@@ -3432,7 +3620,7 @@ fn planted_inputs_discriminate_every_arm() {
     // `map_or_else(|| x, |c| c)`; an untested instrument, not a broken one — and
     // an untested instrument is what this line fixes.)
     assert!(
-        forbidden_totaling(half, None).is_some(),
+        forbidden_totaling(half, "", None).is_some(),
         "the identity `map_or` totaling must RED through the arm's own predicate, \
          not merely be visible to a fixture assertion"
     );
@@ -3441,7 +3629,7 @@ fn planted_inputs_discriminate_every_arm() {
     // satisfied by one that reds every `map_or`.
     let non_identity = format!("    let s = entry{reader}{dot}map_or(false, |c| c == seat);\n");
     assert!(
-        forbidden_totaling(code(&non_identity), None).is_none(),
+        forbidden_totaling(code(&non_identity), "", None).is_none(),
         "a NON-identity map arm is the admissible narrowing and must NOT red"
     );
 

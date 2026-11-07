@@ -241,14 +241,28 @@
 //!   deliberately — see that bullet for why a count in this area has no
 //!   business being written down.
 //! * **CONSTRUCTION OF THE GOVERNED FIELD IS OUTSIDE EVERY KEY, IN EVERY ROOT,
-//!   IN BOTH SPELLINGS. Cause: NEEDLE SHAPE, not reach — the keys do walk these
-//!   files.** Every key requires a **dot**: `READER_NEEDLES` are method-CALL
-//!   spellings, `WRITER_NEEDLE` is `.replace_controller(`, and both occurrence
-//!   scanners (`raw_write_occurrences`, `defining_module_occurrences`) search
-//!   `.controller`. A construction site has no dot and no assignment operator, so
-//!   a `StackEntry { … }` literal that sets the by-default controller is
-//!   invisible to every key — and **BOTH SPELLINGS MUST BE NAMED, because the
-//!   second one defeats the obvious needle**:
+//!   IN BOTH SPELLINGS — meaning the field-init POSITION, which is not the same
+//!   claim as "no key member sits on a construction LINE". Cause: NEEDLE SHAPE,
+//!   not reach — the keys do walk these files.** Every key requires an
+//!   **identifier immediately followed by `(`**, and only SOME of them also
+//!   require a **dot**: among `READER_NEEDLES`, the spellings
+//!   `stack_object_controller(`, `announcement_window_controller(` and
+//!   `targeting_source_controller(` carry no leading dot at all. The first two
+//!   name FREE FUNCTIONS, which have no receiver to hang a dot on. The third
+//!   names a **METHOD** whose dot is dropped ON PURPOSE, so that the key matches
+//!   that name through any receiver — which is exactly why
+//!   `READER_KEY_SELF_REFERENCE_EXEMPT` has to ADJUDICATE the overlay's
+//!   same-named call rather than never seeing it. `WRITER_NEEDLE` is
+//!   `.replace_controller(`, and both occurrence scanners
+//!   (`raw_write_occurrences`, `defining_module_occurrences`) search
+//!   `.controller`. **An earlier draft of this sentence said every key requires a
+//!   dot, which is the wrong cause for a right verdict** — the dotless spellings
+//!   just named refute it, and this module already knows they exist, which is
+//!   precisely why `call_occurrences` needs a rustdoc at all. The verdict
+//!   survives on the repaired invariant: a field-init position holds neither a
+//!   call spelling nor a dot, so a `StackEntry { … }` literal that sets the
+//!   by-default controller is invisible to every key — and **BOTH SPELLINGS MUST
+//!   BE NAMED, because the second one defeats the obvious needle**:
 //!   - the **colon** form, `controller: p`;
 //!   - the **field-init SHORTHAND** form — a bare `controller`, with **no colon
 //!     at all** (`StackEntry { id, source_id: source, controller, kind: … }`, as
@@ -262,6 +276,15 @@
 //!   **root-INDEPENDENT**: sites in both spellings occur inside the four WALKED
 //!   roots as well as outside them, so walking more files cannot close it.
 //!   Direction: **fail-OPEN.**
+//!
+//!   **THE LINE-GRANULARITY NARROWING, because the universal above was written
+//!   without it.** A dotless needle CAN share a line with a construction:
+//!   `engine/src/game/derived_views.rs:2804` is
+//!   `controller: match announcement_window_controller(state, entry) {`, a
+//!   reader-key member sitting ON a field-init line. It constructs a
+//!   `StackEntryDisplay` rather than a `StackEntry`, so the governed-field claim
+//!   is unharmed — but read at line granularity "outside every key, in every
+//!   root" is false, and that is how it was phrased.
 //!
 //!   **ATTRIBUTION: THE WHOLE CLASS IS PHASE 2's, declaring-file literals
 //!   INCLUDED** — the charter's deferral list says so in as many words ("Every
@@ -293,10 +316,18 @@
 //!   test root and that sample silently became the search space, so four
 //!   successive corrections each found one more population; and *predicate*,
 //!   because `StackEntry\s*\{` also matches **return-type position**
-//!   (`-> StackEntry {`, 52 occurrences in `crates/`), and a one-pass
+//!   (`-> StackEntry {`), which is not a construction at all, and a one-pass
 //!   nested-brace flattener collapses a flat literal to `{}` and silently drops
-//!   every shorthand hit. A figure from an instrument that has failed on both
-//!   axes is not a measurement a later phase should plan against; a rule stated
+//!   every shorthand hit. **The occurrence count that stood against that
+//!   return-type pattern is WITHDRAWN rather than refreshed**, per this module's
+//!   reformulation-not-refresh rule — and the demonstration is this very
+//!   bullet, which QUOTES that pattern just above, so the predicate counts the
+//!   prose that describes it and a pure prose edit here moves the figure with no
+//!   construction added or removed. No magnitude is asserted in either
+//!   direction, because a bullet whose thesis is that counts in this area are
+//!   untrustworthy has no business asserting one. A figure from an instrument
+//!   that has failed on both axes — and that counts its own description — is not
+//!   a measurement a later phase should plan against; a rule stated
 //!   over the mechanism needs no cardinality and cannot go stale the way those
 //!   six figures did. **Phase 2 sizes this from the compiler** by one of claim
 //!   7's two named routes — the only instruments here with no reach gap. Whether
@@ -626,7 +657,12 @@ fn defining_module_file() -> PathBuf {
         .join("game_state.rs")
 }
 
-/// Reader-key needles: the METHOD-CALL spelling of each reader name.
+/// Reader-key needles: the CALL spelling of each reader name — an identifier
+/// immediately followed by `(`, with a leading dot only where one is wanted.
+/// "The METHOD-CALL spelling" was this line's earlier wording and is false of
+/// the dotless members below, which name free functions EXCEPT for
+/// `targeting_source_controller(` — itself a method, whose dot is dropped on
+/// purpose so the key matches that name through any receiver.
 const READER_NEEDLES: &[&str] = &[
     ".by_default_controller(",
     ".controller_for_unwidened_representation(",
@@ -2021,22 +2057,60 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 /// How many lines past the reader's own may its chained expression run?
 ///
 /// A budget rather than "to the statement's end" so a pathological region cannot
-/// make this scan quadratic, and because a chain longer than this is not the
-/// shape `rustfmt` produces from a reader call.
+/// make this scan quadratic, and because a chain longer than this is an uncommon
+/// shape for `rustfmt` to produce from a reader call. **Uncommon, not
+/// impossible** — this sentence used to say "is not the shape `rustfmt`
+/// produces", which the measurement below refutes at one site.
 ///
-/// **THE BUDGET'S EXHAUSTION BEHAVIOUR IS MEASURED, NOT ASSUMED, and the figure
-/// is the reason this is a residual rather than a defect.** Over the 133 reader
-/// sites at this base: **68** chains end on the reader's own line, **55** find a
-/// boundary inside the tail, and **14** exhaust the budget — about 21% of the
-/// sites that have a tail at all, which looks alarming and is not. Inspecting
-/// all 14: in **every** case the window had already OVER-RUN the real expression
-/// into unrelated statements or into the contents of an `expect` string, i.e.
-/// the cause is [`expression_end`] failing to find a boundary, not a genuine
-/// chain running past six lines. **Zero genuine reader chains exceed the
-/// budget.** Over-reach is the fail-CLOSED direction (spurious red, never a
-/// missed site), so exhausting the budget there TRUNCATES an already-too-wide
-/// window rather than dropping a real one. Direction: **fail-closed**; no arm is
-/// owed, and the budget is a cost control rather than a semantic boundary.
+/// **THE BUDGET'S EXHAUSTION BEHAVIOUR IS MEASURED, NOT ASSUMED, and what the
+/// measurement leaves is a DECLARED residual rather than a clean bound.** Over
+/// the **137** reader sites this scan's arm iterates at this base — the
+/// population being the lines in the four reader roots whose code half carries a
+/// non-zero `call_occurrences` of some `READER_NEEDLES` member, which is why the
+/// readers' own `fn ` definition lines are not among them — **68** chains end
+/// on the reader's own line, **55** find a boundary inside the tail, and **14**
+/// exhaust the budget. Inspecting all 14: **13** had already OVER-RUN the real
+/// expression's END, so the budget was being spent outside the reader's chain
+/// altogether. The shapes are a sibling `&&`/`||` operand, an arm or block body
+/// opened by a trailing `{` that leaves the window's depth above zero, and the
+/// contents of an `expect` string. The cause at those is [`expression_end`]
+/// failing to find a boundary rather than a genuine chain outrunning the budget,
+/// and that is a DIFFERENT fault from the one below. Over-reach is the
+/// fail-CLOSED direction (spurious red, never a missed site), so exhausting the
+/// budget TRUNCATES an already-too-wide window rather than dropping a real one.
+///
+/// **THE FOURTEENTH IS A GENUINE CHAIN, TRUNCATED, AND ITS DIRECTION IS
+/// fail-OPEN.** `engine/src/game/triggers.rs:796` is the reader
+/// `.targeting_source_controller(source_id)`. The window spends its entire
+/// budget on the `.or_else(|| { … .find(..) })` lines immediately below it, and
+/// the chain genuinely continues past them — through an
+/// `.and_then(|entry| entry.by_default_controller())` to the method's own tail
+/// expression. The mechanical cause is that the lines between the two are
+/// COMMENT-ONLY: `code` hands back an empty code half for each, so they spend
+/// budget without advancing the scan. A `.unwrap_or(…)` appended at that chain's
+/// tail in phase 3 would total an absent controller into a seat while this arm
+/// stayed green, and this arm is the only standing enforcement of that
+/// prohibition. **The inner reader cannot cover for it either**: at the
+/// `.and_then` line the scanned region is `))`, so [`expression_end`] finds its
+/// boundary on the reader's own line and that site's tail is empty. Latent
+/// today only because no totaling is present at that tail.
+///
+/// **NEITHER REPAIR IS TAKEN, AND BOTH WERE WEIGHED.** Raising the budget far
+/// enough to reach that chain's real boundary would widen the already-too-wide
+/// window at the other 13 sites, trading a latent fail-open for live false reds.
+/// Teaching the budget to skip comment-only lines is a CODE change this phase
+/// carries no chartered obligation to make, and it re-measures all 14. So:
+/// direction **fail-CLOSED at 13 of the 14, fail-OPEN at one**; the budget
+/// remains a cost control rather than a semantic boundary, and the gap stands
+/// declared.
+///
+/// **THE EARLIER, HONEST FORM IS RESTORED HERE.** The preceding round's own
+/// declared-items list said plainly that a chain longer than this budget escapes
+/// the scan, and claimed no direction for it. The draft that replaced that with
+/// "zero genuine reader chains exceed the budget" and a bare **fail-closed**
+/// label was NARROWER than the declaration it displaced, and false: one chain
+/// does exceed the budget, and at that one the direction inverts. A measurement
+/// may sharpen a declaration; it may not retire one by relabelling it.
 const CHAIN_LOOKAHEAD_LINES: usize = 6;
 
 /// Where does the reader's chained expression END inside `seg`, tracking bracket
@@ -2146,9 +2220,12 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
 /// arm whose own doc claims "spurious red, never a missed site", and it is the
 /// shape that made the previous round's "PURELY ADDITIVE … the reader's own line
 /// is still scanned exactly as before" FALSE in general rather than merely
-/// imprecise. Measured when found: 141 reader-needle lines, 0 naming two
-/// needles, 64 non-empty tails and **0 of the 64 carrying a needle** — latent,
-/// never live. Repaired at the MECHANISM: `reader_end` is now derived from
+/// imprecise. Measured when found: 141 lines naming a reader needle by PLAIN
+/// occurrence — a different population from the arm's, and the wider one,
+/// because it still holds the readers' own `fn ` definition lines that
+/// `call_occurrences` drops — 0 naming two needles, 64 non-empty tails and
+/// **0 of the 64 carrying a needle** — latent, never live. Repaired at the
+/// MECHANISM: `reader_end` is now derived from
 /// `half` alone, so the tail can only ever EXTEND `after`, and "additive only"
 /// is true by construction rather than by the population happening to cooperate.
 /// Its paired negative is the tail-needle leg in
@@ -3251,8 +3328,11 @@ fn planted_inputs_discriminate_every_arm() {
     // the reader's own line fell out of the scanned region entirely. A
     // `.unwrap_or(..)` on that line then went unseen — fail-OPEN, under a doc
     // claiming "the reader's OWN line is still scanned exactly as before".
-    // MEASURED when found: 141 reader-needle lines, 0 naming two needles, 64
-    // non-empty tails and 0 of the 64 carrying a needle — latent, never live.
+    // MEASURED when found: 141 lines naming a reader needle by PLAIN occurrence
+    // — a different, wider population than the arm's, because it still holds the
+    // readers' own `fn ` definition lines that `call_occurrences` drops — 0
+    // naming two needles, 64 non-empty tails and 0 of the 64 carrying a needle —
+    // latent, never live.
     let totaling_line = format!("    let x = entry{reader}{dot}unwrap_or(seat)");
     let needle_tail = format!("        + stack_object_controller(state, e){dot}map_or(0, |_| 0)");
     // (i) THE REPAIRED FORM MUST RED: `reader_end` comes from the line alone, so

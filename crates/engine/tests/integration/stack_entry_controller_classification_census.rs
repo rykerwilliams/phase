@@ -2523,8 +2523,39 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> ChainTail {
     }
 }
 
-/// [`reader_chained_tail`]'s walk, scanning no further than the 1-based line
-/// `last` (EXCLUSIVE of `last` itself, so `last = i + 1` scans nothing).
+/// [`reader_chained_tail`]'s walk over the continuation lines after `i`, scanning
+/// up to and INCLUDING the 1-based line `last`.
+///
+/// **ONE CONVENTION, AND IT IS THE CALL SITE'S.** `last` is a **1-based line
+/// number** — the same thing [`enclosing_fn_body_end_in`] returns ("the 1-based
+/// line on which the `fn` body enclosing `line` CLOSES"), and what the primary
+/// caller hands straight to this parameter — so the two read identically and a
+/// reader moving between them converts nothing. The walk VISITS line `last`:
+/// `take(last)` over a 0-based slice ends at 0-based index `last - 1`, and that
+/// index IS 1-based line `last` (clamped to the slice's end, so a `last` past the
+/// input shortens the window rather than reaching past it). `last = i + 1`
+/// therefore still scans nothing, which is what [`reader_chained_tail`]'s empty
+/// continuation probe rests on.
+///
+/// **THE BOUNDARY LINE IS VISITED ON PURPOSE, and a later tightening of this walk
+/// for cost is the realistic threat this paragraph exists for.** At a chain that
+/// runs to its function's tail expression the enclosing `}` IS the boundary —
+/// [`expression_end`] locates it by going depth-below-0 on that very brace — so a
+/// walk stopping one line short would never visit the line it needs and would
+/// report [`ChainTailLimit::ReachedScanLimit`] over a COMPLETE chain. That is the
+/// fail-open direction the derived bound closed, and the caller's comment at the
+/// `Some(last) if last > i + 1` arm states the same thing from the other side.
+///
+/// **THE WORKED EXAMPLE IS THE CLOSING-BRACE CASE, because it is the only shape
+/// that discriminates the two readings of `last`.** In
+/// [`planted_inputs_discriminate_every_arm`]'s long-chain fixture — 11 lines with
+/// its reader at `i = 1` — the derived bound is `last = 11` and the boundary is
+/// found on 1-based line **11**, the fixture's own final `}`. Drop line `last`
+/// from the walk and that leg's `derived_window.limit == None` assertion REDS. A
+/// superseded draft of this rustdoc called the scan "EXCLUSIVE of `last` itself"
+/// while also calling `last` a 1-based line, and offered "`last = i + 1` scans
+/// nothing" as its example; that example holds under BOTH readings, which is
+/// precisely why two mutually inconsistent halves survived here unnoticed.
 ///
 /// The bound is a PARAMETER rather than derived here for one reason: it lets a
 /// planted leg drive the superseded line-budget window through the SAME
@@ -3329,8 +3360,8 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// de-routing; it does NOT detect a NEW raw occupancy appearing in some other
 /// inline test module, because nothing here measures raw occupancies — see the
 /// note at the accounting assertion and the header's fail-OPEN reader-key
-/// blindness residual, which is what carries growth and names the phase that
-/// closes it.
+/// blindness residual, which is what carries growth and names, per MODULE rather
+/// than per root, the phase that closes it.
 #[test]
 fn bucket_a_is_empty_of_undeclared_members() {
     let mut failures = Vec::new();
@@ -3382,9 +3413,16 @@ fn bucket_a_is_empty_of_undeclared_members() {
     // than reads, and `defining_module_occurrences` is scoped to the declaring
     // file. GROWTH IS THEREFORE FAIL-**OPEN** HERE, and the residual that carries
     // it is this module's header bullet "THE READER KEY'S BLINDNESS TO A RAW FIELD
-    // READ IN AN INLINE `#[cfg(test)]` MODULE", with its split attribution (phase
-    // 2's privatization for the three out-of-engine roots, phase 3's widening for
-    // `engine/src`). A fourth, field-token key would detect growth; the header
+    // READ IN AN INLINE `#[cfg(test)]` MODULE" — the SINGLE AUTHORITY for that
+    // residual's phase attribution, whose rule and `rustc` measurement live in its
+    // sub-clause "THE DISCRIMINATOR IS SAME-MODULE-OR-DESCENDANT, NOT SAME-CRATE".
+    // DELIBERATELY NOT RESTATED HERE: an earlier draft of this sentence carried a
+    // second copy of that attribution as a split by ROOT, and the header now
+    // records the root-level split as FALSE — field privacy is module-scoped, so
+    // the attribution splits per MODULE and no root resolves it. A second copy of
+    // a rule that already has an owner is a second thing to go stale, which is
+    // why this sentence points instead of restating.
+    // A fourth, field-token key would detect growth; the header
     // considered and refused one with a measured reason (bare-token dominance),
     // and this arm does not reopen that. What it IS fail-closed on is the other
     // direction: shrinkage.

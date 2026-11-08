@@ -211,19 +211,46 @@
 //!   measurement, never from the seven. **It is not a new gap class:** it is the
 //!   *same* blindness the **defining-module
 //!   field key** was invented to cover (see that key's note above, which says so
-//!   in its own words), and that key closes it for **exactly one** of the four
-//!   walked roots. Stated as a rule rather than a count: *the reader key's
+//!   in its own words), and that key closes it for **exactly one FILE** — not,
+//!   as an earlier draft of this sentence had it, for one of the four walked
+//!   roots. Stated as a rule rather than a count: *the reader key's
 //!   blindness to non-accessor reads is covered by a second key in exactly one
-//!   of the four walked roots, and is uncovered in the rest.* Attribution,
-//!   **split by what actually closes it**: for `phase-ai/src`,
-//!   `manabrew-compat/src` and `phase-llm/src` → **phase 2's privatization**,
-//!   which closes it *by construction*, a private field being unreadable from
-//!   another crate even from a `cfg(test)` module (the crate-scope variant of the
-//!   writer-key residual below, so it joins an existing class); for
-//!   **`engine/src`'s own inline test modules** → **phase 3's widening**, called
-//!   out separately because **privatization does NOT close it** — same crate, so
-//!   privacy does not bind — and what reds a bare `PlayerId`-shaped read there is
-//!   `E0308`. A fourth, field-token read key over the other three roots was
+//!   FILE — the declaring file, `defining_module_file()`, not a whole root — and
+//!   is uncovered everywhere else.* Attribution, **split by what actually closes
+//!   it**: for `phase-ai/src`, `manabrew-compat/src` and `phase-llm/src` →
+//!   **phase 2's privatization**, which closes it *by construction*, a private
+//!   field being unreadable from another crate even from a `cfg(test)` module
+//!   (the separate-crate case of the writer-key residual below, so it joins an
+//!   existing class); for **the declaring file's OWN inline test modules** →
+//!   **phase 3's widening**, called out separately because **privatization does
+//!   NOT close those** and what reds a bare `PlayerId`-shaped read there is
+//!   `E0308`.
+//!
+//!   **THE DISCRIMINATOR IS SAME-MODULE-OR-DESCENDANT, NOT SAME-CRATE, and the
+//!   difference is the whole of this clause rather than a nicety.** An earlier
+//!   draft attributed *all* of `engine/src`'s inline test modules to phase 3
+//!   "— same crate, so privacy does not bind". That reason is FALSE, and a right
+//!   conclusion resting on it is what got the wrong rule generalised to a test
+//!   *target* in the residual below. Rust field privacy is **module**-scoped:
+//!   `StackEntry`'s field is declared in `crate::types::game_state`, so it stays
+//!   accessible throughout **that module and its descendants** — which is why
+//!   the declaring file's own inline `#[cfg(test)]` modules genuinely survive
+//!   privatization — and is inaccessible via **`E0616`** from every module that
+//!   is *not* a descendant, **including inline `#[cfg(test)]` modules in other
+//!   `engine/src` files, which are in the same crate and get no licence from
+//!   that.** So the `engine/src` half SPLITS by module rather than resolving by
+//!   root: the declaring file's own inline test modules are phase 3's under
+//!   `E0308`, and every other `engine/src` inline test module reds at **phase
+//!   2's privatization** under `E0616`, exactly like the other three roots.
+//!   MEASURED directly with `rustc 1.98.1` on a four-module replica of this
+//!   layout: a read of a private field from a same-crate NON-descendant module
+//!   is `E0616`, identically to an assignment beside it; a read from a
+//!   descendant module — including the declaring module's own `#[cfg(test)]`
+//!   child — compiles clean. The charter's A2 states this bound correctly
+//!   ("for reads outside the defining module only"), and where this module
+//!   disagreed with it the charter was right.
+//!
+//!   A fourth, field-token read key over the other three roots was
 //!   considered and refused: the bare field token's occupancy of those roots is
 //!   dominated by receivers this run does not touch, so such a key would hand
 //!   back every one of them to adjudicate away *by type* — which it cannot see —
@@ -231,25 +258,57 @@
 //!   population it finds. **No ratio and no magnitude is written here**, for the
 //!   reason the reader key's own note gives: the governed subset is not separable
 //!   by any instrument in this file, so neither figure is regenerable.
-//! * **Reads and raw writes in a test root, with SPLIT attribution — because
-//!   READS and WRITES are not closed by the same phase here, and an earlier
-//!   draft of this bullet attributed both to phase 3.** `crates/engine/tests/`
-//!   carries `StackEntry` **reads** and **raw writes**, and the frozen scope
-//!   admits that root only for this module and its `mod` line. Direction:
-//!   **fail-open here**, attributed as follows:
-//!   - **reads → phase 3's widening**, which reds every one on the test target.
-//!     The instrument is `E0308` on the widened type, not privacy.
-//!   - **raw writes → phase 2's privatization**, NOT phase 3. A test target
-//!     links the library as an extern crate, so a private field is unassignable
-//!     there (`E0616`) exactly as it is from `engine-wasm` — the same reasoning
-//!     the writer-key residual above already spells out for a `cfg(test)`
-//!     module, which this bullet failed to apply to a test *target*.
+//! * **Reads and raw writes in a test root, attributed TOGETHER to phase 2 —
+//!   and the two superseded drafts are kept here because this bullet got the
+//!   same thing wrong twice, in the same direction.** Draft one attributed BOTH
+//!   halves to phase 3. Draft two corrected the writes to phase 2 and left the
+//!   reads at phase 3, calling itself a SPLIT attribution — and the sentence it
+//!   wrote for its writes ("a test target links the library as an extern crate")
+//!   is precisely the reason the READS move too. It diagnosed the defect in one
+//!   half and did not apply it to the other. There is no split: ONE mechanism
+//!   closes both. `crates/engine/tests/` carries `StackEntry` **reads** and **raw
+//!   writes**, and the frozen scope admits that root only for this module and
+//!   its `mod` line. Direction: **fail-open here**, attributed as follows:
+//!   - **reads AND raw writes → phase 2's privatization**, NOT phase 3, under
+//!     **ONE instrument: `E0616`.** A test target links the library as an extern
+//!     crate, so a private field is neither readable nor assignable there —
+//!     exactly as from `engine-wasm` — which is the same reasoning the
+//!     writer-key residual above spells out for a `cfg(test)` module. MEASURED
+//!     with `rustc 1.98.1`: a private field reds `E0616` on a field ACCESS
+//!     whether that access reads or assigns, both from a `--test` target linking
+//!     the lib as an extern crate and from a same-crate non-descendant module.
+//!     (A field named in a struct LITERAL is the separate `E0451`, also measured;
+//!     that is the construction class, which the bullet below attributes.)
+//!   - **the bound is MODULE scope, not crate scope**, and stating it that way
+//!     is what keeps this bullet from regrowing its own defect: `StackEntry`'s
+//!     field is declared in `crate::types::game_state`, so privatization reds
+//!     every read outside **that module and its descendants**, and an
+//!     integration-test target is not merely a different module but a separate
+//!     crate. See the reader-key blindness residual above for the full rule and
+//!     its measurement.
+//!   - **the only reads phase 3's widening owns are the ones privatization
+//!     CANNOT red** — those inside `crate::types::game_state` and its
+//!     descendants, where the field stays accessible and the sole instrument is
+//!     therefore `E0308` on the widened type. That set does not intersect
+//!     `crates/engine/tests/` at all, which is why no part of this root's
+//!     population is phase 3's.
+//!
+//!   **WHY THIS MATTERS TO A PHASE-2 PLANNER, which is the reason it is a
+//!   correctness repair and not a wording one.** Phase 2 is chartered as a
+//!   near-zero-judgement mechanical pass over CONSTRUCTION sites. Reads in this
+//!   root red at it too, so a planner told by this bullet that reads are phase
+//!   3's under a different instrument discovers them as an unbudgeted compile
+//!   wall instead of as scoped work.
 //!
 //!   **THE CLASS IS "MEMBERS OF NO KEY", NOT "MEMBERS":** "members" is this
-//!   module's word for *key* members, and the writes at issue are members of no
-//!   key (see the construction-class bullet below). **No cardinality is asserted here**,
-//!   deliberately — see that bullet for why a count in this area has no
-//!   business being written down.
+//!   module's word for *key* members, and the reads and raw writes at issue are
+//!   members of no key — `crates/engine/tests/` is outside all four walked roots,
+//!   so no key here reaches it (see the construction-class bullet below). **No
+//!   cardinality is asserted here**, deliberately, and the attribution above is
+//!   wrong-or-right independently of the magnitude: three instruments were tried
+//!   on this subset and returned three different answers, because the governed
+//!   receivers are not separable from the rest by any text rule in this file. See
+//!   that bullet for why a count in this area has no business being written down.
 //! * **CONSTRUCTION OF THE GOVERNED FIELD IS OUTSIDE EVERY KEY, IN EVERY ROOT,
 //!   IN BOTH SPELLINGS — meaning the field-init POSITION, which is not the same
 //!   claim as "no key member sits on a construction LINE". Cause: NEEDLE SHAPE,

@@ -1260,15 +1260,34 @@ fn enclosing_fn(src: &str, line: usize) -> Option<String> {
 /// counting over CODE HALVES from the enclosing `fn`'s own line (found by the
 /// same upward scan `enclosing_fn` uses).
 ///
-/// Approximate in exactly two declared ways, and used only to BOUND an alias
-/// tag's licence window — never for classification. (1) A brace inside a string
-/// or character literal counts, because `code` strips comments and not literals.
-/// (2) A line at MODULE scope resolves to the PRECEDING `fn`'s closing brace,
-/// which is *before* the line asked about — so the caller's window comes out
-/// empty, which is the fail-closed direction and is why that case needs no
-/// special arm.
+/// Approximate in exactly two declared ways, and used to BOUND a window —
+/// never for classification. (1) A brace inside a string or character literal
+/// counts, because `code` strips comments and not literals. (2) A line at
+/// MODULE scope resolves to the PRECEDING `fn`'s closing brace, which is
+/// *before* the line asked about.
+///
+/// **WHAT (2) MEANS FOR A CALLER IS NOT UNIFORM, AND THAT IS WHY IT IS STATED
+/// HERE RATHER THAN AT ONE CALL SITE.** For an alias tag's LICENCE window an
+/// empty window licenses nothing, which is fail-CLOSED and needs no arm. For
+/// [`reader_chained_tail`]'s SCAN window an empty window scans nothing, which
+/// is fail-OPEN — so that caller must not silently accept a bound at or before
+/// the line it asked about, and does not: it reports
+/// [`ChainTailLimit::NoEnclosingFnBody`] instead. A single approximation with
+/// two opposite directions at two call sites is exactly the shape that gets
+/// inherited as "declared" by the caller it was not declared for.
 fn enclosing_fn_body_end(src: &str, line: usize) -> Option<usize> {
-    let lines: Vec<&str> = src.lines().collect();
+    enclosing_fn_body_end_in(&src.lines().collect::<Vec<_>>(), line)
+}
+
+/// [`enclosing_fn_body_end`] over an ALREADY-SPLIT line slice.
+///
+/// The single authority; the `&str` form above delegates to it. Two entry
+/// points rather than two implementations because the two callers hold
+/// different things: the alias arm holds the whole source text, while the
+/// no-totaling arm is mid-walk over a `Vec<&str>` it must not re-split per
+/// reader site. Deriving a bound by a different rule than the one that
+/// validates an alias window is how two windows silently disagree.
+fn enclosing_fn_body_end_in(lines: &[&str], line: usize) -> Option<usize> {
     let start = (0..line.min(lines.len())).rev().find(|i| {
         code(lines[*i])
             .split("fn ")
@@ -2217,168 +2236,135 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
         .collect()
 }
 
-/// How many lines past the reader's own may its chained expression run?
+/// Why the no-totaling scan could NOT see where a reader's chained expression
+/// ends — the two shapes in which [`reader_chained_tail`] reports an INCOMPLETE
+/// window instead of returning a short one silently.
 ///
-/// A budget rather than "to the statement's end" so a pathological region cannot
-/// make this scan quadratic, and because a chain longer than this is an uncommon
-/// shape for `rustfmt` to produce from a reader call. **Uncommon, not
-/// impossible, and the distinction is load-bearing:** a budget justified by "this
-/// is not the shape `rustfmt` produces" would be justified by an impossibility,
-/// and the measurement below exhibits the shape at one site. A cost control may
-/// be defended as a cost control; it may not be defended as a bound.
+/// **THIS TYPE IS WHAT CLOSED THIS MODULE'S ONE FAIL-OPEN, AND THE CLOSURE IS A
+/// CHANGE OF DIRECTION RATHER THAN A CHANGE OF REACH.** The scan used to stop
+/// after a fixed line budget (`CHAIN_LOOKAHEAD_LINES`, 6) and return the
+/// truncated tail with **no signal at all**: a `FORBIDDEN` totaling appended
+/// past the budget was not scanned, no arm asserted anything about the
+/// truncation, and the arm stayed GREEN. Since this phase's acceptance is
+/// STRUCTURAL rather than behavioural, a hole in the instrument was a hole in
+/// the acceptance, and the hazard it left open was the one the widening phase
+/// creates: a `.unwrap_or(…)` appended at a chain's tail would total an absent
+/// controller into a seat with this arm — the prohibition's only standing
+/// enforcement — reporting nothing.
 ///
-/// **THE BUDGET'S EXHAUSTION BEHAVIOUR IS MEASURED, NOT ASSUMED, and what the
-/// measurement leaves is a DECLARED residual rather than a clean bound.** Over
-/// the **138** reader sites this scan's arm iterates at this base — the
-/// population being the lines in the four reader roots whose code half carries a
-/// non-zero `call_occurrences` of some `READER_NEEDLES` member, which is why the
-/// readers' own `fn ` definition lines are not among them — **70** chains end
-/// on the reader's own line, **54** find a boundary inside the tail, and **14**
-/// exhaust the budget. Inspecting all 14: **13** had already OVER-RUN the real
-/// expression's END, so the budget was being spent outside the reader's chain
-/// altogether. The shapes are a sibling `&&`/`||` operand, an arm or block body
-/// opened by a trailing `{` that leaves the window's depth above zero, and the
-/// contents of an `expect` string. The cause at those is [`expression_end`]
-/// failing to find a boundary rather than a genuine chain outrunning the budget,
-/// and that is a DIFFERENT fault from the one below. Over-reach is the
-/// fail-CLOSED direction (spurious red, never a missed site), so exhausting the
-/// budget TRUNCATES an already-too-wide window rather than dropping a real one.
+/// **THE REPAIR, STATED AS A RULE RATHER THAN AS A CARDINALITY**, because every
+/// per-site figure here moves the moment a reader site is added or a chain is
+/// respelled, and a stale figure in the file that enforces the grammar is the
+/// defect this module keeps re-finding. The rule:
 ///
-/// **THE FOURTEENTH IS A GENUINE CHAIN, TRUNCATED, AND ITS DIRECTION IS
-/// fail-OPEN.** `engine/src/game/triggers.rs:796` is the reader
-/// `.targeting_source_controller(source_id)`. The window spends its entire
-/// budget on the `.or_else(|| { … .find(..) })` lines immediately below it, and
-/// the chain genuinely continues past them — through an
-/// `.and_then(|entry| entry.by_default_controller())` to the method's own tail
-/// expression.
+/// 1. The scan runs to the chain's own boundary, found by [`expression_end`]'s
+///    depth walk — **never to a line count**.
+/// 2. The walk is bounded by the ENCLOSING `fn` BODY'S CLOSING LINE
+///    ([`enclosing_fn_body_end_in`]), INCLUSIVE. That bound is derived from the
+///    source, not stored: there is no allowlist of coordinates, no cardinality
+///    floor and no per-site declaration, so no ordinary refactor can move a
+///    chain out from under it and no re-pin is ever owed. It also cannot cut a
+///    genuine chain short, because an expression cannot outlive the body it is
+///    written in — which is precisely the property a line budget never had.
+/// 3. If the boundary is NOT found inside that bound, or no enclosing `fn` body
+///    is derivable at all, the scan says so and the arm REDS. Exhaustion is no
+///    longer silent, so this instrument now fails CLOSED in every direction:
+///    either it saw the whole chain, or it reported that it did not.
 ///
-/// **THE MECHANICAL CAUSE IS THE CHAIN'S OWN CODE AND NOTHING ELSE: ALL SIX
-/// LINES THE BUDGET BUYS HERE ARE GENUINE.** [`reader_chained_tail`] takes
-/// `CHAIN_LOOKAHEAD_LINES` lines UNCONDITIONALLY from the line after the reader,
-/// so at this site it takes `triggers.rs:797`–`:802` — `.or_else(|| {`, `state`,
-/// `.stack`, `.iter()`, `.rev()`, and the `.find(|entry| …)` predicate. MEASURED
-/// over that span: **6 code lines, 0 comment-only, 0 blank.** The budget is
-/// therefore exhausted before the scan reaches `:803`, the 24 comment-only lines
-/// at `:803`–`:826` are **never visited and contribute nothing to this
-/// truncation**, and the genuine tail at `:827` is out of reach.
+/// **WHY THE RED IN (3) NEEDS NO PIN, WHICH IS WHAT MADE THIS REPAIR ADMISSIBLE
+/// WHERE THE EARLIER ONES WERE NOT.** An arm that reds on budget exhaustion had
+/// to TOLERATE the sites exhausting it on the day it landed, and tolerating
+/// them needed a cardinality, an allowlist of their coordinates, or a per-site
+/// declaration — all the pin shape this charter forbids, relocated onto four
+/// crates. Bounding by the enclosing body removes the subject rather than
+/// tolerating it: **every** site that used to exhaust the budget now finds its
+/// boundary, so the tolerated set is EMPTY and the red is a plain universal
+/// quantification like every other arm's. MEASURED at this base over the
+/// reader-key population: the sites whose chain continues past the reader's own
+/// line all find a boundary inside their enclosing body; **no** `FORBIDDEN`
+/// spelling falls inside any of the resulting windows, so the widening
+/// false-reds nothing here; and for every site that already found a boundary
+/// inside the old budget the boundary is the SAME line, so the repair's blast
+/// radius is exactly the sites the budget used to truncate. At the site the
+/// fail-open was declared at — `engine/src/game/triggers.rs`'s
+/// `.targeting_source_controller(source_id)` reader — the window now closes on
+/// the enclosing `}` rather than six lines down, so that chain's genuine tail
+/// is INSIDE it and a totaling appended there REDS.
 ///
-/// (Stated this way because the plausible cause is the wrong one. Those 24
-/// comment lines sit visually between the reader and its tail, so a reader who
-/// does not trace the budget attributes the truncation to them spending it — the
-/// defect shape being a cause asserted about an instrument's input without
-/// running the instrument over it. Correcting the mechanism does not narrow this
-/// residual; it WIDENS it. A comment-mediated truncation would be contingent on
-/// one file's comment block, whereas a chain whose own code outruns the budget is
-/// truncated unconditionally. The statement, the direction and the attribution
-/// are unmoved.) A `.unwrap_or(…)` appended at that chain's
-/// tail in phase 3 would total an absent controller into a seat while this arm
-/// stayed green, and this arm is the only standing enforcement of that
-/// prohibition. **The inner reader cannot cover for it either**: at the
-/// `.and_then` line the scanned region is `))`, so [`expression_end`] finds its
-/// boundary on the reader's own line and that site's tail is empty. Latent
-/// today only because no totaling is present at that tail.
+/// **WHAT THE INSTRUMENT STILL CANNOT SEE, stated because a closure that
+/// over-claims is worse than the fail-open it replaces.** Three things, none of
+/// them the old fail-open:
 ///
-/// **NO REPAIR IS TAKEN. THE FIRST DOES NOT REACH THIS SITE AT ALL, THE SECOND'S
-/// DECLINE REASON IS MEASURED RATHER THAN ASSERTED, THE THIRD IS UNAVAILABLE AT
-/// THIS TREE BY MEASUREMENT, AND THE FOURTH IS MEASURED AS AVAILABLE AND IS
-/// HANDED ON WITH ITS FIGURES RATHER THAN LEFT TO BE RE-DERIVED.**
+/// * The bound inherits [`enclosing_fn_body_end`]'s brace counting, which
+///   counts a `{` or `}` inside a STRING or CHARACTER literal. A literal brace
+///   between the enclosing `fn` and the reader can therefore move the bound.
+///   Direction: **fail-CLOSED either way, and that is the point of (3)** — too
+///   LATE a bound widens the window (spurious red, this census's declared
+///   direction), while too EARLY a bound no longer truncates silently, it reds
+///   through [`Self::ReachedScanLimit`].
+/// * A reader at MODULE scope has no enclosing `fn` body, so its chain's end is
+///   not derivable at all. That reds through [`Self::NoEnclosingFnBody`] rather
+///   than scanning nothing. The population is empty at this base, and a reader
+///   in a `const`/`static` initializer is the shape that would join it.
+/// * [`expression_end`]'s OVER-REACH is unrepaired and is a different fault
+///   from the one above: it finds no boundary on a sibling `&&`/`||` operand, on
+///   an arm or block body opened by a trailing `{`, or inside an `expect`
+///   string, so the window at such a site is wider than the chain. Over-reach is
+///   the fail-CLOSED direction — a spurious red, never a missed site — and it is
+///   now bounded by the enclosing body rather than by a budget, which is why
+///   widening it introduced no red here. A precision improvement, not a hole.
 ///
-/// * **Teaching the budget to skip comment-only lines does not repair this
-///   site.** It is the repair the comment-mediated mechanism implied, and the
-///   measurement above removes its subject: the six lines the budget buys here
-///   are all code, so at this budget a comment skip changes this window by ZERO
-///   lines. It only bears on the site in combination with a raised budget, and
-///   then only as a discount: of the 39 lines from `:797` through the boundary
-///   line `:835` INCLUSIVE — the same endpoint convention the 39 itself carries,
-///   `boundary − reader`, and the operative one because the scan must VISIT the
-///   boundary line to find it — **24 are comment-only and 15 are code**, so a
-///   comment-skip scan would still need a budget of 15 here. (Stated with its
-///   endpoints because the complement is ambiguous without them: excluding the
-///   boundary line gives 14, and a bare figure here is uncheckable.) It remains a
-///   possible precision
-///   improvement elsewhere and a CODE change this phase carries no chartered
-///   obligation to make; it is not a closure of this residual.
-/// * **Raising the budget was MEASURED, not argued, and the measurement refutes
-///   the reason this residual used to give.** At `CHAIN_LOOKAHEAD_LINES = 39` —
-///   `i + 1` = `:797` through `:835`, where the enclosing `}` is the first
-///   boundary [`expression_end`] finds — all 14 arms of this module run and pass.
-///   So "widening would trade a latent fail-open for live false reds at the other
-///   13" is **withdrawn as a statement of consequence**: no false red
-///   materialises at 39 in this tree. The *precision* concern it was reaching for
-///   survives (a 6.5×-wider window at 13 sites whose boundary finder has already
-///   failed is a larger spurious-red surface), but that is a claim about future
-///   edits, and a measurement of one tree cannot establish it.
-///
-///   **It is declined on a different and durable ground: 39 is a COORDINATE PIN
-///   ON A FILE THIS CENSUS DOES NOT OWN.** The closing budget is
-///   `boundary − reader`, and at this site 24 of those 39 lines are comment text
-///   in `game/triggers.rs`. One sentence added to that comment block puts the
-///   tail back outside the window — silently, with no arm reporting it, because
-///   budget exhaustion is not an error here. That is the pin shape this charter
-///   forbids elsewhere, "a pin that an ordinary refactor reds and a re-pin
-///   repairs", in its worse polarity: the refactor does not red, it reopens the
-///   hole. Raising the budget would therefore RELOCATE this fail-open and make it
-///   invisible rather than close it. The repair this instrument actually needs is
-///   a chain-end boundary that does not depend on a line budget.
-/// * **SURFACING BUDGET EXHAUSTION — the repair that addresses the CAUSE of this
-///   residual's invisibility rather than its subject, and the one the two above
-///   leave out. It is DECLINED, and the ground is structural rather than a
-///   preference.** Both repairs above leave exhaustion SILENT:
-///   [`reader_chained_tail`] returns a truncated tail with no signal, the
-///   partition above lives only in this rustdoc, and **no arm asserts anything
-///   about it** — so a fifteenth exhausting site, or any edit that moves a
-///   genuine chain past the window, arrives with no report. Making exhaustion
-///   observable widens no window and pins no other file's prose, which is what
-///   makes it attractive: it is the repair that converts this residual's
-///   direction from fail-OPEN to fail-CLOSED without a pin.
-///
-///   **WHY IT IS NOT AVAILABLE AS A RED AT THIS TREE.** Any arm that reds on "a
-///   site exhausted the budget" must tolerate the sites that exhaust it today,
-///   and this instrument cannot separate the one genuine truncation from the
-///   thirteen over-reaches — that separation IS the missing chain-end boundary.
-///   Tolerating them therefore needs a cardinality, an allowlist of their
-///   coordinates, or a per-site declaration, and all three are the pin shape the
-///   repair above is declined for, relocated from one file's comment block onto
-///   coordinates in four crates. The one pin-free narrowing available was
-///   MEASURED and reds: scanning from an exhausting reader to its enclosing `fn`
-///   body's end for a `FORBIDDEN` spelling reds **1 of the 14** — the
-///   `engine_resolution_choices.rs` site, whose enclosing function spans some
-///   seven hundred lines and carries an unrelated `.unwrap_or(` on an
-///   `Option<ObjectId>` several hundred lines below the reader. A false red is
-///   this census's declared direction, but a false red that cannot be removed
-///   without the boundary this residual is waiting for is not a repair.
-/// * **A CHAIN-END BOUNDARY THAT DOES NOT DEPEND ON A LINE BUDGET — MEASURED AS
-///   AVAILABLE AND GREEN, and recorded here with its figures so the phase that
-///   takes it does not re-derive them.** This is the repair the paragraph above
-///   names as the one this instrument actually needs, and it is no longer only
-///   named: continuing [`expression_end`]'s DEPTH walk past the budget, bounded
-///   by [`enclosing_fn_body_end`] instead of by a line count, finds a boundary at
-///   **all 14** exhausting sites, within **8 to 40** lines each, and carries
-///   **0** `FORBIDDEN` spellings into any of the 14 windows. At the fail-open
-///   site it lands on `triggers.rs:835` — the enclosing `}`, the same boundary
-///   the budget-39 measurement found — so the genuine tail is INSIDE the window
-///   and a totaling appended there would red. It pins nothing: the bound is
-///   derived from the enclosing function, not stored. **It is not taken in the
-///   round that measured it**, and the reason is scope rather than doubt: it
-///   changes the scanned window of this census's central detector at 14 sites,
-///   and the module's standing rule requires the planted legs to exercise the
-///   same extractor — which here means a plant whose fixture must carry an
-///   enclosing `fn` line, a change to the plants and not only to the helper. A
-///   single-purpose round can take it; a round carrying ten other items should
-///   not.
-///
-/// So: direction **fail-CLOSED at 13 of the 14, fail-OPEN at one**; the budget
-/// remains a cost control rather than a semantic boundary, and the gap stands
-/// declared, with the hazard it names landing where the paragraph above puts it —
-/// a totaling appended at that tail in phase 3.
+/// **ATTRIBUTION: NOTHING IS OWED TO A LATER PHASE, AND THAT IS THE THIRD THING
+/// THAT CHANGED HERE.** The fail-open this type replaces was attributed to no
+/// phase at all — not deferred, just unowned, which is the worst of the
+/// available states for a hole in a structural instrument. None of the three
+/// items above inherits that attribution, and none needs to: each either REDS on
+/// arrival (the two limit shapes) or runs in the fail-CLOSED direction
+/// (over-reach), so this residual leaves no obligation behind it and no later
+/// phase's scope has to grow to absorb one.
 ///
 /// **A measurement may sharpen a declaration; it may not retire one by
-/// relabelling it.** That rule is why the paragraphs above correct a MECHANISM
-/// and a REASON and move nothing else: the defect it guards against is a
-/// relabelling that reads as a repair — "zero genuine reader chains exceed the
-/// budget", direction uniformly **fail-closed** — which is narrower than this
-/// declaration and false at the one site where the direction inverts.
-const CHAIN_LOOKAHEAD_LINES: usize = 6;
+/// relabelling it.** This declaration is retired by a CODE change that removes
+/// its subject — the budget is gone from the file, not re-described — and what
+/// replaces it is the narrower true statement above, with the three things the
+/// instrument still cannot see named rather than absorbed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ChainTailLimit {
+    /// No enclosing `fn` body is derivable for the reader's line, so there is
+    /// no bound to walk to and the chain's end cannot be located.
+    NoEnclosingFnBody,
+    /// The walk reached its last admissible line without [`expression_end`]
+    /// finding the chain's boundary. From [`reader_chained_tail`] that means the
+    /// chain outran its own enclosing `fn` body; from
+    /// [`chained_tail_within`] with a caller-named bound it means the boundary
+    /// lies beyond the window the caller asked for, which is how a planted leg
+    /// reproduces the superseded line-budget window through this same extractor.
+    ReachedScanLimit,
+}
+
+/// A reader's chained expression BEYOND its own line, and whether the scan
+/// reached that expression's END.
+///
+/// The two are returned TOGETHER rather than the text alone, because the text
+/// alone cannot distinguish "the chain ends here" from "I stopped looking" —
+/// and it was that indistinguishability, not the window's width, that made the
+/// old line budget a fail-open. See [`ChainTailLimit`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct ChainTail {
+    /// The continuation text, up to the boundary when one was found.
+    text: String,
+    /// `None` when the chain's end was located — the window is COMPLETE and
+    /// [`forbidden_totaling`]'s verdict over it is final. `Some(_)` when it was
+    /// not, which the arm reports as a failure in its own right.
+    limit: Option<ChainTailLimit>,
+}
+
+impl ChainTail {
+    /// A window whose chain ended where the scan could see it.
+    fn complete(text: String) -> Self {
+        Self { text, limit: None }
+    }
+}
 
 /// Where does the reader's chained expression END inside `seg`, tracking bracket
 /// depth across the call? `None` means it continues past `seg`.
@@ -2436,17 +2422,64 @@ fn expression_end(seg: &str, depth: &mut i32) -> Option<usize> {
 /// the paired plant in `planted_inputs_discriminate_every_arm` shows it reaches a
 /// split chain the line-local window cannot see.
 ///
+/// **THE WINDOW IS BOUNDED BY THE ENCLOSING `fn` BODY AND BY NOTHING ELSE — no
+/// line budget, and no silent truncation.** See [`ChainTailLimit`] for the rule,
+/// for why a derived bound is admissible where a budget was not, and for the
+/// three things this instrument still cannot see. Here only the ORDERING needs
+/// stating, because getting it wrong manufactures a false red: the "does this
+/// chain continue past the reader's own line?" question is asked FIRST, through
+/// a deliberately EMPTY window, and only a chain that does continue goes on to
+/// need a bound. Asked the other way round, every reader whose chain ends on its
+/// own line and which happens to sit where no enclosing `fn` is derivable would
+/// red as unbounded while being perfectly complete.
+///
 /// AT MODULE SCOPE so the planted arm exercises the SAME extractor the real arm
 /// uses, which is this file's standing requirement for a detector whose live
-/// population is empty.
-fn reader_chained_tail(lines: &[&str], i: usize) -> String {
+/// population is empty. The bound is what makes that requirement COST something
+/// here: a fixture must now carry an enclosing `fn` line and its closing brace,
+/// or it exercises [`ChainTailLimit::NoEnclosingFnBody`] instead of the scan.
+fn reader_chained_tail(lines: &[&str], i: usize) -> ChainTail {
+    // AN EMPTY WINDOW FIRST — see the rustdoc's ordering paragraph. This asks
+    // only whether the chain continues past the reader's own line, and it is
+    // asked BEFORE a bound is derived so that a complete chain can never be
+    // reported as unbounded.
+    let own_line_only = chained_tail_within(lines, i, i + 1);
+    if own_line_only.limit.is_none() {
+        return own_line_only;
+    }
+    match enclosing_fn_body_end_in(lines, i + 1) {
+        // INCLUSIVE of the closing line, because the enclosing `}` IS the
+        // boundary at a chain that runs to its function's tail expression, and a
+        // walk that stops short of it would not VISIT the line it needs to find.
+        Some(last) if last > i + 1 => chained_tail_within(lines, i, last),
+        // At or before the reader's own line means no usable bound: an empty
+        // SCAN window scans nothing, which is the fail-OPEN direction, so this
+        // is reported rather than returned as a short tail. See
+        // `enclosing_fn_body_end`'s rustdoc for why the same approximation is
+        // fail-CLOSED at the alias call site and fail-OPEN here.
+        _ => ChainTail {
+            text: String::new(),
+            limit: Some(ChainTailLimit::NoEnclosingFnBody),
+        },
+    }
+}
+
+/// [`reader_chained_tail`]'s walk, scanning no further than the 1-based line
+/// `last` (EXCLUSIVE of `last` itself, so `last = i + 1` scans nothing).
+///
+/// The bound is a PARAMETER rather than derived here for one reason: it lets a
+/// planted leg drive the superseded line-budget window through the SAME
+/// extractor the real arm uses, which is the only way to witness that the
+/// budget-free bound changed what the arm can see. A plant that re-implemented a
+/// six-line walk would witness its own arithmetic.
+fn chained_tail_within(lines: &[&str], i: usize, last: usize) -> ChainTail {
     let half = code(lines[i]);
     let Some(reader_end) = READER_NEEDLES
         .iter()
         .filter_map(|n| half.rfind(n).map(|at| at + n.len()))
         .max()
     else {
-        return String::new();
+        return ChainTail::complete(String::new());
     };
     // DEPTH STARTS AT 1, not 0: every reader needle ends with `(`, so
     // `reader_end` sits INSIDE the reader call's own parens. Starting at 0 makes
@@ -2456,21 +2489,24 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
     let mut depth = 1i32;
     if expression_end(&half[reader_end..], &mut depth).is_some() {
         // The chain ends on the reader's own line; the line-local scan has it.
-        return String::new();
+        return ChainTail::complete(String::new());
     }
     let mut out = String::new();
-    for line in lines.iter().skip(i + 1).take(CHAIN_LOOKAHEAD_LINES) {
+    for line in lines.iter().take(last.min(lines.len())).skip(i + 1) {
         let seg = code(line);
         out.push(' ');
         match expression_end(seg, &mut depth) {
             Some(end) => {
                 out.push_str(&seg[..end]);
-                return out;
+                return ChainTail::complete(out);
             }
             None => out.push_str(seg),
         }
     }
-    out
+    ChainTail {
+        text: out,
+        limit: Some(ChainTailLimit::ReachedScanLimit),
+    }
 }
 
 /// Does this line carry a FORBIDDEN totaling OF THE CONTROLLER READ?
@@ -2559,6 +2595,76 @@ fn forbidden_totaling(half: &str, tail: &str, warrant: Option<Term5Warrant>) -> 
     None
 }
 
+/// What ONE reader line contributes to the no-totaling arm — the closed set of
+/// defect shapes that arm admits.
+///
+/// A typed set rather than rendered strings, for the reason the vocabulary gives
+/// everywhere else: the arm's failure messages are prose a plant cannot assert
+/// on without pinning that prose, while the SHAPES are what the arm closes. The
+/// `Totaling` payload is `forbidden_totaling`'s own reason and is carried
+/// through rather than re-derived, so a plant asserts the shape and the arm
+/// prints the reason.
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum NoTotalingDefect {
+    /// The scan could not see where the reader's chain ENDS, so a `FORBIDDEN`
+    /// spelling beyond its window is unscanned. See [`ChainTailLimit`].
+    UnscannableChain(ChainTailLimit),
+    /// A forbidden totaling inside the window that WAS scanned.
+    Totaling(String),
+}
+
+/// The no-totaling defects ONE reader line carries, window and all.
+///
+/// AT MODULE SCOPE so the planted arm exercises the SAME verdict the real arm
+/// uses — this file's standing requirement. It was UNMET for the
+/// incomplete-window class while that branch lived in the arm body: the plants
+/// could witness that [`reader_chained_tail`] REPORTS a limit, but nothing
+/// witnessed that the arm RAISES it, and an arm that computes a signal and drops
+/// it is the same fail-open shape as not computing it. The two classes are
+/// returned TOGETHER and in this order because a window that was cut short may
+/// still carry a violation in the part it did see.
+fn reader_line_defects(
+    lines: &[&str],
+    i: usize,
+    warrant: Option<Term5Warrant>,
+) -> Vec<NoTotalingDefect> {
+    let half = code(lines[i]);
+    let tail = reader_chained_tail(lines, i);
+    let mut out = Vec::new();
+    if let Some(limit) = tail.limit {
+        out.push(NoTotalingDefect::UnscannableChain(limit));
+    }
+    if let Some(why) = forbidden_totaling(half, &tail.text, warrant) {
+        out.push(NoTotalingDefect::Totaling(why));
+    }
+    out
+}
+
+/// The arm's prose for one incomplete window.
+///
+/// Separate from [`reader_line_defects`]' verdict so a plant asserts the SHAPE
+/// and never this text — the same split the term-5 defect set takes.
+fn unscannable_chain_message(limit: ChainTailLimit) -> &'static str {
+    match limit {
+        ChainTailLimit::ReachedScanLimit => {
+            "THE CHAIN'S END IS NOT VISIBLE: the depth walk reached this reader's enclosing \
+             `fn` body WITHOUT finding the expression's boundary, so a `FORBIDDEN` totaling \
+             spelled past that point is UNSCANNED. An expression cannot outlive the body it is \
+             written in, so this is a defect in the walk or in the brace counting that derives \
+             the bound — not a chain that is merely long. It reds rather than truncating \
+             silently, which is the whole difference between this bound and the line budget it \
+             replaced."
+        }
+        ChainTailLimit::NoEnclosingFnBody => {
+            "NO ENCLOSING `fn` BODY: this reader's chain continues past its own line and no \
+             enclosing function body is derivable, so there is no bound to scan to and a \
+             `FORBIDDEN` totaling in the continuation is UNSCANNED. A reader at module scope — \
+             in a `const` or `static` initializer — is the shape that reaches here. Scanning \
+             nothing would be the fail-OPEN direction, so it is reported instead."
+        }
+    }
+}
+
 /// §10.5's no-totaling prohibition, on **two** classes of line: **(A)** a line
 /// that names a reader, and **(B)** a line named as a WRITE-USE by an `alias`
 /// tag's enumeration.
@@ -2606,6 +2712,16 @@ fn forbidden_totaling(half: &str, tail: &str, warrant: Option<Term5Warrant>) -> 
 /// MEASURED over the four roots at this base: **0** violations line-local and
 /// **0** chained-expression, i.e. the widening false-reds nothing here, and the
 /// paired plant witnesses that it reaches what the line-local window could not.
+///
+/// **THIS ARM ALSO REDS WHEN IT CANNOT SEE A CHAIN'S END**, and that second
+/// failure class is what converts it from fail-OPEN to fail-CLOSED. The window
+/// is bounded by the enclosing `fn` body rather than by a line count, and an
+/// incomplete window is REPORTED rather than returned as a short tail — so a
+/// `FORBIDDEN` spelling appended beyond anything the scan could reach can no
+/// longer leave this arm green. The two classes share one failure list on
+/// purpose: a window that was cut short may still carry a violation in the part
+/// it DID see, and reporting only the truncation would drop it.
+/// See [`ChainTailLimit`] for the rule and for what remains unseen.
 #[test]
 fn no_reader_line_totals_the_option_into_a_seat() {
     let mut failures = Vec::new();
@@ -2644,16 +2760,25 @@ fn no_reader_line_totals_the_option_into_a_seat() {
                 // let a needle in the tail move `reader_end` off the reader's own
                 // line, which was a fail-OPEN. Additive only, now by
                 // construction — see `forbidden_totaling`'s rustdoc.
-                let tail = reader_chained_tail(&lines, i);
-                if let Some(why) = forbidden_totaling(half, &tail, warrant) {
-                    failures.push(format!("{rel}:{ln} — {why}"));
+                //
+                // AN INCOMPLETE WINDOW IS A FAILURE OF THIS ARM, not a quieter
+                // verdict from it — and the per-line verdict lives at module
+                // scope (`reader_line_defects`) so the plants exercise BOTH
+                // classes through the same composition this walk uses.
+                for defect in reader_line_defects(&lines, i, warrant) {
+                    failures.push(match defect {
+                        NoTotalingDefect::UnscannableChain(limit) => {
+                            format!("{rel}:{ln} — {}", unscannable_chain_message(limit))
+                        }
+                        NoTotalingDefect::Totaling(why) => format!("{rel}:{ln} — {why}"),
+                    });
                 }
             }
         }
     }
     assert!(
         failures.is_empty(),
-        "NO-TOTALING PROHIBITION VIOLATIONS:\n  {}",
+        "NO-TOTALING PROHIBITION VIOLATIONS AND UNSCANNABLE READER CHAINS:\n  {}",
         failures.join("\n  ")
     );
 }
@@ -2821,10 +2946,68 @@ fn every_term_3_tag_names_its_surface_and_why_it_must_show() {
     );
 }
 
+/// What one head whose own-expression absence answer is TRUE fails to carry.
+///
+/// A typed set rather than a rendered string, for the reason the vocabulary
+/// gives everywhere else: the arm's failure message is prose a plant cannot
+/// assert on without pinning that prose, while the SHAPE is what the grammar
+/// closes. One variant today, and the type is still the right shape — preamble
+/// (ii) asks this class of head for a derivation and for nothing else, so a
+/// second obligation would arrive as a second variant rather than as a second
+/// `contains` inlined in the arm.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum AbsenceTrueDefect {
+    /// A head whose own-expression absence answer is TRUE and which carries no
+    /// `Derivation:` sentence.
+    NamesNoDerivation,
+}
+
+/// The defects ONE head's own segment carries under the absence-TRUE grammar.
+///
+/// AT MODULE SCOPE so the planted arm exercises the SAME verdict the real arm
+/// uses — this file's standing requirement, and it was UNMET here while this
+/// verdict lived in the arm body. That mattered more at this arm than at the
+/// others, because **this arm's live population is ONE**: the arm `continue`s on
+/// every head lacking the token, so if that single tag were ever retagged the
+/// arm would go green with its predicate never evaluated — the exact vacuity
+/// this census exists to refuse, and not a hypothetical, since a repair
+/// considered in this phase came one option away from emptying it. The planted
+/// legs below make the predicate's reachability independent of the tree.
+///
+/// Both spellings of the token are admitted, as the arm always did. The
+/// screening and the obligation are SEPARATE steps rather than one conjunction,
+/// so a head that is not of this class returns no defects instead of being
+/// indistinguishable from one that satisfies the obligation.
+fn absence_true_head_defects(head: &str) -> Vec<AbsenceTrueDefect> {
+    if !(head.contains("absence=TRUE") || head.contains("absence=true")) {
+        return Vec::new();
+    }
+    if head.contains("Derivation:") {
+        return Vec::new();
+    }
+    vec![AbsenceTrueDefect::NamesNoDerivation]
+}
+
+/// Every absence-TRUE defect a whole TAG carries, head by head against each
+/// head's own segment — the real arm's per-tag verdict, so a plant can exercise
+/// the composition and not only the leaf.
+///
+/// PER HEAD, and both wrong readings fail open here exactly as [`Tag::heads`]
+/// describes: over the merged [`Tag::text`] a neighbouring head's `Derivation:`
+/// satisfies this head's obligation, while over [`Tag::nearest_head`] alone a
+/// non-last absence-TRUE head goes unchecked. Both are witnessed by planted
+/// legs.
+fn absence_true_tag_defects(tag: &Tag) -> Vec<AbsenceTrueDefect> {
+    tag.heads().flat_map(absence_true_head_defects).collect()
+}
+
 /// A tag whose own-expression absence answer is `true` MUST carry a derivation
 /// sentence saying why — preamble (ii)'s record, and the only thing that makes a
 /// misclassification visible at the site, where no per-term behavioural leg
 /// reaches.
+///
+/// The verdict itself lives at module scope ([`absence_true_head_defects`]) so
+/// the planted legs exercise it; this arm is the walk over the real tree.
 #[test]
 fn every_absence_true_tag_carries_its_derivation() {
     let mut failures = Vec::new();
@@ -2840,22 +3023,19 @@ fn every_absence_true_tag_carries_its_derivation() {
                     .replace('\\', "/")
             );
             // PER HEAD, against each head's OWN segment — see `Tag::heads`.
-            let tags = tags_in_source(&src);
-            for (tag, t) in tags
-                .iter()
-                .flat_map(|tag| tag.heads().map(move |head| (tag, head)))
-            {
-                if !(t.contains("absence=TRUE") || t.contains("absence=true")) {
-                    continue;
-                }
-                if !t.contains("Derivation:") {
-                    failures.push(format!(
-                        "{rel}:{} — a tag whose own-expression absence answer is TRUE and which \
-                         carries no `Derivation:` sentence. A site classified under any term \
-                         whose expression value for an absent controller is `true` is a \
-                         classification that MUST state why.",
-                        tag.end_line
-                    ));
+            // The verdict is `absence_true_head_defects`', at module scope, so
+            // this walk and the planted legs cannot disagree.
+            for tag in tags_in_source(&src) {
+                for defect in absence_true_tag_defects(&tag) {
+                    failures.push(match defect {
+                        AbsenceTrueDefect::NamesNoDerivation => format!(
+                            "{rel}:{} — a tag whose own-expression absence answer is TRUE and \
+                             which carries no `Derivation:` sentence. A site classified under \
+                             any term whose expression value for an absent controller is `true` \
+                             is a classification that MUST state why.",
+                            tag.end_line
+                        ),
+                    });
                 }
             }
         }
@@ -3657,16 +3837,27 @@ fn planted_inputs_discriminate_every_arm() {
     // come back clean, or this leg does not witness the widening at all.
     // Assembled at runtime, like every other fixture here, so the census cannot
     // count this file's own text as a population member.
+    //
+    // THE FIXTURE CARRIES ITS ENCLOSING `fn` LINE AND ITS CLOSING BRACE, and
+    // that is a REQUIREMENT of the window's bound rather than decoration: the
+    // scan runs to the enclosing `fn` body's close (`ChainTailLimit`), so a
+    // fixture with no `fn` around it exercises `NoEnclosingFnBody` and not the
+    // scan. This is the cost the standing "plants must exercise the same
+    // extractor" rule imposes on a derived bound, and paying it here is why the
+    // legs below are about the scan at all.
     let split_owned: Vec<String> = vec![
+        "fn controls_the_stack_object(state: &GameState, object_id: &ObjectId) -> bool {"
+            .to_string(),
         "    state.stack.iter().any(|entry| {".to_string(),
         "        entry.id == *object_id".to_string(),
         "            && entry".to_string(),
         format!("                {reader}"),
         format!("                {dot}unwrap_or(seat)"),
         "    })".to_string(),
+        "}".to_string(),
     ];
     let split_chain: Vec<&str> = split_owned.iter().map(String::as_str).collect();
-    let reader_i = 3;
+    let reader_i = 4;
     let reader_half = code(split_chain[reader_i]);
     assert!(
         READER_NEEDLES
@@ -3675,6 +3866,17 @@ fn planted_inputs_discriminate_every_arm() {
         "reach guard: the plant's reader line must be recognised as naming a reader, \
          or the leg below is asserting over a line the arm would skip"
     );
+    // REACH GUARD FOR THE BOUND ITSELF, and it is the one leg that would have
+    // caught this fixture silently losing its `fn` line: the window must be
+    // COMPLETE here, not limited. A fixture that reported a limit would make
+    // every leg below an assertion about an empty tail.
+    let split_tail = reader_chained_tail(&split_chain, reader_i);
+    assert_eq!(
+        split_tail.limit, None,
+        "reach guard: the plant's chain end must be VISIBLE — a limited window here \
+         means the fixture lost its enclosing `fn` line or its closing brace, and the \
+         legs below would then be asserting over an empty tail"
+    );
     assert!(
         forbidden_totaling(reader_half, "", None).is_none(),
         "THE FAIL-OPEN, WITNESSED: line-local, the split chain's `unwrap_or` is \
@@ -3682,12 +3884,7 @@ fn planted_inputs_discriminate_every_arm() {
          leg below cannot show the widening changed anything."
     );
     assert!(
-        forbidden_totaling(
-            reader_half,
-            &reader_chained_tail(&split_chain, reader_i),
-            None
-        )
-        .is_some(),
+        forbidden_totaling(reader_half, &split_tail.text, None).is_some(),
         "and widened to the reader's CHAINED EXPRESSION it must RED: a totaling is \
          forbidden wherever in the chain it is spelled, not only on the reader's own line"
     );
@@ -3698,6 +3895,13 @@ fn planted_inputs_discriminate_every_arm() {
     // this pair of `assert_ne!` arguments on consecutive lines, and a depth-blind
     // forward window false-reds it (MEASURED: the one false red a `;`-terminated
     // window produced over the four roots).
+    //
+    // DELIBERATELY WITHOUT AN ENCLOSING `fn`, and that is a SECOND assertion
+    // rather than an oversight: this chain ends on the reader's own line, so the
+    // "does it continue?" question is answered BEFORE any bound is derived and
+    // the absent `fn` must not matter. Reverse that ordering in
+    // `reader_chained_tail` and this leg reds with `NoEnclosingFnBody` — which
+    // is exactly the false red the ordering exists to prevent.
     let sib_owned: Vec<String> = vec![
         "        assert_ne!(".to_string(),
         format!("            a.stack.back().unwrap(){reader},"),
@@ -3706,10 +3910,235 @@ fn planted_inputs_discriminate_every_arm() {
     ];
     let siblings: Vec<&str> = sib_owned.iter().map(String::as_str).collect();
     let sib_half = code(siblings[1]);
+    let sib_tail = reader_chained_tail(&siblings, 1);
+    assert_eq!(
+        sib_tail.limit, None,
+        "a chain that ends on the reader's OWN line must come back COMPLETE even with no \
+         enclosing `fn` in the fixture: the continuation question is asked through an \
+         EMPTY window first, before any bound is derived"
+    );
     assert!(
-        forbidden_totaling(sib_half, &reader_chained_tail(&siblings, 1), None).is_none(),
+        forbidden_totaling(sib_half, &sib_tail.text, None).is_none(),
         "the window must stop at the reader's own expression boundary: a SIBLING \
          argument's `.unwrap()` is not chained after this reader and must NOT red"
+    );
+
+    // ---- THE BUDGET-FREE CHAIN-END BOUNDARY: the repair that closed this
+    // module's one declared fail-open. The scan used to stop after a fixed
+    // six-line budget and return the truncated tail with NO signal, so a
+    // `FORBIDDEN` totaling spelled past the budget was unscanned and the arm
+    // stayed GREEN. The window is now bounded by the enclosing `fn` body's close
+    // and an incomplete window REDS. See `ChainTailLimit`.
+    //
+    // THE FIXTURE IS BUILT TO STRADDLE THE OLD BUDGET: the totaling sits on the
+    // EIGHTH continuation line, so the superseded six-line window cannot reach
+    // it and the derived bound can. Both windows are driven through
+    // `chained_tail_within`, the SAME extractor the real arm reaches through, so
+    // the pair witnesses the extractor's reach and not the plant's arithmetic.
+    let long_owned: Vec<String> = vec![
+        "fn ward_trigger_controller(state: &GameState, source_id: ObjectId) -> Option<PlayerId> {"
+            .to_string(),
+        format!("    state{reader}"),
+        "        .or_else(|| {".to_string(),
+        "            state".to_string(),
+        "                .stack".to_string(),
+        "                .iter()".to_string(),
+        "                .rev()".to_string(),
+        "                .find(|entry| entry.source_id == source_id)".to_string(),
+        "        })".to_string(),
+        format!("        {dot}unwrap_or(seat)"),
+        "}".to_string(),
+    ];
+    let long_chain: Vec<&str> = long_owned.iter().map(String::as_str).collect();
+    let long_i = 1;
+    let long_half = code(long_chain[long_i]);
+    assert!(
+        READER_NEEDLES
+            .iter()
+            .any(|n| call_occurrences(long_half, n) > 0),
+        "reach guard: the long chain's reader line must be recognised as naming a reader"
+    );
+    // (i) THE SUPERSEDED WINDOW, REPRODUCED THROUGH THE REAL EXTRACTOR: six
+    // continuation lines reach neither the totaling nor the chain's end, and the
+    // old code returned exactly this tail with no signal at all. The `6` is the
+    // FIXTURE's geometry, named by the plant that built it — not a bound the
+    // production scan carries any more.
+    let budget_window = chained_tail_within(&long_chain, long_i, long_i + 1 + 6);
+    assert_eq!(
+        budget_window.limit,
+        Some(ChainTailLimit::ReachedScanLimit),
+        "THE FAIL-OPEN'S MECHANISM, WITNESSED: a six-line window does not reach this \
+         chain's end. The old code returned this truncated tail SILENTLY; the limit is \
+         the signal that was missing."
+    );
+    assert!(
+        forbidden_totaling(long_half, &budget_window.text, None).is_none(),
+        "THE FAIL-OPEN, WITNESSED: inside a six-line window the totaling appended at \
+         this chain's tail is INVISIBLE. Without this negative the leg below cannot \
+         show the derived bound changed what the arm can see."
+    );
+    // (ii) THE REPAIR: bounded by the enclosing `fn` body instead, the scan
+    // reaches the chain's end, the window is COMPLETE, and the totaling REDS.
+    let derived_window = reader_chained_tail(&long_chain, long_i);
+    assert_eq!(
+        derived_window.limit, None,
+        "bounded by the enclosing `fn` body the chain's end IS reached — no line count \
+         is involved and nothing is truncated"
+    );
+    assert!(
+        forbidden_totaling(long_half, &derived_window.text, None).is_some(),
+        "and the totaling appended past the old budget must RED. This is the hazard the \
+         declared fail-open named: a totaling at a chain's genuine tail, with this arm \
+         as the prohibition's only standing enforcement."
+    );
+    // (iii) AND THROUGH THE ARM'S OWN PER-LINE COMPOSITION, not only through the
+    // leaf: `reader_line_defects` is what the real walk calls, so this is the leg
+    // that would catch the arm computing the window and dropping the verdict.
+    assert_eq!(
+        reader_line_defects(&long_chain, long_i, None),
+        vec![NoTotalingDefect::Totaling(
+            match forbidden_totaling(long_half, &derived_window.text, None) {
+                Some(why) => why,
+                None => unreachable!("the leg above already asserted this reds"),
+            }
+        )],
+        "composed: a COMPLETE window carrying a totaling yields exactly the totaling \
+         defect — no limit, because nothing was cut short"
+    );
+    // (iv) THE OTHER LIMIT SHAPE, ASSERTED ALONE: a chain that continues past
+    // the reader's own line with NO enclosing `fn` body derivable has no bound to
+    // scan to. Scanning nothing would be the fail-OPEN direction, so it is
+    // reported. (Contrast the sibling fixture above, equally `fn`-less: that
+    // chain ENDS on its own line, so it is complete and must NOT report.)
+    let bodyless_owned: Vec<String> = vec![
+        format!("static SEAT: Lazy<PlayerId> = Lazy::new(|| entry{reader}"),
+        format!("    {dot}unwrap_or(seat)"),
+        ");".to_string(),
+    ];
+    let bodyless: Vec<&str> = bodyless_owned.iter().map(String::as_str).collect();
+    assert_eq!(
+        reader_chained_tail(&bodyless, 0).limit,
+        Some(ChainTailLimit::NoEnclosingFnBody),
+        "a reader at MODULE scope whose chain continues has no derivable bound, and that \
+         must be REPORTED rather than scanned as an empty tail"
+    );
+    // (v) AND THE ARM RAISES IT. Without this leg the arm could compute the limit
+    // and never report it, which is indistinguishable from the fail-open this
+    // round closed. The scanned text is empty here — there is no bound to scan to
+    // — so the limit is the ONLY defect, and this fixture's own `.unwrap_or(` on
+    // the next line going unreported is the whole point of raising it: the arm
+    // says what it could not see rather than staying silent about it.
+    assert_eq!(
+        reader_line_defects(&bodyless, 0, None),
+        vec![NoTotalingDefect::UnscannableChain(
+            ChainTailLimit::NoEnclosingFnBody
+        )],
+        "composed: an UNSCANNABLE chain is a defect of this arm in its own right, and the \
+         arm must raise it — a signal computed and dropped is the same fail-open as a \
+         signal never computed"
+    );
+    // (vi) AND THE OTHER LIMIT SHAPE THROUGH THE SAME COMPOSITION, so neither is
+    // reachable only by a caller-named bound. A chain whose bracket depth never
+    // returns reaches its enclosing `fn` body's close without a boundary: the
+    // bound IS derivable here, and it is the WALK that runs out, which is the
+    // case `ReachedScanLimit` names and `NoEnclosingFnBody` does not. The two
+    // limit shapes are distinct verdicts rather than one verdict with two names.
+    let runaway_owned: Vec<String> = vec![
+        "fn seat_pairs(state: &GameState) -> Option<(PlayerId, PlayerId)> {".to_string(),
+        format!("    entry{reader}"),
+        "        .map(|c| (c,".to_string(),
+        "}".to_string(),
+    ];
+    let runaway: Vec<&str> = runaway_owned.iter().map(String::as_str).collect();
+    assert_eq!(
+        reader_line_defects(&runaway, 1, None),
+        vec![NoTotalingDefect::UnscannableChain(
+            ChainTailLimit::ReachedScanLimit
+        )],
+        "a walk that reaches the enclosing `fn` body's close WITHOUT finding the chain's \
+         boundary reports `ReachedScanLimit`, and the arm raises it — the window is \
+         incomplete and the arm says so rather than returning a short tail"
+    );
+
+    // ---- THE absence-TRUE DERIVATION ARM, IN BOTH POLARITIES, EACH LEG ALONE.
+    // This arm's LIVE population is ONE and it `continue`s on every head lacking
+    // the token, so with no plant it would go green with its predicate never
+    // evaluated if that one tag were ever retagged — and a repair weighed in this
+    // phase came one option away from emptying it. The legs below make the
+    // verdict's reachability independent of the tree.
+    //
+    // The token is ASSEMBLED, like every other needle here. The four walked roots
+    // do not include this test target, so a literal would not in fact join the
+    // population it ranges over — MEASURED, and the assembly is kept anyway,
+    // because the live site in `ai_support/mod.rs` IS inside a walked root and
+    // takes the same precaution in prose, and because the roots are not this
+    // file's to freeze.
+    let absence_true = format!("absence={}", "TRUE");
+    // (1) WITH a derivation: no defect. The paired positive, without which the
+    // negative below is satisfied by a verdict that reds every head.
+    let derived_head = planted_tag(format!(
+        "{ctrl} read 1b | {absence_true} | Derivation: the enclosing `assert_ne!` negates a \
+         1b question, so an absent controller makes the assertion PASS"
+    ));
+    assert!(
+        absence_true_tag_defects(&derived_head).is_empty(),
+        "an absence-TRUE head that states its derivation must PASS"
+    );
+    // (2) WITHOUT one: the defect, asserted alone.
+    let underived_head = planted_tag(format!(
+        "{ctrl} read 1b | {absence_true} | the enclosing assertion negates the question"
+    ));
+    assert_eq!(
+        absence_true_tag_defects(&underived_head),
+        vec![AbsenceTrueDefect::NamesNoDerivation],
+        "an absence-TRUE head carrying no `Derivation:` sentence must RED"
+    );
+    // (3) THE LOWERCASE SPELLING IS THE SAME CLASS. The arm admits both, so a
+    // verdict keyed to one of them would let the other through unchecked.
+    let lower_head = planted_tag(format!(
+        "{ctrl} read 1b | absence={} | the enclosing assertion negates the question",
+        "true"
+    ));
+    assert_eq!(
+        absence_true_tag_defects(&lower_head),
+        vec![AbsenceTrueDefect::NamesNoDerivation],
+        "both spellings of the token name the same class, so both must RED without a \
+         derivation"
+    );
+    // (4) A head of ANOTHER class is not judged by this arm at all — the
+    // screening limb, which is what keeps (2) and (3) from being satisfied by a
+    // verdict that reds everything.
+    let other_class = planted_tag(format!("{ctrl} read 1a | absence=false | seat"));
+    assert!(
+        absence_true_tag_defects(&other_class).is_empty(),
+        "a head whose absence answer is not TRUE carries no absence-TRUE obligation"
+    );
+    // (5) PER HEAD, AND BOTH WRONG READINGS WITNESSED. A merged run whose FIRST
+    // head is absence-TRUE without a derivation and whose SECOND head carries a
+    // `Derivation:` of its own: judged per head the run reds, and the two legs
+    // below show that neither rejected reading does.
+    let merged_absence = planted_tag(format!(
+        "{ctrl} read 1b | {absence_true} | this head states no derivation at all \
+         {ctrl} read 1a | absence=false | Derivation: a NEIGHBOUR's sentence, which must \
+         not license the head above"
+    ));
+    assert_eq!(
+        absence_true_tag_defects(&merged_absence),
+        vec![AbsenceTrueDefect::NamesNoDerivation],
+        "judged PER HEAD, the absence-TRUE head's missing derivation reds even though the \
+         run as a whole names one"
+    );
+    assert!(
+        absence_true_head_defects(&merged_absence.text).is_empty(),
+        "witness: read over the MERGED run text the defect DISAPPEARS — the neighbouring \
+         head's `Derivation:` satisfies this head's obligation. That is the over-licensing \
+         reading, and this leg is what refuses it."
+    );
+    assert!(
+        absence_true_head_defects(merged_absence.nearest_head()).is_empty(),
+        "witness, the other way: read over the NEAREST head alone the absence-TRUE head is \
+         never looked at, because it is not the last. That is the under-inspecting \
+         reading, and the two witnesses together admit only the per-head one."
     );
 
     // ---- THE TAIL MUST NOT MOVE `reader_end` OFF THE READER'S OWN LINE. This is

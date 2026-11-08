@@ -22,10 +22,15 @@
 //!   name — an identifier immediately followed by `(`, with a leading dot
 //!   required by only SOME of the needles — in the **code half** of a line,
 //!   across four walked roots. Keyed on the accessor's *names* rather than the
-//!   bare field token because the token is dominated ~60:1 by receivers this run
-//!   does not touch, and keyed on the **call** spelling rather than the bare name
-//!   because the bare name already occurs in a test function name and in a doc
-//!   comment.
+//!   bare field token because the bare token's occupancy of these roots is
+//!   dominated by receivers this run does not touch — **stated as a rule and
+//!   deliberately without a ratio, because separating the governed occurrences
+//!   from the rest needs the receiver's TYPE, which no instrument in this file
+//!   can see.** A ratio written here would be a figure no later base could
+//!   regenerate and no reader could check, which is this module's
+//!   reformulation-not-refresh rule applied to its own header. Keyed on the
+//!   **call** spelling rather than the bare name because the bare name already
+//!   occurs in a test function name and in a doc comment.
 //! * **Defining-module field key** — every field-token access on a `StackEntry`
 //!   receiver inside the type's declaring file. This key exists because privacy
 //!   never binds the defining module and the reader key, being keyed on the
@@ -219,11 +224,13 @@
 //!   out separately because **privatization does NOT close it** — same crate, so
 //!   privacy does not bind — and what reds a bare `PlayerId`-shaped read there is
 //!   `E0308`. A fourth, field-token read key over the other three roots was
-//!   considered and refused: the bare field token is dominated ~60:1 by receivers
-//!   this run does not touch, so such a key would hand back on the order of two
-//!   hundred occurrences to adjudicate away *by type* — which it cannot see — to
-//!   find these few, making its own false-positive list larger than the
-//!   population it finds.
+//!   considered and refused: the bare field token's occupancy of those roots is
+//!   dominated by receivers this run does not touch, so such a key would hand
+//!   back every one of them to adjudicate away *by type* — which it cannot see —
+//!   to find these few, making its own false-positive list larger than the
+//!   population it finds. **No ratio and no magnitude is written here**, for the
+//!   reason the reader key's own note gives: the governed subset is not separable
+//!   by any instrument in this file, so neither figure is regenerable.
 //! * **Reads and raw writes in a test root, with SPLIT attribution — because
 //!   READS and WRITES are not closed by the same phase here, and an earlier
 //!   draft of this bullet attributed both to phase 3.** `crates/engine/tests/`
@@ -246,9 +253,11 @@
 //! * **CONSTRUCTION OF THE GOVERNED FIELD IS OUTSIDE EVERY KEY, IN EVERY ROOT,
 //!   IN BOTH SPELLINGS — meaning the field-init POSITION, which is not the same
 //!   claim as "no key member sits on a construction LINE". Cause: NEEDLE SHAPE,
-//!   not reach — the keys do walk these files.** Every key requires an
-//!   **identifier immediately followed by `(`**, and only SOME of them also
-//!   require a **dot**: among `READER_NEEDLES`, the spellings
+//!   not reach — the keys do walk these files.** **NEITHER a paren NOR a dot is
+//!   universal across the three keys, and a cause keyed on either one alone is
+//!   the wrong cause for a right verdict.** The READER key's needles are CALL
+//!   spellings — an identifier immediately followed by `(` — and only SOME of
+//!   them carry a leading **dot**: among `READER_NEEDLES`, the spellings
 //!   `stack_object_controller(`, `announcement_window_controller(` and
 //!   `targeting_source_controller(` carry no leading dot at all. The first two
 //!   name FREE FUNCTIONS, which have no receiver to hang a dot on. The third
@@ -258,11 +267,10 @@
 //!   same-named call rather than never seeing it. `WRITER_NEEDLE` is
 //!   `.replace_controller(`, and both occurrence scanners
 //!   (`raw_write_occurrences`, `defining_module_occurrences`) search
-//!   `.controller`. **An earlier draft of this sentence said every key requires a
-//!   dot, which is the wrong cause for a right verdict** — the dotless spellings
-//!   just named refute it, and this module already knows they exist, which is
-//!   precisely why `call_occurrences` needs a rustdoc at all. The verdict
-//!   survives on the repaired invariant: a field-init position holds neither a
+//!   `.controller` — **a dot and no paren**, which is the other half of why
+//!   neither predicate is universal, and why `call_occurrences` needs a rustdoc
+//!   at all. The verdict rests on the invariant that covers BOTH needle shapes,
+//!   which is the only form of it that holds: a field-init position holds neither a
 //!   call spelling nor a dot, so a `StackEntry { … }` literal that sets the
 //!   by-default controller is invisible to every key — and **BOTH SPELLINGS MUST
 //!   BE NAMED, because the second one defeats the obvious needle**:
@@ -1634,9 +1642,11 @@ fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
 /// an anchor separated from its word by **any number of `//`-only lines**, not
 /// merely by one wrap — e.g. a tag reading
 /// `… not a closure shape` / `//` / `` `local` would be wrong … `` resolves to
-/// `Some("`local`")` while declaring nothing. An earlier draft of this residual
-/// said "immediately followed", which was narrower than the code and so declared
-/// less than the function admits. MEASURED at this base: **0** instances in the
+/// `Some("`local`")` while declaring nothing. A residual that said "immediately
+/// followed" would be narrower than the code and would declare less than the
+/// function admits — which is the defect shape this wording defends against, a
+/// declaration written from the intent rather than from the reach.
+/// MEASURED at this base: **0** instances in the
 /// tree. Bounding the strip to a single marker was considered and refused — it
 /// would reintroduce exactly the wrap-sensitivity this skip exists to remove,
 /// trading a declared fail-open for an undeclared false red. Direction:
@@ -2064,8 +2074,10 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 /// A budget rather than "to the statement's end" so a pathological region cannot
 /// make this scan quadratic, and because a chain longer than this is an uncommon
 /// shape for `rustfmt` to produce from a reader call. **Uncommon, not
-/// impossible** — this sentence used to say "is not the shape `rustfmt`
-/// produces", which the measurement below refutes at one site.
+/// impossible, and the distinction is load-bearing:** a budget justified by "this
+/// is not the shape `rustfmt` produces" would be justified by an impossibility,
+/// and the measurement below exhibits the shape at one site. A cost control may
+/// be defended as a cost control; it may not be defended as a bound.
 ///
 /// **THE BUDGET'S EXHAUSTION BEHAVIOUR IS MEASURED, NOT ASSUMED, and what the
 /// measurement leaves is a DECLARED residual rather than a clean bound.** Over
@@ -2090,9 +2102,27 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 /// budget on the `.or_else(|| { … .find(..) })` lines immediately below it, and
 /// the chain genuinely continues past them — through an
 /// `.and_then(|entry| entry.by_default_controller())` to the method's own tail
-/// expression. The mechanical cause is that the lines between the two are
-/// COMMENT-ONLY: `code` hands back an empty code half for each, so they spend
-/// budget without advancing the scan. A `.unwrap_or(…)` appended at that chain's
+/// expression.
+///
+/// **THE MECHANICAL CAUSE IS THE CHAIN'S OWN CODE AND NOTHING ELSE: ALL SIX
+/// LINES THE BUDGET BUYS HERE ARE GENUINE.** [`reader_chained_tail`] takes
+/// `CHAIN_LOOKAHEAD_LINES` lines UNCONDITIONALLY from the line after the reader,
+/// so at this site it takes `triggers.rs:797`–`:802` — `.or_else(|| {`, `state`,
+/// `.stack`, `.iter()`, `.rev()`, and the `.find(|entry| …)` predicate. MEASURED
+/// over that span: **6 code lines, 0 comment-only, 0 blank.** The budget is
+/// therefore exhausted before the scan reaches `:803`, the 24 comment-only lines
+/// at `:803`–`:826` are **never visited and contribute nothing to this
+/// truncation**, and the genuine tail at `:827` is out of reach.
+///
+/// (Stated this way because the plausible cause is the wrong one. Those 24
+/// comment lines sit visually between the reader and its tail, so a reader who
+/// does not trace the budget attributes the truncation to them spending it — the
+/// defect shape being a cause asserted about an instrument's input without
+/// running the instrument over it. Correcting the mechanism does not narrow this
+/// residual; it WIDENS it. A comment-mediated truncation would be contingent on
+/// one file's comment block, whereas a chain whose own code outruns the budget is
+/// truncated unconditionally. The statement, the direction and the attribution
+/// are unmoved.) A `.unwrap_or(…)` appended at that chain's
 /// tail in phase 3 would total an absent controller into a seat while this arm
 /// stayed green, and this arm is the only standing enforcement of that
 /// prohibition. **The inner reader cannot cover for it either**: at the
@@ -2100,22 +2130,58 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 /// boundary on the reader's own line and that site's tail is empty. Latent
 /// today only because no totaling is present at that tail.
 ///
-/// **NEITHER REPAIR IS TAKEN, AND BOTH WERE WEIGHED.** Raising the budget far
-/// enough to reach that chain's real boundary would widen the already-too-wide
-/// window at the other 13 sites, trading a latent fail-open for live false reds.
-/// Teaching the budget to skip comment-only lines is a CODE change this phase
-/// carries no chartered obligation to make, and it re-measures all 14. So:
-/// direction **fail-CLOSED at 13 of the 14, fail-OPEN at one**; the budget
-/// remains a cost control rather than a semantic boundary, and the gap stands
-/// declared.
+/// **NEITHER REPAIR IS TAKEN. ONE OF THEM DOES NOT REACH THIS SITE AT ALL, AND
+/// THE OTHER'S DECLINE REASON IS NOW MEASURED RATHER THAN ASSERTED.**
 ///
-/// **THE EARLIER, HONEST FORM IS RESTORED HERE.** The preceding round's own
-/// declared-items list said plainly that a chain longer than this budget escapes
-/// the scan, and claimed no direction for it. The draft that replaced that with
-/// "zero genuine reader chains exceed the budget" and a bare **fail-closed**
-/// label was NARROWER than the declaration it displaced, and false: one chain
-/// does exceed the budget, and at that one the direction inverts. A measurement
-/// may sharpen a declaration; it may not retire one by relabelling it.
+/// * **Teaching the budget to skip comment-only lines does not repair this
+///   site.** It is the repair the comment-mediated mechanism implied, and the
+///   measurement above removes its subject: the six lines the budget buys here
+///   are all code, so at this budget a comment skip changes this window by ZERO
+///   lines. It only bears on the site in combination with a raised budget, and
+///   then only as a discount: of the 39 lines from `:797` through the boundary
+///   line `:835` INCLUSIVE — the same endpoint convention the 39 itself carries,
+///   `boundary − reader`, and the operative one because the scan must VISIT the
+///   boundary line to find it — **24 are comment-only and 15 are code**, so a
+///   comment-skip scan would still need a budget of 15 here. (Stated with its
+///   endpoints because the complement is ambiguous without them: excluding the
+///   boundary line gives 14, and a bare figure here is uncheckable.) It remains a
+///   possible precision
+///   improvement elsewhere and a CODE change this phase carries no chartered
+///   obligation to make; it is not a closure of this residual.
+/// * **Raising the budget was MEASURED, not argued, and the measurement refutes
+///   the reason this residual used to give.** At `CHAIN_LOOKAHEAD_LINES = 39` —
+///   `i + 1` = `:797` through `:835`, where the enclosing `}` is the first
+///   boundary [`expression_end`] finds — all 14 arms of this module run and pass.
+///   So "widening would trade a latent fail-open for live false reds at the other
+///   13" is **withdrawn as a statement of consequence**: no false red
+///   materialises at 39 in this tree. The *precision* concern it was reaching for
+///   survives (a 6.5×-wider window at 13 sites whose boundary finder has already
+///   failed is a larger spurious-red surface), but that is a claim about future
+///   edits, and a measurement of one tree cannot establish it.
+///
+///   **It is declined on a different and durable ground: 39 is a COORDINATE PIN
+///   ON A FILE THIS CENSUS DOES NOT OWN.** The closing budget is
+///   `boundary − reader`, and at this site 24 of those 39 lines are comment text
+///   in `game/triggers.rs`. One sentence added to that comment block puts the
+///   tail back outside the window — silently, with no arm reporting it, because
+///   budget exhaustion is not an error here. That is the pin shape this charter
+///   forbids elsewhere, "a pin that an ordinary refactor reds and a re-pin
+///   repairs", in its worse polarity: the refactor does not red, it reopens the
+///   hole. Raising the budget would therefore RELOCATE this fail-open and make it
+///   invisible rather than close it. The repair this instrument actually needs is
+///   a chain-end boundary that does not depend on a line budget.
+///
+/// So: direction **fail-CLOSED at 13 of the 14, fail-OPEN at one**; the budget
+/// remains a cost control rather than a semantic boundary, and the gap stands
+/// declared, with the hazard it names landing where the paragraph above puts it —
+/// a totaling appended at that tail in phase 3.
+///
+/// **A measurement may sharpen a declaration; it may not retire one by
+/// relabelling it.** That rule is why the paragraphs above correct a MECHANISM
+/// and a REASON and move nothing else: the defect it guards against is a
+/// relabelling that reads as a repair — "zero genuine reader chains exceed the
+/// budget", direction uniformly **fail-closed** — which is narrower than this
+/// declaration and false at the one site where the direction inverts.
 const CHAIN_LOOKAHEAD_LINES: usize = 6;
 
 /// Where does the reader's chained expression END inside `seg`, tracking bracket
@@ -2223,8 +2289,9 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
 /// INSIDE the tail and `after` no longer covered the reader's own line at all —
 /// a `.unwrap_or(..)` on that line then went unseen. That is **fail-OPEN**, in an
 /// arm whose own doc claims "spurious red, never a missed site", and it is the
-/// shape that made the previous round's "PURELY ADDITIVE … the reader's own line
-/// is still scanned exactly as before" FALSE in general rather than merely
+/// defect shape a claim of "PURELY ADDITIVE … the reader's own line is still
+/// scanned exactly as before" conceals: additive by ASSERTION while the mechanism
+/// can still move the window's start, which is false in general and not merely
 /// imprecise. Measured when found: 141 lines naming a reader needle by PLAIN
 /// occurrence — a different population from the arm's, and the wider one,
 /// because it still holds the readers' own `fn ` definition lines that
@@ -2296,11 +2363,12 @@ fn forbidden_totaling(half: &str, tail: &str, warrant: Option<Term5Warrant>) -> 
 /// MEASURED in this phase suggests `.expect("REASON")`, which makes the
 /// unconditional form the only one that survives contact with an executor.
 ///
-/// (Stated without a count, deliberately. An earlier draft of this sentence said
-/// "the one `local` site in this phase" while THREE landed — a falsified snapshot
-/// in the very file that enforces the grammar. Per the reformulation-not-refresh
-/// rule a falsified snapshot is repaired by restating it so no later base can
-/// falsify it again, not by bumping a numeral: the load-bearing fact is that the
+/// (Stated without a count, deliberately. A per-shape cardinality written here
+/// — "the one `local` site in this phase" — is a snapshot the next landed site
+/// falsifies, in the very file that enforces the grammar. Per the
+/// reformulation-not-refresh rule a falsified snapshot is repaired by restating
+/// it so no later base can falsify it again, not by bumping a numeral: the
+/// load-bearing fact is that the
 /// toolchain's suggestion at such a site is the one repair the vocabulary reds,
 /// which is true of every `local` site and of however many there are. The
 /// per-shape cardinality is the census's own arms to regenerate.)
@@ -2764,21 +2832,22 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// routed occurrences plus three declarations. That seven is the size of the
 /// phase's own ROUTING-PASS BOOKKEEPING — the sites the pass encountered in
 /// inline test modules and decided about — and it is **not** the cardinality of
-/// the class the sentence above describes. Earlier drafts of this doc stated it
-/// as the latter ("seven such members were measured at this phase's base", with
-/// plan §10.10 adding "all in `phase-ai`"); **both are false, by measurement**:
+/// the class the sentence above describes. **Read as that cardinality, the seven
+/// is wrong about the MAGNITUDE and wrong about the ROOT** — a planner who sizes
+/// its own work from it under-reads both — and the measurements below are what
+/// say so:
 ///
 /// * Narrowed to the governed field by THIS CENSUS'S OWN receiver rule — the
 ///   `entry`/`top`/`stack_entry` whitelist plus `raw_write_occurrences`'s
-///   index/chain conjunct. (`defining_module_occurrences` does **not** carry
-///   that conjunct: it is the whitelist plus `self`, and nothing else. An
-///   earlier draft of this sentence said the two functions "share" the
-///   index/chain rule, which is false — the figures below are unaffected,
-///   because they were produced by the rule as described here and never by that
-///   function.) So narrowed, the class
+///   index/chain conjunct. (That conjunct belongs to `raw_write_occurrences`
+///   ALONE. `defining_module_occurrences` is the whitelist plus `self`, and
+///   nothing else; the two functions do **not** share the index/chain rule. Said
+///   explicitly because a reader who merges the two rules mis-attributes every
+///   figure in this bullet — they were produced by the rule as described here and
+///   never by that function.) So narrowed, the class
 ///   held **28** members at this phase's base — **12 of them in `engine/src`**,
-///   16 in `phase-ai/src` — so "all in `phase-ai`" is wrong about the root as
-///   well as the count. At the candidate the same rule finds **1**.
+///   16 in `phase-ai/src` — so the root is wrong too, not only the count: this is
+///   not a `phase-ai`-only class. At the candidate the same rule finds **1**.
 /// * That 28 is itself a **LOWER BOUND**, and the demonstration is this bucket's
 ///   own membership: the receiver rule finds only ONE of the three
 ///   `BUCKET_A_DECLARED` coordinates, missing both `Some(announcement.controller)`
@@ -2790,7 +2859,8 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   and **1308** at the candidate. The true governed subset lies between that
 ///   and the 28, and NO instrument in this file resolves it — deciding it needs
 ///   the receiver's TYPE, which is precisely why the header considered and
-///   refused a fourth field-token key (~60:1 token dominance).
+///   refused a fourth field-token key (bare-token dominance by receivers this run
+///   does not touch).
 ///
 /// So: FOUR ARE ROUTED and THREE ARE DECLARED, and this arm holds both halves,
 /// because "declare all seven" is the degenerate reading the paired positive
@@ -2863,7 +2933,7 @@ fn bucket_a_is_empty_of_undeclared_members() {
     // READ IN AN INLINE `#[cfg(test)]` MODULE", with its split attribution (phase
     // 2's privatization for the three out-of-engine roots, phase 3's widening for
     // `engine/src`). A fourth, field-token key would detect growth; the header
-    // considered and refused one with a measured reason (~60:1 token dominance),
+    // considered and refused one with a measured reason (bare-token dominance),
     // and this arm does not reopen that. What it IS fail-closed on is the other
     // direction: shrinkage.
     assert_eq!(
@@ -3025,20 +3095,20 @@ fn planted_inputs_discriminate_every_arm() {
         "a zero roster is a valid declared outcome"
     );
 
-    // ---- THE TWO TERM-6 CLOSURE LIMBS, PAIRED AND AT PARITY. An earlier draft
-    // of the closed-four arm checked `READER_NEEDLES` only inside its
-    // `delegated` branch while its failure message already claimed "this limb is
-    // as strict as `keyed`'s" — so a `keyed` tag naming ANY destination passed,
-    // and the arm asserted a parity it did not test. Both limbs are now one
-    // helper, and this plant is what makes that checkable rather than claimed.
+    // ---- THE TWO TERM-6 CLOSURE LIMBS, PAIRED AND AT PARITY. THE DEFECT THIS
+    // PLANT CATCHES: a closed-four arm that checks `READER_NEEDLES` only inside
+    // its `delegated` branch while its failure message claims "this limb is as
+    // strict as `keyed`'s". A `keyed` tag naming ANY destination then passes and
+    // the arm asserts a parity it does not test. Both limbs are one helper, and
+    // this plant is what makes that parity checkable rather than claimed.
     //
     // EVERY FIXTURE BELOW IS SPELLED AT ITS OWN MEMBER'S CANONICAL ANCHOR, via
-    // the SAME `declaration_anchor` the predicate uses. Before the limbs were
-    // position-keyed these fixtures all said `closure shape `{shape}(…)`` —
-    // including for `delegated`, whose canonical anchor is `CLOSURE: ` — so the
-    // plant set ENCODED the position-insensitivity as correct and no leg in it
-    // could witness the gap. Deriving the anchor here rather than hard-coding it
-    // is also what stops this set from re-encoding a second notion of the rule.
+    // the SAME `declaration_anchor` the predicate uses — derived rather than
+    // hard-coded, against a second defect shape: a fixture set that spells every
+    // shape as `closure shape `{shape}(…)``, `delegated` included when its
+    // canonical anchor is `CLOSURE: `, ENCODES position-insensitivity as correct
+    // and no leg in it can witness the gap. Deriving the anchor is what stops
+    // this set from re-encoding a second notion of the rule.
     for shape in ["keyed", "delegated"] {
         let anchor = declaration_anchor(shape);
         // (i) a tag whose NAMED target is absent from the reader key must RED,

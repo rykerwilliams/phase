@@ -217,14 +217,22 @@
 //!   blindness to non-accessor reads is covered by a second key in exactly one
 //!   FILE — the declaring file, `defining_module_file()`, not a whole root — and
 //!   is uncovered everywhere else.* Attribution, **split by what actually closes
-//!   it**: for `phase-ai/src`, `manabrew-compat/src` and `phase-llm/src` →
-//!   **phase 2's privatization**, which closes it *by construction*, a private
-//!   field being unreadable from another crate even from a `cfg(test)` module
-//!   (the separate-crate case of the writer-key residual below, so it joins an
-//!   existing class); for **the declaring file's OWN inline test modules** →
-//!   **phase 3's widening**, called out separately because **privatization does
-//!   NOT close those** and what reds a bare `PlayerId`-shaped read there is
-//!   `E0308`.
+//!   it — THREE limbs, and this list is an INDEX of them: the RULE that produces
+//!   the split, and its `rustc` measurement, live in the sub-clause immediately
+//!   below and are deliberately not restated here. The limbs do not partition by
+//!   ROOT, and `engine/src` appearing in two of them is the whole point:**
+//!   - `phase-ai/src`, `manabrew-compat/src` and `phase-llm/src` → **phase 2's
+//!     privatization**, which closes it *by construction*, a private field being
+//!     unreadable from another crate even from a `cfg(test)` module (the
+//!     separate-crate case of the writer-key residual below, so it joins an
+//!     existing class);
+//!   - the inline `#[cfg(test)]` modules of **every `engine/src` file OTHER THAN
+//!     the declaring one** → **phase 2's privatization** as well, under `E0616`,
+//!     exactly like the three roots above and **NOT phase 3** — being in the same
+//!     crate licenses nothing here;
+//!   - **the declaring file's OWN inline test modules** → **phase 3's widening**,
+//!     called out separately because **privatization does NOT close those** and
+//!     what reds a bare `PlayerId`-shaped read there is `E0308`.
 //!
 //!   **THE DISCRIMINATOR IS SAME-MODULE-OR-DESCENDANT, NOT SAME-CRATE, and the
 //!   difference is the whole of this clause rather than a nicety.** An earlier
@@ -2299,9 +2307,13 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
 /// ends — the two shapes in which [`reader_chained_tail`] reports an INCOMPLETE
 /// window instead of returning a short one silently.
 ///
-/// **THIS TYPE IS WHAT CLOSED THIS MODULE'S ONE FAIL-OPEN, AND THE CLOSURE IS A
-/// CHANGE OF DIRECTION RATHER THAN A CHANGE OF REACH.** The scan used to stop
-/// after a fixed line budget (`CHAIN_LOOKAHEAD_LINES`, 6) and return the
+/// **THIS TYPE IS WHAT CLOSED THIS MODULE'S ONE *UNOWNED* FAIL-OPEN, AND THE
+/// CLOSURE IS A CHANGE OF DIRECTION RATHER THAN A CHANGE OF REACH.** "Unowned"
+/// is the load-bearing word and not a hedge: the header declares several
+/// fail-opens, each with a phase that closes it, and this one had none — see the
+/// ATTRIBUTION paragraph below. It is **not** a claim that this scan has no other
+/// fail-open; the fourth "cannot see" bullet below declares one. The scan used to
+/// stop after a fixed line budget (`CHAIN_LOOKAHEAD_LINES`, 6) and return the
 /// truncated tail with **no signal at all**: a `FORBIDDEN` totaling appended
 /// past the budget was not scanned, no arm asserted anything about the
 /// truncation, and the arm stayed GREEN. Since this phase's acceptance is
@@ -2327,8 +2339,22 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
 ///    written in — which is precisely the property a line budget never had.
 /// 3. If the boundary is NOT found inside that bound, or no enclosing `fn` body
 ///    is derivable at all, the scan says so and the arm REDS. Exhaustion is no
-///    longer silent, so this instrument now fails CLOSED in every direction:
-///    either it saw the whole chain, or it reported that it did not.
+///    longer silent: the scan can no longer hand back a short window as though
+///    it were a whole one *because it ran out of room*, which is exactly the
+///    fail-open this type replaced.
+///
+///    **THAT CLAIM IS ABOUT EXHAUSTION AND IS NOT A TOTALITY — which a
+///    superseded draft of this very sentence got wrong, in the direction this
+///    rustdoc's own preamble calls worse than the hole it replaced.** The draft
+///    read "so this instrument now fails CLOSED in every direction: either it
+///    saw the whole chain, or it reported that it did not", and that is one
+///    direction too strong. It holds when [`expression_end`] finds NO boundary.
+///    It does NOT hold when [`expression_end`] finds a boundary that is not one:
+///    a SPURIOUS boundary is reported as COMPLETE and nothing reds. That is the
+///    FOURTH bullet below, and it was absent from this type's "cannot see"
+///    enumeration when the totality was written — which is how the over-claim
+///    survived: the enumeration it summarised carried the same gap, so
+///    summarising that enumeration faithfully still over-claimed.
 ///
 /// **WHY THE RED IN (3) NEEDS NO PIN, WHICH IS WHAT MADE THIS REPAIR ADMISSIBLE
 /// WHERE THE EARLIER ONES WERE NOT.** An arm that reds on budget exhaustion had
@@ -2351,8 +2377,10 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
 /// is INSIDE it and a totaling appended there REDS.
 ///
 /// **WHAT THE INSTRUMENT STILL CANNOT SEE, stated because a closure that
-/// over-claims is worse than the fail-open it replaces.** Three things, none of
-/// them the old fail-open:
+/// over-claims is worse than the fail-open it replaces.** FOUR things. The first
+/// three are not the old fail-open and each runs in the closed direction; the
+/// FOURTH runs **fail-OPEN** — the old one's direction in a different mechanism
+/// — which is why (3) above claims exhaustion and not every direction:
 ///
 /// * The bound inherits [`enclosing_fn_body_end`]'s brace counting, which
 ///   counts a `{` or `}` inside a STRING or CHARACTER literal. A literal brace
@@ -2372,20 +2400,79 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
 ///   the fail-CLOSED direction — a spurious red, never a missed site — and it is
 ///   now bounded by the enclosing body rather than by a budget, which is why
 ///   widening it introduced no red here. A precision improvement, not a hole.
+/// * **[`expression_end`]'s UNDER-REACH — a boundary WHERE THERE IS NONE — and
+///   this is the one item here that runs the same direction as the fail-open
+///   this type replaced.** `expression_end` walks raw characters, and
+///   `source_census::code` removes a LEADING block comment and a TRAILING `//`
+///   comment but **not** a string or character literal, so a literal's contents
+///   are walked as code. A `)`/`]`/`}` quoted inside a literal consumes one
+///   level of the depth counter, so the enclosing call's own real closer is the
+///   character that goes depth-below-0 and is read as the enclosing group's —
+///   a boundary at the end of THAT call rather than at the chain's.
+///   [`chained_tail_within`] then takes its `Some(end)` arm, which returns
+///   [`ChainTail::complete`]: **a TRUNCATED window reported as COMPLETE**, so a
+///   `FORBIDDEN` totaling chained past that point is never scanned and this arm
+///   — the prohibition's only standing enforcement — stays GREEN. Direction:
+///   **fail-OPEN.**
+///
+///   **IT IS THE SAME LITERAL-BLINDNESS AS THE FIRST BULLET'S AND THE OPPOSITE
+///   DIRECTION, WHICH IS WHY IT IS A SEPARATE ITEM AND NOT A CLAUSE OF IT.**
+///   There the blindness moves the BOUND, and a bound that is wrong in either
+///   direction either widens the window or reds through
+///   [`Self::ReachedScanLimit`]; here it invents the BOUNDARY, and a window that
+///   stops at an invented boundary reports `limit == None`. Nothing reds, so
+///   nothing in (3) applies.
+///
+///   **REACHABILITY: LOW, and argued rather than asserted**, because a declared
+///   gap with no reachability argument invites either a needless repair or false
+///   comfort. The depth-0 PUNCTUATION route is closed by the grammar, not by
+///   luck: in a method chain every literal sits inside some call's parens, so a
+///   `,` or `;` quoted in it is at depth >= 1 and the `if *depth == 0` guard
+///   skips it; reaching that route would need a literal at the chain's own base
+///   depth, which a run of `.method(..)` segments does not produce. What stays
+///   reachable is the BRACKET route above, and it needs a literal that quotes an
+///   UNMATCHED closer — an `.expect("… )")` message is the realistic shape — on
+///   a line this walk visits. Two sub-cases, and they are NOT the same case:
+///   - on a CONTINUATION line, the window truncates at that call and whatever is
+///     chained after it goes unscanned. This is the live hazard.
+///   - on the reader's OWN line, nothing ON THAT LINE is hidden:
+///     [`forbidden_totaling`] re-derives `reader_end` from `half` alone and
+///     scans `half[reader_end..]` in FULL, independently of where this walk
+///     stopped. **It is not therefore harmless, though** —
+///     [`reader_chained_tail`] asks "does this chain continue past the reader's
+///     own line?" through the deliberately empty window FIRST, and a spurious
+///     boundary there answers "no", so a chain that really does continue loses
+///     its whole tail. Same direction and same mechanism, one line earlier.
+///
+///   **NOT REPAIRED HERE, deliberately, and the repair is nameable rather than
+///   open-ended:** teach the depth walk to skip string and character literals —
+///   at `source_census::code`'s level, so every census that scans a region
+///   inherits it, or locally in `expression_end` if the shared authority's
+///   fail-CLOSED guarantee is not to be touched. That is a change to this
+///   INSTRUMENT, not to any phase's subject, which is what the ATTRIBUTION
+///   paragraph below turns on.
 ///
 /// **ATTRIBUTION: NOTHING IS OWED TO A LATER PHASE, AND THAT IS THE THIRD THING
 /// THAT CHANGED HERE.** The fail-open this type replaces was attributed to no
 /// phase at all — not deferred, just unowned, which is the worst of the
-/// available states for a hole in a structural instrument. None of the three
-/// items above inherits that attribution, and none needs to: each either REDS on
-/// arrival (the two limit shapes) or runs in the fail-CLOSED direction
-/// (over-reach), so this residual leaves no obligation behind it and no later
-/// phase's scope has to grow to absorb one.
+/// available states for a hole in a structural instrument. None of the FOUR
+/// items above inherits that attribution, and none needs to — **but for two
+/// different reasons, and collapsing them into one is how the totality in (3)
+/// got written.** The first three either RED on arrival (the two limit shapes)
+/// or run in the fail-CLOSED direction (over-reach), so for those three there is
+/// no obligation to place. The FOURTH runs fail-OPEN and so rests on no such
+/// argument; what keeps it out of the unowned state is that it is DECLARED with
+/// its direction and its reachability, and that its repair is a change to this
+/// file's own depth walk rather than to any later phase's subject — so no later
+/// phase's scope has to grow to absorb it, and equally **no phase's arrival
+/// closes it.** A phase-3 executor leaning on this arm as the no-totaling
+/// prohibition's only standing enforcement should read the fourth bullet before
+/// treating a COMPLETE window as a whole chain.
 ///
 /// **A measurement may sharpen a declaration; it may not retire one by
 /// relabelling it.** This declaration is retired by a CODE change that removes
 /// its subject — the budget is gone from the file, not re-described — and what
-/// replaces it is the narrower true statement above, with the three things the
+/// replaces it is the narrower true statement above, with the four things the
 /// instrument still cannot see named rather than absorbed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum ChainTailLimit {
@@ -2484,7 +2571,9 @@ fn expression_end(seg: &str, depth: &mut i32) -> Option<usize> {
 /// **THE WINDOW IS BOUNDED BY THE ENCLOSING `fn` BODY AND BY NOTHING ELSE — no
 /// line budget, and no silent truncation.** See [`ChainTailLimit`] for the rule,
 /// for why a derived bound is admissible where a budget was not, and for the
-/// three things this instrument still cannot see. Here only the ORDERING needs
+/// four things this instrument still cannot see — one of which, the depth walk's
+/// literal-blind UNDER-reach, runs fail-OPEN and bears on this window's claim to
+/// be COMPLETE. Here only the ORDERING needs
 /// stating, because getting it wrong manufactures a false red: the "does this
 /// chain continue past the reader's own line?" question is asked FIRST, through
 /// a deliberately EMPTY window, and only a chain that does continue goes on to

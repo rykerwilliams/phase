@@ -816,7 +816,7 @@ fn stack_payoff_for_opportunity(
                         // `StackEntry::ability()` answers `None` for —
                         // `KeywordAction` and `CombatDamage`, at an explicit arm — so
                         // the kind is excluded before this read on every path through
-                        // the loop body. CR 112.2 with CR 113.8 and CR 603.7d-g.
+                        // the loop body. CR 112.2 with CR 113.8 and CR 603.7d-f.
                         // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                         entry.by_default_controller().expect(
                             "CR 112.2 + CR 113.8: a spell or ability on the stack always \

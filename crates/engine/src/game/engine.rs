@@ -21254,11 +21254,11 @@ pub(super) fn check_exile_returns(state: &mut GameState, events: &mut Vec<GameEv
                 // `match &entry.kind` above, whose `Spell | KeywordAction |
                 // CombatDamage` arm yields `None`, so only an ability-bearing entry
                 // reaches this `flat_map` — the guard provably precedes the read on
-                // every inbound path. CR 113.8 (with CR 603.7d-g for delayed
+                // every inbound path. CR 113.8 (with CR 603.7d-f for delayed
                 // triggers) assigns an ability's controller unconditionally.
                 // Admitted kind set: {TriggeredAbility, ActivatedAbility}
                 entry.by_default_controller().expect(
-                    "CR 113.8 + CR 603.7d-g: an ability on the stack always has a \
+                    "CR 113.8 + CR 603.7d-f: an ability on the stack always has a \
                      controller; the enclosing match &entry.kind excludes every \
                      non-ability kind before this read",
                 ),
@@ -21295,11 +21295,11 @@ pub(super) fn check_exile_returns(state: &mut GameState, events: &mut Vec<GameEv
                     // TriggeredAbility { .. } | ActivatedAbility { .. }))` above, and
                     // the `Some(ability)` binding on `entry.ability()`, which returns
                     // `None` for `KeywordAction | CombatDamage` at an explicit arm.
-                    // CR 113.8 with CR 603.7d-g assigns an ability's controller
+                    // CR 113.8 with CR 603.7d-f assigns an ability's controller
                     // unconditionally.
                     // Admitted kind set: {TriggeredAbility, ActivatedAbility}
                     entry.by_default_controller().expect(
-                        "CR 113.8 + CR 603.7d-g: an ability on the stack always has a \
+                        "CR 113.8 + CR 603.7d-f: an ability on the stack always has a \
                          controller; the matches! kind filter and the Some(ability) \
                          binding on entry.ability() each exclude every non-ability \
                          kind before this read",

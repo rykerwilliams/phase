@@ -21838,7 +21838,7 @@ impl StackEntry {
     /// The CR 112.2 **by-default** controller of this stack object.
     ///
     /// CR 112.2: "A spell's controller is, by default, the player who put it on
-    /// the stack. Every spell has a controller." CR 113.8 (with CR 603.7d–g for
+    /// the stack. Every spell has a controller." CR 113.8 (with CR 603.7d-f for
     /// delayed triggers) assigns an ability's controller unconditionally, so the
     /// `None` this signature admits is reachable only for a stack object that is
     /// neither a spell nor an ability.

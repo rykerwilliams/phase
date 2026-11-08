@@ -4880,7 +4880,7 @@ pub(crate) fn matches_stack_target_filter(
                     // reachable only for an ability.
                     // Admitted kind set: {ActivatedAbility, KeywordAction, TriggeredAbility}
                     entry.by_default_controller().expect(
-                        "CR 113.8 + CR 603.7d-g: an ability on the stack always has a \
+                        "CR 113.8 + CR 603.7d-f: an ability on the stack always has a \
                          controller; matches_stack_ability_kind guards this read",
                     ),
                     ctx,

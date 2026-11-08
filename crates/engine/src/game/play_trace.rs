@@ -1628,11 +1628,11 @@ pub(crate) fn record_resolutions(state: &mut GameState, before: &BeforeResolutio
                     // `let StackEntryKind::TriggeredAbility { ability, .. } =
                     // &entry.kind else { return None; };` — so the kind guard
                     // provably precedes this read on EVERY inbound path through
-                    // the callee. CR 113.8 with CR 603.7d-g assigns a triggered
+                    // the callee. CR 113.8 with CR 603.7d-f assigns a triggered
                     // ability's controller unconditionally.
                     // Admitted kind set: {TriggeredAbility}
                     seat: entry.by_default_controller().expect(
-                        "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always \
+                        "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always \
                          has a controller; trigger_node's first statement refuses every \
                          other kind before this read",
                     ),

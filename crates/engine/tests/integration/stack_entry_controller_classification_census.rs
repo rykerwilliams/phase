@@ -245,9 +245,9 @@
 //!     the writer-key residual above already spells out for a `cfg(test)`
 //!     module, which this bullet failed to apply to a test *target*.
 //!
-//!   The earlier wording also named the wrong class: "members" is this module's
-//!   word for *key* members, and the writes at issue are members of no key (see
-//!   the construction-class bullet below). **No cardinality is asserted here**,
+//!   **THE CLASS IS "MEMBERS OF NO KEY", NOT "MEMBERS":** "members" is this
+//!   module's word for *key* members, and the writes at issue are members of no
+//!   key (see the construction-class bullet below). **No cardinality is asserted here**,
 //!   deliberately — see that bullet for why a count in this area has no
 //!   business being written down.
 //! * **CONSTRUCTION OF THE GOVERNED FIELD IS OUTSIDE EVERY KEY, IN EVERY ROOT,
@@ -412,16 +412,20 @@ const FIVE_P_ROSTER: &[(&str, &str)] = &[(
      path) and from `effects/choose_from_zone.rs` straight off \
      `state.resolving_stack_entry` (no guard). Widening propagates into a \
      `WaitingFor::ChooseFromZoneOpponentChooser` DECLARATION, which phase 1 \
-     defers and no phase in 3a-II claims; totaling is forbidden. REACH, so \
-     parent-charter 3c re-adjudicates what the assertion actually covers and not \
-     only the line it warrants: the `expect` is HOISTED to the top of the \
-     `Some(_) | None` arm (phase 1's required placement (B)), so it also \
-     evaluates on the sub-path where `incarnation_controller` answers `Some` and \
-     the by-default value is never used; it does NOT reach the \
-     `obj.zone == Zone::Stack` arm, which reads no by-default controller. \
-     PARENT-CHARTER 3c — A LATER RUN, NOT this charter's phase 3 — MUST \
-     re-warrant, widen or refuse this site, the HOISTED reach and not just the \
-     fallback expression, before it lands.",
+     defers and no phase in 3a-II claims; totaling is forbidden. REACH: the \
+     assertion covers exactly the FALLBACK expression and nothing more. \
+     Placement is still (B) — inside the `Some(_) | None` arm, never a common \
+     prologue, which term 5's own `5-P` clause forbids — and the `expect` now \
+     sits in the `unwrap_or_else` fallback rather than hoisted above the chain, \
+     so it no longer also evaluates on the sub-path where \
+     `incarnation_controller` answers `Some` and the by-default value is never \
+     used (the earlier HOISTED reach, closed in place rather than handed on). It \
+     does NOT reach the `obj.zone == Zone::Stack` arm, which reads no by-default \
+     controller. PARENT-CHARTER 3c — A LATER RUN, NOT this charter's phase 3 — \
+     MUST still re-warrant, widen or refuse this site before it lands; what it \
+     inherits is the phase-ordering warrant over the fallback expression, which \
+     is an obligation phase 1 cannot discharge because no construct excludes the \
+     kind here.",
 )];
 
 /// THE CALLER-COMPOSED 5-K ROSTER — every site whose `5-K` warrant is its
@@ -696,8 +700,11 @@ const READER_KEY_SELF_REFERENCE_EXEMPT: &[(&str, usize, &str)] = &[(
     "engine/src/game/triggers.rs",
     796,
     "The authority's OWN FIRST RUNG, not a consumer of it: inside \
-     `targeting_source_controller`'s body this line is \
-     `self.overlay.targeting_source_controller(source_id)`, a call to the OVERLAY's \
+     `targeting_source_controller`'s body this line carries the method-call half of \
+     `self.overlay.targeting_source_controller(source_id)` — the receiver `self.overlay` \
+     sits on the line ABOVE, this coordinate being the `rustfmt`-split continuation, which \
+     is why the machine-consumed fragment below is the call alone and not the whole \
+     expression — a call to the OVERLAY's \
      same-named INHERENT method, which answers from the prepared-activation overlay and \
      reads no `StackEntry` at all. It is the same self-reference class as the \
      function's own declaration line, which this key already drops by its `fn `-prefix \
@@ -751,7 +758,7 @@ impl Tag {
     /// sits immediately below the run's end, so the head governing it is the
     /// LAST one.
     ///
-    /// MEASURED at this base: of **148** `CTRL`-bearing runs in the four walked
+    /// MEASURED at this base: of **149** `CTRL`-bearing runs in the four walked
     /// roots, exactly **1** carries more than one head (`game/layers.rs`'s
     /// `read 6` + `read alias` run), and it carries no `5-K`/`5-P` head — so no
     /// live verdict changes and the narrowing is **latent**, which is why it is a
@@ -760,10 +767,54 @@ impl Tag {
     /// names a different term. Its paired negative is the multi-head leg in
     /// `planted_inputs_discriminate_every_arm`.
     fn nearest_head(&self) -> &str {
-        match self.text.rfind("CTRL ") {
-            Some(at) => &self.text[at..],
-            None => &self.text,
-        }
+        // Derived from `heads` rather than from its own `rfind`, so the "last
+        // head" this returns and the "every head" the grammar arms iterate
+        // cannot drift apart. Byte-identical to the `rfind` form it replaces:
+        // the final segment runs from the last marker to the text's end.
+        self.heads().last().unwrap_or(&self.text)
+    }
+
+    /// EVERY head's OWN segment, in run order — each from its own `CTRL `
+    /// marker up to the next one, or to the run's end.
+    ///
+    /// **WHICH ACCESSOR A PREDICATE TAKES IS DECIDED BY WHETHER ITS SUBJECT IS A
+    /// MEMBER OR A TAG, AND THE TWO WRONG CHOICES FAIL OPEN IN OPPOSITE
+    /// DIRECTIONS.** A predicate keyed to a MEMBER LINE takes
+    /// [`Tag::nearest_head`], because exactly one head governs the member below
+    /// the run. A predicate whose subject is the TAG GRAMMAR ranges over every
+    /// tag in a file and must therefore check EACH head against ITS OWN segment:
+    /// read over the merged [`Tag::text`] one head's missing token is satisfied
+    /// by a NEIGHBOURING head's text, while read over [`Tag::nearest_head`]
+    /// alone every head but the last goes UNCHECKED. Neither of those is a
+    /// narrowing of the other — one over-licenses and one under-inspects — so
+    /// the grammar arms take this, which closes both at once.
+    ///
+    /// MEASURED at this base over the **149** `CTRL`-bearing tags in the four
+    /// walked roots: **148** carry one head and **1** carries two
+    /// (`game/layers.rs`'s `read 6` + `read alias` run), and that run carries no
+    /// `read 5`, `read 3` or `absence=TRUE` head — so all three grammar arms
+    /// return the SAME verdicts under all three readings at this tree, and this
+    /// is a narrowing rather than a repair of a live defect. Its paired
+    /// negatives are the two merged-run legs in
+    /// [`planted_inputs_discriminate_every_arm`], which plant a run whose heads
+    /// disagree and assert that each head is judged on its own segment.
+    /// (A FORWARD iterator, not a double-ended one, and that is a language
+    /// constraint rather than a choice: `MatchIndices` over a `&str` PATTERN is
+    /// not `DoubleEndedIterator`, because `StrSearcher` implements no
+    /// `DoubleEndedSearcher` — a multi-byte needle cannot be reverse-searched
+    /// unambiguously. So [`Tag::nearest_head`] takes `Iterator::last`, which is
+    /// a full forward walk of a head count measured at one or two.)
+    fn heads(&self) -> impl Iterator<Item = &str> + '_ {
+        let text = self.text.as_str();
+        text.match_indices("CTRL ").map(move |(at, _)| {
+            let seg = &text[at..];
+            // The NEXT marker, searched past this one so a head cannot end
+            // itself. `None` is the run's last head and takes the whole tail.
+            match seg["CTRL ".len()..].find("CTRL ") {
+                Some(next) => &seg[.."CTRL ".len() + next],
+                None => seg,
+            }
+        })
     }
 }
 
@@ -837,6 +888,15 @@ fn tags_in_source(src: &str) -> Vec<Tag> {
 /// (`pub fn stack_object_controller(`), which is not a call site. The exclusion
 /// is exact: the needle is a definition occurrence iff it is immediately preceded
 /// by `fn `.
+///
+/// **THE EXCLUSION ALSO DROPS METHOD DEFINITION LINES, and the example above
+/// does not show that — stated because the motivating case is the narrower
+/// one.** `game/triggers.rs` holds BOTH of `targeting_source_controller`'s
+/// definition lines — the overlay's inherent method and the trigger view's
+/// wrapper — and each is a `fn targeting_source_controller(` line carrying a
+/// reader needle, so each is dropped by this same rule. Named by symbol rather
+/// than by coordinate, because a line number here would be a pin this arm's
+/// population can drift out from under.
 fn call_occurrences(code_half: &str, needle: &str) -> usize {
     let mut n = 0;
     let mut from = 0usize;
@@ -2054,11 +2114,24 @@ enum Term5Warrant {
 /// The warrant a site's tag names, if any — the one place the tag alphabet is
 /// mapped onto the type, so the real arm and every planted leg agree on it.
 ///
-/// **TAKES ONE HEAD, NOT A MERGED RUN.** Callers pass [`Tag::nearest_head`]: a
-/// `contains` over a run's joined text licenses a member from a head that is not
-/// its own, which is the merge hazard [`declared_closure_shape`] handles
-/// explicitly and this predicate used to inherit unhandled. See
-/// [`Tag::nearest_head`] for the measurement that makes it latent.
+/// **TAKES ONE HEAD, NOT A MERGED RUN.** Callers pass a single head segment —
+/// [`Tag::nearest_head`] when the subject is a member line, [`Tag::heads`] when
+/// the subject is the tag grammar. A `contains` over a run's joined text
+/// licenses a member from a head that is not its own, which is the merge hazard
+/// [`declared_closure_shape`] handles explicitly and this predicate used to
+/// inherit unhandled. See [`Tag::heads`] for the measurement that makes it
+/// latent and for why the two accessors are not interchangeable.
+///
+/// **THE `5-K`-WINS ORDERING IS NOW REACHABLE FROM THE REAL ARM AND IS
+/// DECLARED.** The term-5 grammar arm used to derive `is_k` and `is_p` as
+/// INDEPENDENT booleans inline, so a head naming BOTH kinds ran both blocks;
+/// routed through this mapping, `5-K` wins and the `5-P` obligations are not
+/// checked. MEASURED at this base: **zero** heads name both kinds (28 `read 5`
+/// heads, 27 `5-K` and 1 `5-P`), so the two readings agree here. A head naming
+/// both would be a malformed tag under term 5's own "they are NOT
+/// interchangeable" sentence, and the admissible repair is to red it rather than
+/// to restore the independent booleans — deferred, because adding that red is a
+/// grammar extension and this is the round that makes the mapping single.
 fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
     if tag_text.contains("CTRL read 5-K") {
         Some(Term5Warrant::KindWarrant)
@@ -2067,6 +2140,81 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
     } else {
         None
     }
+}
+
+/// What ONE term-5 head's own segment fails to carry — the closed set of defect
+/// shapes the term-5 grammar admits.
+///
+/// A typed set rather than rendered strings, for the reason the vocabulary gives
+/// everywhere else: the arm's failure messages are prose a plant cannot assert
+/// on without pinning that prose, while the SHAPES are what the grammar closes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Term5Defect {
+    /// A term-5 tag naming NEITHER warrant kind.
+    NoWarrantKind,
+    /// A `5-K` tag naming no guarding construct.
+    KindNamesNoConstruct,
+    /// A `5-K` tag carrying no `Admitted kind set: {…}` segment.
+    KindNamesNoAdmittedKinds,
+    /// A `5-P` tag whose site `FIVE_P_ROSTER` does not carry.
+    PhaseOrderingUndeclared,
+    /// A `5-P` tag not stating the no-push-until-3c precondition.
+    PhaseOrderingOmits3c,
+}
+
+/// The term-5 defects ONE head's own segment carries.
+///
+/// AT MODULE SCOPE so the planted arm exercises the SAME verdict the real arm
+/// uses — this file's standing requirement, and it was UNMET here while this
+/// verdict lived in the arm body: the four term-5 plants asserted `contains`
+/// properties of strings the test had just built, which witnesses the fixture
+/// and not the predicate. (That is the root cause of the declared
+/// fixture-string residual, not a second defect beside it.)
+///
+/// `is_k`/`is_p` are NOT re-derived here. The mapping from the tag alphabet onto
+/// [`Term5Warrant`] is [`tag_warrant`]'s and only [`tag_warrant`]'s, which is
+/// what makes that function's own claim to be "the one place the tag alphabet is
+/// mapped onto the type, so the real arm and every planted leg agree on it" true
+/// of the real arm as well as of the plants.
+fn term_5_head_defects(head: &str, site_id: &str, roster: &BTreeSet<&str>) -> Vec<Term5Defect> {
+    if !head.contains("CTRL read 5") {
+        return Vec::new();
+    }
+    let Some(warrant) = tag_warrant(head) else {
+        // The bare `5` stays in the alphabet DELIBERATELY, so that a tag naming
+        // term 5 without a warrant kind is RECOGNISED as a term-5 tag and reds
+        // with that message rather than as a malformed tag.
+        return vec![Term5Defect::NoWarrantKind];
+    };
+    let mut out = Vec::new();
+    match warrant {
+        Term5Warrant::KindWarrant => {
+            if !head.contains("warrant:") {
+                out.push(Term5Defect::KindNamesNoConstruct);
+            }
+            if !head.contains("Admitted kind set: {") {
+                out.push(Term5Defect::KindNamesNoAdmittedKinds);
+            }
+        }
+        Term5Warrant::PhaseOrdering => {
+            if !roster.contains(site_id) {
+                out.push(Term5Defect::PhaseOrderingUndeclared);
+            }
+            if !head.contains("3c") {
+                out.push(Term5Defect::PhaseOrderingOmits3c);
+            }
+        }
+    }
+    out
+}
+
+/// Every term-5 defect a whole TAG carries, head by head against each head's own
+/// segment — the real arm's per-tag verdict, so a plant can exercise the
+/// composition and not only the leaf.
+fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<Term5Defect> {
+    tag.heads()
+        .flat_map(|head| term_5_head_defects(head, site_id, roster))
+        .collect()
 }
 
 /// How many lines past the reader's own may its chained expression run?
@@ -2081,11 +2229,11 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 ///
 /// **THE BUDGET'S EXHAUSTION BEHAVIOUR IS MEASURED, NOT ASSUMED, and what the
 /// measurement leaves is a DECLARED residual rather than a clean bound.** Over
-/// the **137** reader sites this scan's arm iterates at this base — the
+/// the **138** reader sites this scan's arm iterates at this base — the
 /// population being the lines in the four reader roots whose code half carries a
 /// non-zero `call_occurrences` of some `READER_NEEDLES` member, which is why the
-/// readers' own `fn ` definition lines are not among them — **68** chains end
-/// on the reader's own line, **55** find a boundary inside the tail, and **14**
+/// readers' own `fn ` definition lines are not among them — **70** chains end
+/// on the reader's own line, **54** find a boundary inside the tail, and **14**
 /// exhaust the budget. Inspecting all 14: **13** had already OVER-RUN the real
 /// expression's END, so the budget was being spent outside the reader's chain
 /// altogether. The shapes are a sibling `&&`/`||` operand, an arm or block body
@@ -2130,8 +2278,10 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 /// boundary on the reader's own line and that site's tail is empty. Latent
 /// today only because no totaling is present at that tail.
 ///
-/// **NEITHER REPAIR IS TAKEN. ONE OF THEM DOES NOT REACH THIS SITE AT ALL, AND
-/// THE OTHER'S DECLINE REASON IS NOW MEASURED RATHER THAN ASSERTED.**
+/// **NO REPAIR IS TAKEN. THE FIRST DOES NOT REACH THIS SITE AT ALL, THE SECOND'S
+/// DECLINE REASON IS MEASURED RATHER THAN ASSERTED, THE THIRD IS UNAVAILABLE AT
+/// THIS TREE BY MEASUREMENT, AND THE FOURTH IS MEASURED AS AVAILABLE AND IS
+/// HANDED ON WITH ITS FIGURES RATHER THAN LEFT TO BE RE-DERIVED.**
 ///
 /// * **Teaching the budget to skip comment-only lines does not repair this
 ///   site.** It is the repair the comment-mediated mechanism implied, and the
@@ -2170,6 +2320,52 @@ fn tag_warrant(tag_text: &str) -> Option<Term5Warrant> {
 ///   hole. Raising the budget would therefore RELOCATE this fail-open and make it
 ///   invisible rather than close it. The repair this instrument actually needs is
 ///   a chain-end boundary that does not depend on a line budget.
+/// * **SURFACING BUDGET EXHAUSTION — the repair that addresses the CAUSE of this
+///   residual's invisibility rather than its subject, and the one the two above
+///   leave out. It is DECLINED, and the ground is structural rather than a
+///   preference.** Both repairs above leave exhaustion SILENT:
+///   [`reader_chained_tail`] returns a truncated tail with no signal, the
+///   partition above lives only in this rustdoc, and **no arm asserts anything
+///   about it** — so a fifteenth exhausting site, or any edit that moves a
+///   genuine chain past the window, arrives with no report. Making exhaustion
+///   observable widens no window and pins no other file's prose, which is what
+///   makes it attractive: it is the repair that converts this residual's
+///   direction from fail-OPEN to fail-CLOSED without a pin.
+///
+///   **WHY IT IS NOT AVAILABLE AS A RED AT THIS TREE.** Any arm that reds on "a
+///   site exhausted the budget" must tolerate the sites that exhaust it today,
+///   and this instrument cannot separate the one genuine truncation from the
+///   thirteen over-reaches — that separation IS the missing chain-end boundary.
+///   Tolerating them therefore needs a cardinality, an allowlist of their
+///   coordinates, or a per-site declaration, and all three are the pin shape the
+///   repair above is declined for, relocated from one file's comment block onto
+///   coordinates in four crates. The one pin-free narrowing available was
+///   MEASURED and reds: scanning from an exhausting reader to its enclosing `fn`
+///   body's end for a `FORBIDDEN` spelling reds **1 of the 14** — the
+///   `engine_resolution_choices.rs` site, whose enclosing function spans some
+///   seven hundred lines and carries an unrelated `.unwrap_or(` on an
+///   `Option<ObjectId>` several hundred lines below the reader. A false red is
+///   this census's declared direction, but a false red that cannot be removed
+///   without the boundary this residual is waiting for is not a repair.
+/// * **A CHAIN-END BOUNDARY THAT DOES NOT DEPEND ON A LINE BUDGET — MEASURED AS
+///   AVAILABLE AND GREEN, and recorded here with its figures so the phase that
+///   takes it does not re-derive them.** This is the repair the paragraph above
+///   names as the one this instrument actually needs, and it is no longer only
+///   named: continuing [`expression_end`]'s DEPTH walk past the budget, bounded
+///   by [`enclosing_fn_body_end`] instead of by a line count, finds a boundary at
+///   **all 14** exhausting sites, within **8 to 40** lines each, and carries
+///   **0** `FORBIDDEN` spellings into any of the 14 windows. At the fail-open
+///   site it lands on `triggers.rs:835` — the enclosing `}`, the same boundary
+///   the budget-39 measurement found — so the genuine tail is INSIDE the window
+///   and a totaling appended there would red. It pins nothing: the bound is
+///   derived from the enclosing function, not stored. **It is not taken in the
+///   round that measured it**, and the reason is scope rather than doubt: it
+///   changes the scanned window of this census's central detector at 14 sites,
+///   and the module's standing rule requires the planted legs to exercise the
+///   same extractor — which here means a plant whose fixture must carry an
+///   enclosing `fn` line, a change to the plants and not only to the helper. A
+///   single-purpose round can take it; a round carrying ten other items should
+///   not.
 ///
 /// So: direction **fail-CLOSED at 13 of the 14, fail-OPEN at one**; the budget
 /// remains a cost control rather than a semantic boundary, and the gap stands
@@ -2255,7 +2451,8 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
     // DEPTH STARTS AT 1, not 0: every reader needle ends with `(`, so
     // `reader_end` sits INSIDE the reader call's own parens. Starting at 0 makes
     // that call's own `)` look like the end of the enclosing group and the window
-    // closes immediately — measured, as a bug in this helper's first draft.
+    // closes immediately — MEASURED: at depth 0 the tail is empty at every site,
+    // so the whole chained-expression widening silently reverts to line-local.
     let mut depth = 1i32;
     if expression_end(&half[reader_end..], &mut depth).is_some() {
         // The chain ends on the reader's own line; the line-local scan has it.
@@ -2292,11 +2489,13 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
 /// defect shape a claim of "PURELY ADDITIVE … the reader's own line is still
 /// scanned exactly as before" conceals: additive by ASSERTION while the mechanism
 /// can still move the window's start, which is false in general and not merely
-/// imprecise. Measured when found: 141 lines naming a reader needle by PLAIN
-/// occurrence — a different population from the arm's, and the wider one,
-/// because it still holds the readers' own `fn ` definition lines that
-/// `call_occurrences` drops — 0 naming two needles, 64 non-empty tails and
-/// **0 of the 64 carrying a needle** — latent, never live. Repaired at the
+/// imprecise. Measured when found and re-measured at this base, and stated
+/// WITHOUT the two population sizes it used to carry, because both move whenever
+/// a reader site is added or its chain is respelled while the load-bearing fact
+/// does not: the PLAIN-occurrence population is a different one from the arm's
+/// and the wider one, since it still holds the readers' own `fn ` definition
+/// lines that `call_occurrences` drops; **no** line names two needles; and
+/// **0** non-empty tails carry a needle — latent, never live. Repaired at the
 /// MECHANISM: `reader_end` is now derived from
 /// `half` alone, so the tail can only ever EXTEND `after`, and "additive only"
 /// is true by construction rather than by the population happening to cooperate.
@@ -2306,8 +2505,16 @@ fn reader_chained_tail(lines: &[&str], i: usize) -> String {
 /// `warrant` is the named `5-K`/`5-P` warrant the site's tag carries, if any.
 /// **THE TERM-5 ASSERT-PRESENT EXEMPTION IS EXPLICIT, NOT INCIDENTAL**: an
 /// assert-present site on a NAMED warrant is outside class B by term 5's own
-/// licence, and it is load-bearing now that the arm is position-aware, because
-/// three real sites carry an after-chained `expect` on a named warrant. The
+/// licence, and it is load-bearing for a reason that is NOT this arm's
+/// position-awareness: the whole `5-K` resolution-path cluster and the one `5-P`
+/// site chain their `expect` after the reader call, and every one of them would
+/// RED without the exemption. **MEASURED at this base, and stated without a
+/// cardinality because a per-shape count here is the census's own arms to
+/// regenerate: 0** of those sites carry the assert-present ONLY in the chained
+/// TAIL — every one of them has it on the reader's OWN line. So a line-local arm
+/// would need this exemption exactly as much, and a reason keyed on the widening
+/// is a cause asserted about an instrument's reach without running the
+/// instrument over it. The
 /// planted arm therefore PAIRS a licensed site that must PASS against an
 /// unlicensed one that must RED, so this arm cannot be satisfied by a predicate
 /// that exempts everything — and it also pins that term 5 licenses an
@@ -2392,9 +2599,10 @@ fn forbidden_totaling(half: &str, tail: &str, warrant: Option<Term5Warrant>) -> 
 /// ADDITIVE **by construction** — the line and its tail are passed to
 /// `forbidden_totaling` as separate parameters, so the tail cannot move
 /// `reader_end` off the reader's own line — so its imprecision is a spurious
-/// red, never a missed site. (That separation is a repair: concatenating them,
-/// as the first draft did, let a needle in the tail drop the reader's own line
-/// out of the scan, which was fail-OPEN under a doc claiming the opposite.)
+/// red, never a missed site. (THE SEPARATION IS LOAD-BEARING, NOT A STYLE
+/// CHOICE: concatenated, a needle in the tail moves `reader_end` INTO the tail
+/// and drops the reader's own line out of the scan — fail-OPEN under a doc
+/// claiming the opposite, and witnessed by the paired plant leg.)
 /// MEASURED over the four roots at this base: **0** violations line-local and
 /// **0** chained-expression, i.e. the widening false-reds nothing here, and the
 /// paired plant witnesses that it reaches what the line-local window could not.
@@ -2478,61 +2686,58 @@ fn every_term_5_tag_names_its_warrant_kind_and_its_admitted_kinds() {
                     .replace('\\', "/")
             );
             for tag in tags_in_source(&src) {
-                let t = &tag.text;
-                if !t.contains("CTRL read 5") {
-                    continue;
+                // PER HEAD, against each head's OWN segment — never over the
+                // merged run and never over the nearest head alone. See
+                // `Tag::heads` for why those two fail open in opposite
+                // directions, and `term_5_head_defects` for the verdict itself,
+                // which lives at module scope so the plants exercise it.
+                let fname = enclosing_fn(&src, tag.end_line).unwrap_or_default();
+                let id = format!("{rel}::{fname}");
+                let defects = term_5_tag_defects(&tag, &id, &roster);
+                // A `5-P` head whose site the roster DOES carry joins the
+                // roster-growth arm's site set, and it does so independently of
+                // this tag's other defects: an entry whose site exists but whose
+                // tag is malformed must red as a MALFORMED TAG and NOT also as
+                // an ORPHAN, whose message would then be a false statement about
+                // a roster that had not moved.
+                if !defects.contains(&Term5Defect::PhaseOrderingUndeclared)
+                    && tag
+                        .heads()
+                        .any(|head| tag_warrant(head) == Some(Term5Warrant::PhaseOrdering))
+                {
+                    five_p_sites.insert(id.clone());
                 }
-                let is_k = t.contains("CTRL read 5-K");
-                let is_p = t.contains("CTRL read 5-P");
-                if !is_k && !is_p {
-                    // the bare `5` stays in the alphabet DELIBERATELY, so that a
-                    // tag naming term 5 without a warrant kind is RECOGNISED as a
-                    // term-5 tag and reds with that message rather than as a
-                    // malformed tag.
-                    failures.push(format!(
-                        "{rel}:{} — term-5 tag naming NEITHER warrant kind. Term 5 admits two \
-                         kinds, `5-K` (kind warrant) and `5-P` (phase-ordering warrant); they \
-                         are NOT interchangeable and a tag naming neither reds.",
-                        tag.end_line
-                    ));
-                    continue;
-                }
-                if is_k {
-                    if !t.contains("warrant:") {
-                        failures.push(format!(
+                for defect in defects {
+                    failures.push(match defect {
+                        Term5Defect::NoWarrantKind => format!(
+                            "{rel}:{} — term-5 tag naming NEITHER warrant kind. Term 5 admits \
+                             two kinds, `5-K` (kind warrant) and `5-P` (phase-ordering \
+                             warrant); they are NOT interchangeable and a tag naming neither \
+                             reds.",
+                            tag.end_line
+                        ),
+                        Term5Defect::KindNamesNoConstruct => format!(
                             "{rel}:{} — `5-K` tag naming no guarding construct. A guard that \
                              sits AFTER the read does not warrant it, and a guard on one of \
                              several inbound paths does not warrant it.",
                             tag.end_line
-                        ));
-                    }
-                    if !t.contains("Admitted kind set: {") {
-                        failures.push(format!(
+                        ),
+                        Term5Defect::KindNamesNoAdmittedKinds => format!(
                             "{rel}:{} — `5-K` tag carrying no `Admitted kind set: {{…}}` segment.",
                             tag.end_line
-                        ));
-                    }
-                }
-                if is_p {
-                    let fname = enclosing_fn(&src, tag.end_line).unwrap_or_default();
-                    let id = format!("{rel}::{fname}");
-                    if !roster.contains(id.as_str()) {
-                        failures.push(format!(
+                        ),
+                        Term5Defect::PhaseOrderingUndeclared => format!(
                             "{rel}:{} — UNDECLARED `5-P` tag: `{id}` is not in FIVE_P_ROSTER. A \
                              DECLARED 5-P tag classifies; an undeclared one reds exactly as a \
                              warrant-less term-5 tag does. Parent-charter 3c must re-warrant, \
                              widen or refuse every roster site before it lands.",
                             tag.end_line
-                        ));
-                    } else {
-                        five_p_sites.insert(id);
-                    }
-                    if !t.contains("3c") {
-                        failures.push(format!(
+                        ),
+                        Term5Defect::PhaseOrderingOmits3c => format!(
                             "{rel}:{} — `5-P` tag not stating the no-push-until-3c precondition.",
                             tag.end_line
-                        ));
-                    }
+                        ),
+                    });
                 }
             }
         }
@@ -2578,8 +2783,12 @@ fn every_term_3_tag_names_its_surface_and_why_it_must_show() {
                     .to_string_lossy()
                     .replace('\\', "/")
             );
-            for tag in tags_in_source(&src) {
-                let t = &tag.text;
+            // PER HEAD, against each head's OWN segment — see `Tag::heads`.
+            let tags = tags_in_source(&src);
+            for (tag, t) in tags
+                .iter()
+                .flat_map(|tag| tag.heads().map(move |head| (tag, head)))
+            {
                 if !t.contains("CTRL read 3 ") {
                     continue;
                 }
@@ -2630,8 +2839,12 @@ fn every_absence_true_tag_carries_its_derivation() {
                     .to_string_lossy()
                     .replace('\\', "/")
             );
-            for tag in tags_in_source(&src) {
-                let t = &tag.text;
+            // PER HEAD, against each head's OWN segment — see `Tag::heads`.
+            let tags = tags_in_source(&src);
+            for (tag, t) in tags
+                .iter()
+                .flat_map(|tag| tag.heads().map(move |head| (tag, head)))
+            {
                 if !(t.contains("absence=TRUE") || t.contains("absence=true")) {
                     continue;
                 }
@@ -3060,39 +3273,138 @@ fn planted_inputs_discriminate_every_arm() {
     assert!(members.is_empty());
     assert_eq!(orphans.len(), 1, "a tag with no member reds as an orphan");
 
-    // ---- a term-5 tag naming NEITHER warrant kind reds. The bare `5` stays in
+    // ---- THE FOUR TERM-5 SHAPES, PLANTED AGAINST THE REAL VERDICT. THE DEFECT
+    // THESE LEGS NOW CATCH, AND DID NOT BEFORE: this group used to assert
+    // `contains` properties of strings the test had just built
+    // (`bare5.contains("CTRL read 5")`), which witnesses the FIXTURE and never
+    // the predicate — so the term-5 arm's verdict had no planted leg at all
+    // while its verdict lived in the arm body. The verdict now lives at module
+    // scope (`term_5_head_defects`) and every leg below goes through it, through
+    // `Tag::heads`, and through `tag_warrant`, exactly as the real arm does.
+    let roster: BTreeSet<&str> = FIVE_P_ROSTER.iter().map(|(s, _)| *s).collect();
+    let declared_5p = "engine/src/game/stack.rs::resolving_object_controller";
+    let undeclared_5p = "engine/src/game/layers.rs::derive_layer_characteristics";
+    let planted_tag = |text: String| Tag {
+        end_line: 10,
+        text,
+        trailing: false,
+    };
+
+    // (1) a term-5 tag naming NEITHER warrant kind reds. The bare `5` stays in
     // the alphabet deliberately, so such a tag is RECOGNISED as a term-5 tag and
     // reds with that message rather than as a malformed tag.
-    let bare5 = format!("{ctrl} read 5 | absence=n/a | warrant: something");
-    assert!(bare5.contains("CTRL read 5"));
-    assert!(!bare5.contains("CTRL read 5-K") && !bare5.contains("CTRL read 5-P"));
-
-    // ---- a `5-K` tag naming no construct, and one carrying no admitted kind set.
-    let k_no_construct = format!("{ctrl} read 5-K | absence=n/a | Admitted kind set: {{Spell}}");
-    assert!(!k_no_construct.contains("warrant:"));
-    let k_no_kinds = format!("{ctrl} read 5-K | absence=n/a | warrant: a guard");
-    assert!(!k_no_kinds.contains("Admitted kind set: {"));
-
-    // ---- an UNDECLARED `5-P` tag — one naming no roster entry — reds, PAIRED
-    // against a DECLARED one, which must PASS. Without the paired positive the
-    // arm is satisfied by a predicate that reds EVERY `5-P` tag, and nothing is
-    // unblocked.
-    let roster: BTreeSet<&str> = FIVE_P_ROSTER.iter().map(|(s, _)| *s).collect();
-    assert!(
-        roster.contains("engine/src/game/stack.rs::resolving_object_controller"),
-        "the DECLARED 5-P site must be on the roster — the mandatory paired positive"
-    );
-    assert!(
-        !roster.contains("engine/src/game/layers.rs::derive_layer_characteristics"),
-        "an UNDECLARED 5-P site must NOT be on the roster"
+    let bare5 = planted_tag(format!("{ctrl} read 5 | absence=n/a | warrant: something"));
+    assert_eq!(
+        term_5_tag_defects(&bare5, declared_5p, &roster),
+        vec![Term5Defect::NoWarrantKind],
+        "a term-5 tag naming neither kind must red as exactly that, not as a malformed tag"
     );
 
-    // ---- a zero-cardinality roster is a VALID declared outcome, so the roster
-    // arms cannot be satisfied by a floor on the cardinality.
+    // (2) a `5-K` tag naming no guarding construct, and (3) one carrying no
+    // admitted kind set. Each is asserted ALONE, so neither leg can be satisfied
+    // by the other's defect.
+    let k_no_construct = planted_tag(format!(
+        "{ctrl} read 5-K | absence=n/a | Admitted kind set: {{Spell}}"
+    ));
+    assert_eq!(
+        term_5_tag_defects(&k_no_construct, declared_5p, &roster),
+        vec![Term5Defect::KindNamesNoConstruct],
+        "a `5-K` tag naming no guarding construct must red, and only for that"
+    );
+    let k_no_kinds = planted_tag(format!("{ctrl} read 5-K | absence=n/a | warrant: a guard"));
+    assert_eq!(
+        term_5_tag_defects(&k_no_kinds, declared_5p, &roster),
+        vec![Term5Defect::KindNamesNoAdmittedKinds],
+        "a `5-K` tag with no `Admitted kind set: {{…}}` must red, and only for that"
+    );
+
+    // (4) an UNDECLARED `5-P` tag — one whose site the roster does not carry —
+    // reds, PAIRED against a DECLARED one, which must PASS. Without the paired
+    // positive the arm is satisfied by a predicate that reds EVERY `5-P` tag,
+    // and nothing is unblocked.
+    let p_declared = planted_tag(format!(
+        "{ctrl} read 5-P | absence=n/a | warrant: the phase order; parent-charter 3c re-adjudicates"
+    ));
+    assert_eq!(
+        term_5_tag_defects(&p_declared, undeclared_5p, &roster),
+        vec![Term5Defect::PhaseOrderingUndeclared],
+        "a `5-P` tag at a site the roster does not carry must red as UNDECLARED"
+    );
+    assert!(
+        term_5_tag_defects(&p_declared, declared_5p, &roster).is_empty(),
+        "THE MANDATORY PAIRED POSITIVE: the same tag at the DECLARED roster site must PASS, \
+         or the limb is satisfied by a predicate that reds every `5-P` tag"
+    );
+    // and the 3c precondition is its own independent leg.
+    let p_no_3c = planted_tag(format!(
+        "{ctrl} read 5-P | absence=n/a | warrant: the phase order"
+    ));
+    assert_eq!(
+        term_5_tag_defects(&p_no_3c, declared_5p, &roster),
+        vec![Term5Defect::PhaseOrderingOmits3c],
+        "a `5-P` tag not stating the no-push precondition must red, and only for that"
+    );
+
+    // THE SECOND MANDATORY PAIRED POSITIVE: a well-formed `5-K` tag, and a head
+    // of a DIFFERENT term, must both carry no term-5 defect — or every leg above
+    // is satisfied by a verdict that reds everything it is shown.
+    let k_ok = planted_tag(format!(
+        "{ctrl} read 5-K | absence=n/a | warrant: a guard | Admitted kind set: {{Spell}}"
+    ));
+    assert!(
+        term_5_tag_defects(&k_ok, declared_5p, &roster).is_empty(),
+        "a well-formed `5-K` tag must PASS"
+    );
+    let not_term_5 = planted_tag(format!("{ctrl} read 1a | absence=false | seat"));
+    assert!(
+        term_5_tag_defects(&not_term_5, declared_5p, &roster).is_empty(),
+        "a head of another term is not this verdict's subject at all"
+    );
+
+    // ---- A MERGED RUN IS JUDGED HEAD BY HEAD, AND THIS LEG IS WHAT MAKES THAT
+    // CHECKABLE. The defect it catches: a grammar arm reading the MERGED text,
+    // under which the malformed `5-K` head below is satisfied by the term-1a
+    // head's `Admitted kind set:` text and the arm reports green. Read per head
+    // it reds, and it reds for the `5-K` head's OWN omission.
+    let merged_grammar = planted_tag(format!(
+        "{ctrl} read 5-K | absence=n/a | warrant: a guard \
+         {ctrl} read 1a | absence=false | Admitted kind set: {{Spell}}"
+    ));
+    assert_eq!(
+        term_5_tag_defects(&merged_grammar, declared_5p, &roster),
+        vec![Term5Defect::KindNamesNoAdmittedKinds],
+        "per head: the `5-K` head's own omission reds even though a NEIGHBOURING head carries \
+         the missing segment"
+    );
+    assert!(
+        term_5_head_defects(merged_grammar.nearest_head(), declared_5p, &roster).is_empty(),
+        "witness: keyed to the NEAREST head alone the malformed `5-K` head is never inspected \
+         at all — the opposite fail-open, and the reason the grammar arms take `heads`"
+    );
+    assert!(
+        term_5_head_defects(&merged_grammar.text, declared_5p, &roster).is_empty(),
+        "witness: read over the MERGED run the same head passes on its neighbour's text — the \
+         divergence this narrowing closes"
+    );
+
+    // ---- a zero-cardinality roster is a VALID declared outcome, and this leg
+    // EXERCISES that rather than asserting `EMPTY.is_empty()` — a tautology
+    // about a local constant, the same fixture-string shape the four legs above
+    // replaced. Against an empty roster a non-`5-P` head still carries no
+    // defect, so the roster arms cannot be satisfied by a cardinality FLOOR;
+    // and a `5-P` head reds as UNDECLARED, so a zero roster is a valid outcome
+    // exactly while nothing claims membership in it.
     const EMPTY: &[(&str, &str)] = &[];
+    let empty_roster: BTreeSet<&str> = EMPTY.iter().map(|(s, _)| *s).collect();
     assert!(
-        EMPTY.is_empty(),
-        "a zero roster is a valid declared outcome"
+        term_5_tag_defects(&k_ok, declared_5p, &empty_roster).is_empty(),
+        "a zero roster is a valid declared outcome: a non-`5-P` tag is unaffected by it"
+    );
+    assert_eq!(
+        term_5_tag_defects(&p_declared, declared_5p, &empty_roster),
+        vec![Term5Defect::PhaseOrderingUndeclared],
+        "and a `5-P` tag against a zero roster reds as UNDECLARED, so the outcome is valid \
+         only while no site claims membership"
     );
 
     // ---- THE TWO TERM-6 CLOSURE LIMBS, PAIRED AND AT PARITY. THE DEFECT THIS

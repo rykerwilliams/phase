@@ -1504,18 +1504,33 @@ pub(crate) fn resolving_object_controller(state: &GameState, entry: &StackEntry)
         // UNTOUCHED — this arm reads no by-default controller at all.
         Some(obj) if obj.zone == Zone::Stack && !recast => obj.controller,
         Some(_) | None => {
-            // CTRL read 5-P | absence=n/a | FIVE_P_ROSTER[0] — no production path
-            // pushes a controllerless object until PARENT-CHARTER phase 3c (a
-            // LATER RUN, not this charter's phase 3); no construct excludes the
-            // kind on EVERY inbound path (change_zone's call is 5-K on its own
-            // path, choose_from_zone's is not).
-            let by_default = entry.by_default_controller().expect(
+            // THE 5-P WARRANT'S MESSAGE IS A `const` SO THE READER AND ITS
+            // ASSERTION FIT ON ONE LINE, and that is a requirement of the
+            // classification grammar rather than a layout preference: the
+            // no-totaling prohibition is scoped to the reader's own line and the
+            // tail of its chained expression, so a spelling that pushes
+            // `.expect(` onto a line naming no reader would UNBIND the
+            // requirement (the reason the `.or(…).expect(…)` alternative is
+            // refused), and a spelling whose window closes only past the chain
+            // lookahead budget would leave the assertion inside a TRUNCATED
+            // window. Hoisted here, the window closes on the reader's own line.
+            const PHASE_ORDERING_WARRANT: &str =
                 "CR 112.2 / CR 113.8: PHASE-ORDERING WARRANT (5-P), NOT a kind warrant — no \
                  production path pushes a controllerless stack object until PARENT-CHARTER \
                  phase 3c, which is a LATER RUN and NOT this charter's phase 3 (that phase \
                  widens the field to Option and adds no push authority). Parent-charter 3c \
-                 MUST re-warrant, widen or refuse this site before it lands (FIVE_P_ROSTER).",
-            );
+                 MUST re-warrant, widen or refuse this site before it lands (FIVE_P_ROSTER).";
+            // THE ASSERTION IS SCOPED TO THE PATH THAT USES ITS VALUE. Placement
+            // stays (B) — inside this arm, never a common prologue, which is
+            // what term 5's own `5-P` clause forbids — but the read now sits in
+            // the FALLBACK expression rather than hoisted above the chain, so it
+            // no longer also evaluates on the sub-path where
+            // `incarnation_controller` answers `Some` and the by-default value
+            // is never used. Value-identical at this base
+            // (`StackEntry::controller` is `PlayerId`, so
+            // `by_default_controller()` is total and the `expect` cannot fire),
+            // and it narrows what parent-charter 3c inherits to exactly the
+            // expression the warrant covers.
             state
                 .resolving_stack_object
                 .filter(|object| object.object_id == entry.id)
@@ -1526,7 +1541,12 @@ pub(crate) fn resolving_object_controller(state: &GameState, entry: &StackEntry)
                         object.incarnation,
                     )
                 })
-                .unwrap_or(by_default)
+                // CTRL read 5-P | absence=n/a | FIVE_P_ROSTER[0] — no production
+                // path pushes a controllerless object until PARENT-CHARTER phase
+                // 3c (a LATER RUN, not this charter's phase 3); no construct
+                // excludes the kind on EVERY inbound path (change_zone's call is
+                // 5-K on its own path, choose_from_zone's is not).
+                .unwrap_or_else(|| entry.by_default_controller().expect(PHASE_ORDERING_WARRANT))
         }
     }
 }

@@ -5731,6 +5731,23 @@ mod tests {
             super::has_meaningful_priority_action(&state, &flat),
             "precondition: the classifier reaches the sac rung (loop firewall intact)"
         );
+        // THE PAIRED POSITIVE FOR THE EXCLUSION GUARD BELOW, and it is what makes
+        // that guard non-vacuous rather than a stronger spelling of it. The seat
+        // is MEASURED from this fixture, not assumed: `new_two_player` seats P0
+        // and P1, and the entry pushed above carries `controller: PlayerId(1)`.
+        assert_eq!(
+            // CTRL read 1a | absence=false | seat identity on a test guard. The
+            // question here is 1a ("is the top entry controlled by seat P1?"),
+            // whose canonical absence answer is FALSE, and the enclosing
+            // `assert_eq!` carries that answer through UNNEGATED — so an absent
+            // controller REDS at this line. That is the point of the pairing: it
+            // is the assertion that cannot pass on the input which satisfies the
+            // exclusion guard below vacuously.
+            state.stack.back().unwrap().by_default_controller(),
+            Some(PlayerId(1)),
+            "paired positive: the top of stack is P1's, so the exclusion guard below cannot be \
+             satisfied by an ABSENT controller"
+        );
         assert_ne!(
             // Sibling guard: the top of stack belongs to the opponent.
             // CTRL read 1b | absence=TRUE | THE ONE absence=true tag in this phase,
@@ -5738,12 +5755,21 @@ mod tests {
             // controlled by a seat other than P0?"), whose canonical absence answer is
             // FALSE; the enclosing `assert_ne!` NEGATES it, so absence makes the
             // assertion PASS. RIDER FIRES on a test assertion: this is a SIBLING GUARD,
-            // so an absent controller would satisfy it VACUOUSLY and the guard would
-            // stop guarding. Deliberately NOT converted to `controlled_by_other_seat`
-            // — that would flip the own-expression answer to false and RED this
-            // assertion on a phase-3 board, silently absorbing a phase-3 decision.
-            // DEFERRED(phase 3): strengthen to `== Some(opponent)` or add the paired
-            // positive.
+            // so an absent controller would satisfy it VACUOUSLY. Deliberately NOT
+            // converted to `controlled_by_other_seat` — that would flip the
+            // own-expression answer to false and RED this assertion on a phase-3
+            // board, silently absorbing a phase-3 decision.
+            // THE VACUITY IS CLOSED HERE RATHER THAN DEFERRED: the paired positive
+            // directly above reds on exactly the input that satisfies this line
+            // vacuously, so the two assertions together admit only a PRESENT
+            // controller that is P1's. The tag's own-expression answer is still
+            // TRUE and still carries its derivation, because what the pairing
+            // changes is the TEST's reachability and not this expression's value —
+            // which is why the repair neither reclassifies this site nor empties
+            // the population that grammar arm ranges over. (Said without the
+            // literal tag token on purpose: this file is a walked census root,
+            // so spelling it in prose would make a grep-keyed count of that
+            // population read 2 where the population is 1.)
             state.stack.back().unwrap().by_default_controller(),
             Some(PlayerId(0)),
             "top of stack is the opponent's, so the own-stack shortcut is not under test"

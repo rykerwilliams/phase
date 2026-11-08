@@ -3874,6 +3874,33 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
                 // closed at drop / skip / propagate. (`rustc`'s own `help` at
                 // this line suggests `base.expect("REASON")` — assert-on-absence,
                 // the one repair the vocabulary reds.)
+                //
+                // WHAT SKIP LEAVES BEHIND, STATED BECAUSE "SEEDS NO SEAT" IS
+                // EASILY READ AS "LEAVES NO SEAT" AND THE TWO ARE DIFFERENT.
+                // The object's seat field is not cleared anywhere on this path,
+                // so a skipped seed PRESERVES THE PRIOR PASS'S SEAT — including a
+                // layer-2 control change this pass would otherwise have reset,
+                // which is the STICKY ONE-SHOT the pre-loop comment above
+                // measures. MEASURED over this file: the pass's only other
+                // writes to a stack object's `controller` are
+                // `ContinuousModification::ChangeController`'s layer-2 APPLY,
+                // which is the change being reset and not a reset, and
+                // `reset_recipient_to_base`, the pass's single "back to base"
+                // authority — reached only from the phased-in BATTLEFIELD id
+                // loop and from the incremental RECIPIENT set, never from this
+                // stack enumeration. (`seed_live_characteristics_from_base`,
+                // which that authority calls, writes no controller at all.) So
+                // nothing downstream of a skip restores the CR 112.2 default.
+                // UNREACHABLE AT THIS BASE — `StackEntry::controller` is
+                // `PlayerId`, so `base` is always `Some` and this branch cannot
+                // be taken — which is exactly why the behavioural choice is NOT
+                // made here. CONSIDERED AND REFUSED ON SCOPE: choosing an
+                // absence behaviour that CLEARS (to the owner fallback, as the
+                // zone-exit path does) is a real behaviour change, and this
+                // phase's whole claim is behavioural identity. PHASE 3 owns the
+                // choice, being the phase that widens the field and so makes the
+                // branch expressible at all; PARENT-CHARTER 3c is the first
+                // phase at which a production board can supply the input.
                 if let Some(base) = base {
                     obj.controller = base; // NEW
                 }

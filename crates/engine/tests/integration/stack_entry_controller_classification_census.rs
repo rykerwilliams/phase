@@ -3629,10 +3629,18 @@ fn bucket_a_is_empty_of_undeclared_members() {
     }
 
     // HOSTILE 1, AND THE ROW MUST NOT DEMAND ITS ROUTING. The routed write's
-    // sibling two lines below assigns a `GameObject`'s same-named field — a
-    // DIFFERENT type's field, outside this phase's governed class entirely — and
-    // it STAYS RAW. Pinned in BOTH directions by one count: route the sibling and
-    // this drops to 0; un-route the `StackEntry` write and it rises to 2.
+    // sibling — THE NEXT STATEMENT AFTER IT, and the one whose trimmed code is
+    // the `.controller = P1;` spelling this arm counts just below — assigns a
+    // `GameObject`'s same-named field: a DIFFERENT type's field, outside this
+    // phase's governed class entirely, and it STAYS RAW. Named by the SPELLING
+    // THIS ARM ASSERTS and by statement order, never by a line distance: the
+    // earlier wording said "two lines below", which was a figure no assertion
+    // here pinned, which the in-code comment standing between the two writes
+    // had already falsified, and which `rustfmt` could falsify again at any
+    // time since it owns line boundaries. Reformulated rather than re-snapshotted
+    // for that reason — a refreshed distance is the same defect one edit later.
+    // Pinned in BOTH directions by one count: route the sibling and this drops
+    // to 0; un-route the `StackEntry` write and it rises to 2.
     let tg = resolve_rel("phase-ai/src/tactical_gate.rs").expect("resolve tactical_gate");
     let tg_src = std::fs::read_to_string(&tg).unwrap_or_else(|e| panic!("read {tg:?}: {e}"));
     let raw_siblings = tg_src
@@ -3647,9 +3655,20 @@ fn bucket_a_is_empty_of_undeclared_members() {
     );
 
     // THE CONDITION ITSELF, STATED AS WHAT THIS ARM ACTUALLY PINS AND NOT WIDER.
-    // The two terms below are a measurement of ROUTING and a constant: the three
-    // routed spellings are counted in the tree (four occurrences), and the
-    // declarations are `BUCKET_A_DECLARED.len()`. Neither term is a measurement of
+    // The two terms below are a measurement of ROUTING and a constant: `routed_total`
+    // is the sum of EVERY `BUCKET_A_ROUTED` member's occupancy AS COUNTED IN THE TREE
+    // by the loop above — one term per member, at whatever cardinality that constant
+    // then holds — and the second term is `BUCKET_A_DECLARED.len()`. ONLY THEIR SUM IS
+    // NAMED HERE, AND IT IS NAMED BY THE `assert_eq!` BELOW RATHER THAN BY THIS
+    // COMMENT, so editing `BUCKET_A_ROUTED` — adding a member, re-splitting an
+    // occupancy, or moving a site between the two lists — REDS THIS ARM rather than
+    // falsifying a sentence. The SPLIT is the phase's result and is deliberately not
+    // restated as a pair of figures, which is both `BUCKET_A_ROUTED`'s own stated rule
+    // ("keyed on the SPELLING and its measured occupancy, never on a line") and this
+    // arm's rustdoc. An earlier draft of this sentence restated it anyway, and BOTH of
+    // its figures were false at the commit that introduced them — inside the arm built
+    // to prevent exactly that. A PER-LIST FIGURE IN A COMMENT THAT NOTHING ASSERTS IS
+    // THE DEFECT, NOT ITS WORDING. Neither term is a measurement of
     // raw occupancies anywhere, so this arm CANNOT SEE A NEW ONE — the reader key
     // is `READER_NEEDLES`-only, `raw_write_occurrences` finds assignments rather
     // than reads, and `defining_module_occurrences` is scoped to the declaring

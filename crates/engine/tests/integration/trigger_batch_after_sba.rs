@@ -1678,6 +1678,43 @@ fn elimination_keeps_the_survivors_batch_whole() {
             "{mode:?}"
         );
         assert_eq!(prompt.ai_orders, 2, "{mode:?}");
+        // THE PAIRED POSITIVE FOR THE EXCLUSION ASSERTION BELOW, and it is what
+        // makes that assertion non-vacuous rather than a stronger spelling of it.
+        // `Snapshot::controllers` is built from `by_default_controller()`, so when
+        // the field widens, an entry whose controller has gone ABSENT reads `None`
+        // — and `contains(&Some(P1))` CANNOT SEE a `None`. The exclusion below
+        // would then pass while asserting NOTHING, in precisely the elimination
+        // scenario that produces absence. So absence is excluded here, UNNEGATED,
+        // rather than deferred: the second assertion reds on exactly the input
+        // that satisfies the exclusion vacuously. Note the shape, because the
+        // widening's declared inheritance is keyed to assertions that can become
+        // `None == None`: this one fails open through `None != Some(P1)` instead.
+        //
+        // The first assertion is the reach-guard and it is DEFINITIONAL rather
+        // than observed: this test's own premise, asserted immediately above, is
+        // that the surviving batch is P0's, so some priority snapshot must carry a
+        // PRESENT P0 reading. Without it, `all` over an empty population would
+        // pass vacuously too, and the pair would close one vacuity by opening
+        // another. Both messages print the ENUMERATION rather than a count, so a
+        // future failure reports which reading moved instead of only that one did.
+        let readings: Vec<Option<PlayerId>> = trace
+            .priorities
+            .iter()
+            .flat_map(|s| s.controllers.iter().copied())
+            .collect();
+        assert!(
+            readings.contains(&Some(P0)),
+            "reach-guard: the surviving batch is P0's, so some stacked entry must \
+             read a PRESENT P0 controller; without one the exclusion below ranges \
+             over nothing. Readings: {readings:?} ({mode:?})"
+        );
+        assert!(
+            readings.iter().all(Option::is_some),
+            "paired positive: no priority snapshot may carry an ABSENT controller, \
+             because an absent one satisfies the exclusion below VACUOUSLY — \
+             `None` is not `Some(P1)`, so the exclusion cannot see it. \
+             Readings: {readings:?} ({mode:?})"
+        );
         assert!(
             trace
                 .priorities

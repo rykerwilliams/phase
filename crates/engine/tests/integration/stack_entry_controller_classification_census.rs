@@ -681,9 +681,11 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
          routed without destroying what they measure. Like the term-3 bridge above it \
          reads the field DIRECTLY and DELIBERATELY, so phase 3's widening is a COMPILE \
          ERROR in this one body rather than a silent totaling at each instrument. It is \
-         NOT the term-3 bridge and must not become an eighth caller of it: that \
-         function's rustdoc enumerates its own seven representation destinations and \
-         declares its own deletion. Its one admissible caller class, the closure rule \
+         NOT the term-3 bridge and must not become a caller of it: that function's \
+         rustdoc states its own caller class as a RULE — every caller outside its own \
+         unit tests is a representation destination — and declares its own deletion; \
+         neither that rustdoc nor this entry carries a caller COUNT, because no test \
+         asserts one. Its one admissible caller class, the closure rule \
          for any further caller, and the reason its spelling is deliberately absent from \
          `READER_NEEDLES` are stated in its own rustdoc and cited here by reference \
          rather than duplicated.",

@@ -21869,23 +21869,38 @@ impl StackEntry {
     /// not a CR 112.2/113.8 kind warrant, and it is deliberately not spelled as
     /// one.
     ///
-    /// DEFERRED: every caller is a representation destination that widens to
-    /// `Option<PlayerId>` later, and ALL SEVEN widen in PHASE 3 — the display
-    /// projection, the resolution fence, the manabrew encode, the LLM seat label,
-    /// the LLM decision fingerprint, the scenario render, and the
+    /// DEFERRED: every caller OUTSIDE this function's own unit tests is a
+    /// representation destination that widens to `Option<PlayerId>` in PHASE 3 —
+    /// the display projection, the resolution fence, the manabrew encode, the LLM
+    /// seat label, the LLM decision fingerprint, the scenario render, and the
     /// replay-invariant error payload. The last three are compiler-forced
     /// standing-class additions to phase 3's materialized scope rather than
     /// entries in its frozen scope rule. Its call-site set is therefore a SINGLE
     /// later phase's enumerable worklist, and each call site's tag names that
     /// phase.
     ///
+    /// **STATED AS THAT RULE AND CARRYING NO COUNT, deliberately and per this
+    /// file's standing convention** (the same convention `replace_controller`
+    /// below states in terms: a population with its exception rather than a
+    /// figure). An earlier draft read "every caller is a representation
+    /// destination … ALL SEVEN", and it was false on the caller limb: the
+    /// accessor family's own `#[cfg(test)] mod
+    /// by_default_controller_accessor_family` further down this file calls this
+    /// function too, and those callers are not representation destinations. No
+    /// test asserts any figure in this rustdoc, so a count here is exactly the
+    /// claim that goes stale silently — which is how that draft survived. The
+    /// destination list above IS the phase-3 worklist, each call site carries its
+    /// own `CTRL` tag naming that phase, the test callers carry one each, and the
+    /// deletion is compiler-forced at every caller including those two, so phase 3
+    /// loses no work by this rustdoc stating a rule instead of a total.
+    ///
     /// NOT the payload reader. `controller_for_unwidened_instrument` below is the
     /// OTHER bare-`PlayerId` reader of this field, and the two do not overlap:
     /// this one serves REPRESENTATION destinations, that one serves a declared
     /// INSTRUMENT that must observe the payload. Neither is the other's
-    /// overflow, and an eighth caller of THIS shape would falsify the
-    /// "ALL SEVEN" enumeration above and obstruct the deletion phase 3 is
-    /// chartered to perform.
+    /// overflow, and a caller of THIS shape that is NOT a representation
+    /// destination would falsify the RULE above and obstruct the deletion
+    /// phase 3 is chartered to perform.
     ///
     /// THE ONLY ADMISSIBLE REPAIR OF THIS FUNCTION IS ITS DELETION, once the last
     /// destination has widened. Phase 3's widening makes `-> PlayerId` fail to
@@ -21954,9 +21969,9 @@ impl StackEntry {
     /// **NOT `controller_for_unwidened_representation`** (above), whose rustdoc
     /// declares its own caller set and its own deletion. No member of THIS class
     /// is a representation destination and none widens in phase 3 the way those
-    /// seven do; widening the replica's fold is precisely the defect the replica
-    /// exists to detect. The two rustdocs cross-reference so neither reads as
-    /// the other's overflow.
+    /// destinations do; widening the replica's fold is precisely the defect the
+    /// replica exists to detect. The two rustdocs cross-reference so neither
+    /// reads as the other's overflow.
     ///
     /// **It may NOT be spelled as an assertion on the `Option`.**
     /// `by_default_controller().expect(..)` restores the payload but mints an

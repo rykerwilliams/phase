@@ -2954,9 +2954,9 @@ fn production_scorer_rejects_only_an_identical_pending_animation() {
             .state()
             .stack
             .iter()
-            .map(|entry| entry.controller)
+            .map(|entry| entry.by_default_controller())
             .collect::<Vec<_>>(),
-        vec![P0, P1],
+        vec![Some(P0), Some(P1)],
         "reach guard: the bolt sits above the pending animation"
     );
     let issued_now = engine::ai_support::legal_actions(runner.state());
@@ -3095,9 +3095,9 @@ fn answer_the_animation(
             .state()
             .stack
             .iter()
-            .map(|entry| entry.controller)
+            .map(|entry| entry.by_default_controller())
             .collect::<Vec<_>>(),
-        vec![P0, P1],
+        vec![Some(P0), Some(P1)],
         "reach guard: P1's spell sits above the pending animation"
     );
     assert!(
@@ -3326,9 +3326,9 @@ fn shielded_nexus_under_vitalize(damage: u32) -> (GameRunner, ObjectId, GameActi
             .state()
             .stack
             .iter()
-            .map(|entry| entry.controller)
+            .map(|entry| entry.by_default_controller())
             .collect::<Vec<_>>(),
-        vec![P0, P0, P1],
+        vec![Some(P0), Some(P0), Some(P1)],
         "reach guard: the bolt sits above Vitalize and the pending animation"
     );
     assert!(
@@ -3426,9 +3426,9 @@ fn wildspeaker_over_a_pending_nexus(armodon: bool) -> (GameRunner, GameAction) {
             .state()
             .stack
             .iter()
-            .map(|entry| entry.controller)
+            .map(|entry| entry.by_default_controller())
             .collect::<Vec<_>>(),
-        vec![P0, P0, P1],
+        vec![Some(P0), Some(P0), Some(P1)],
         "reach guard: the bolt sits above the spell and the pending animation"
     );
     assert!(

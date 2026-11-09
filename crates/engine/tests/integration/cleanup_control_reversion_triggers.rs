@@ -186,7 +186,8 @@ fn kharn_reversion_trigger_is_stacked_in_the_cleanup_step() {
     assert_eq!(state.stack.len(), 1, "exactly one reversion trigger");
     assert_eq!(state.stack[0].source_id, kharn);
     assert_eq!(
-        state.stack[0].controller, P1,
+        state.stack[0].by_default_controller(),
+        Some(P1),
         "CR 603.10d: the player who lost control controls the ability"
     );
     assert_eq!(controller(&runner, kharn), P0, "REACH: control reverted");
@@ -329,12 +330,12 @@ fn reversions_in_both_directions_stack_apnap_in_cleanup() {
         state.stack[0].source_id, kharn,
         "the active player's trigger is placed first (bottom, CR 603.3b)"
     );
-    assert_eq!(state.stack[0].controller, P1);
+    assert_eq!(state.stack[0].by_default_controller(), Some(P1));
     assert_eq!(
         state.stack[1].source_id, scepter,
         "the nonactive player's trigger is placed last (top)"
     );
-    assert_eq!(state.stack[1].controller, P0);
+    assert_eq!(state.stack[1].by_default_controller(), Some(P0));
     assert_eq!(controller(&runner, kharn), P0, "REACH: Khârn reverted");
     assert_eq!(
         controller(&runner, scepter),
@@ -546,7 +547,7 @@ fn kharn_reversion_with_discard_stacks_once_after_the_discard() {
         1,
         "exactly one Khârn trigger, not a second copy from the pipeline"
     );
-    assert_eq!(state.stack[0].controller, P1);
+    assert_eq!(state.stack[0].by_default_controller(), Some(P1));
 
     runner.advance_until_stack_empty();
     assert_eq!(

@@ -100,7 +100,7 @@ fn announce_targeted(
         .back()
         .expect("activation on the stack");
     // CR 113.8: the stacked ability retains the activator's authority.
-    assert_eq!(entry.controller, player);
+    assert_eq!(entry.by_default_controller(), Some(player));
     assert!(
         matches!(&entry.kind, StackEntryKind::ActivatedAbility { source_id, ability }
         if *source_id == source && ability.controller == player
@@ -438,8 +438,8 @@ fn jade_keeps_activator_when_memnarch_steals_its_source() {
                     .stack
                     .back()
                     .expect("Jade still on stack")
-                    .controller,
-                P0
+                    .by_default_controller(),
+                Some(P0)
             );
             choose_source(&mut b);
         }

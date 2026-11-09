@@ -138,7 +138,17 @@ fn real_cast_journals_an_exact_put_stack_push() {
     );
     assert_eq!(push.entry.id, spell);
     assert_eq!(push.entry.source_id, landed.source_id);
-    assert_eq!(push.entry.controller, landed.controller);
+    // CR 112.2: "A spell's controller is, by default, the player who put it on
+    // the stack. Every spell has a controller." Both sides read the snapshotted
+    // by-default fact through the accessor, so the equality is `Option`-vs-
+    // `Option`; the presence assertion is what keeps `None == None` from
+    // satisfying it once phase 3 makes an absent controller representable.
+    let landed_controller = landed.by_default_controller();
+    assert!(
+        landed_controller.is_some(),
+        "CR 112.2: the landed spell has a by-default controller"
+    );
+    assert_eq!(push.entry.by_default_controller(), landed_controller);
 
     // A cast is two-phase, and this family covers only the first phase.
     // `announce_spell_on_stack` pushes at CR 601.2a with `ability: None` and
@@ -227,7 +237,10 @@ fn real_cast_journals_an_exact_put_stack_push() {
 
     // Fail-closed: the recorded controller must still be in the game.
     let mut stranger = push.clone();
-    stranger.entry.controller = PlayerId(99);
+    // Routed through the single write authority. This fixture seats a stranger
+    // and is NOT a CR 901.10b planar handoff, so it carries no call-site kind
+    // guard — the authority's own DEFERRED(phase 4) population.
+    stranger.entry.replace_controller(PlayerId(99));
     let mut fresh = runner.state().clone();
     fresh.stack.clear();
     assert!(

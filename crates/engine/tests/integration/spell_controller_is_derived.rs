@@ -418,7 +418,8 @@ fn entry_controller_is_never_written_by_the_seed() {
 
     let entry = state.stack.back().unwrap();
     assert_eq!(
-        entry.controller, caster,
+        entry.by_default_controller(),
+        Some(caster),
         "StackEntry.controller (the CR 112.2 by-default value) must never be written by the seed"
     );
     assert_eq!(
@@ -454,7 +455,7 @@ fn spell_cast_from_a_zone_its_caster_does_not_own_is_controlled_by_the_caster() 
     // REACH GUARD: the spell actually reached the stack under the caster.
     assert_eq!(state.stack.len(), 1, "the spell must be on the stack");
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(entry.controller, caster);
+    assert_eq!(entry.by_default_controller(), Some(caster));
 
     assert_eq!(
         stack_object_controller(&state, &entry),
@@ -578,7 +579,10 @@ mod origin_zone_arrival_mark {
         );
         // The stack-arrival reach guard for this origin: the spell actually
         // reached the stack under the caster.
-        assert_eq!(state.stack.back().unwrap().controller, caster);
+        assert_eq!(
+            state.stack.back().unwrap().by_default_controller(),
+            Some(caster)
+        );
     }
 
     /// ④ HAND — POSITIVE CONTROL, on the mechanism: a hand cast must
@@ -1667,7 +1671,7 @@ fn cr800_4a_caster_leaving_leaves_a_stolen_spell_under_its_surviving_thief() {
     // REACH GUARD: all three players distinct before elimination — the only
     // shape that discriminates this row.
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(entry.controller, caster);
+    assert_eq!(entry.by_default_controller(), Some(caster));
     assert_eq!(state.objects[&spell].owner, owner);
     assert_eq!(stack_object_controller(state, &entry), Some(thief));
 
@@ -1712,7 +1716,7 @@ fn cr800_4a_a_leavers_spell_on_a_survivors_card_is_exiled() {
 
     // REACH GUARD: entry present, owner is the survivor, no theft in play.
     let entry = state.stack.back().unwrap().clone();
-    assert_eq!(entry.controller, caster);
+    assert_eq!(entry.by_default_controller(), Some(caster));
     assert_eq!(state.objects[&spell].owner, owner);
     assert_eq!(stack_object_controller(state, &entry), Some(caster));
 
@@ -2327,7 +2331,8 @@ fn stack_entry_detail_reports_the_live_controller() {
     );
     let entry = state.stack.back().unwrap();
     assert_eq!(
-        entry.controller, caster,
+        entry.by_default_controller(),
+        Some(caster),
         "the wire StackEntry.controller stays the by-default caster"
     );
 }
@@ -2434,7 +2439,8 @@ mod paused_permanent_spell_keeps_the_cast_time_controller_for_keep_riders {
             "fixture invariant: the steal must have applied before resolve_top runs"
         );
         assert_eq!(
-            entry.controller, caster,
+            entry.by_default_controller(),
+            Some(caster),
             "fixture invariant: entry.controller is unaffected by the steal (CR 112.2)"
         );
         (state, spell)

@@ -436,7 +436,7 @@ fn sponsor_with_published_trigger() -> (GameRunner, ObjectId, ObjectId, ObjectId
             .last()
             .expect("ETB published by the cast");
         assert_eq!(trigger.source_id, sponsor);
-        assert_eq!(trigger.controller, P0);
+        assert_eq!(trigger.by_default_controller(), Some(P0));
         assert!(matches!(
             trigger.kind,
             engine::types::game_state::StackEntryKind::TriggeredAbility { .. }
@@ -502,7 +502,7 @@ fn scholarship_sponsor_trigger_retains_controller_after_source_control_changes()
     source.base_controller = Some(P2);
     source.controller = P2;
     // CR 603.3a: changing source control does not rebind the stack trigger.
-    assert_eq!(runner.state().stack[0].controller, P0);
+    assert_eq!(runner.state().stack[0].by_default_controller(), Some(P0));
     for _ in 0..3 {
         runner.act(GameAction::PassPriority).unwrap();
     }

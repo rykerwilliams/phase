@@ -147,7 +147,7 @@ fn waiting_for_player_flips_controller_opponent_across_slots_and_controller_keep
     }
     let stack_entry = runner.state().stack.last().expect("spell is on the stack");
     assert_eq!(
-        stack_entry.controller, P0,
+        stack_entry.by_default_controller(), Some(P0),
         "CR 115.1: the spell is controlled by its controller, not the opponent who announced a slot"
     );
 
@@ -354,7 +354,7 @@ fn controller_chooses_non_first_opponent_as_announcer_in_three_player_game() {
 
     // CR 115.1: the spell is controlled by its controller, not the announcer.
     let stack_entry = runner.state().stack.last().expect("spell is on the stack");
-    assert_eq!(stack_entry.controller, P0);
+    assert_eq!(stack_entry.by_default_controller(), Some(P0));
 }
 
 /// CR 601.2c + CR 115.1 (#4349): the controller may name DIFFERENT opponents for
@@ -475,7 +475,7 @@ fn controller_may_choose_different_announcing_opponents_per_effect() {
 
     // CR 115.1: the spell is controlled by its controller, not either announcer.
     let stack_entry = runner.state().stack.last().expect("spell is on the stack");
-    assert_eq!(stack_entry.controller, P0);
+    assert_eq!(stack_entry.by_default_controller(), Some(P0));
 }
 
 /// R4i — CR 601.2c + CR 115.10a: the announcing opponent is CHOSEN by the spell's
@@ -579,5 +579,5 @@ fn announcer_offer_excludes_a_phased_out_opponent_at_both_mints() {
             .expect("each slot announces its target");
     }
     let stack_entry = runner.state().stack.last().expect("spell is on the stack");
-    assert_eq!(stack_entry.controller, P0);
+    assert_eq!(stack_entry.by_default_controller(), Some(P0));
 }

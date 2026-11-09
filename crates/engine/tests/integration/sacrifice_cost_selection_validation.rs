@@ -105,7 +105,7 @@ fn finish_payoff(runner: &mut GameRunner, source: ObjectId, paid: &[ObjectId]) {
     assert_eq!(runner.state().stack.len(), 1);
     let entry = runner.state().stack.back().unwrap();
     assert_eq!(entry.source_id, source);
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     let ability = entry.ability().expect("payment payoff ability");
     assert_eq!(ability.source_id, source);
     assert_eq!(ability.controller, P0);

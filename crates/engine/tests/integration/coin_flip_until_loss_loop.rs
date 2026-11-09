@@ -380,7 +380,7 @@ fn combat_trigger_on_the_stack_is_a_complete_until_loss_run() {
         assert_eq!(runner.state().stack.len(), 1, "{name}: one trigger");
         let top = runner.state().stack.back().expect("trigger on the stack");
         assert_eq!(top.source_id, source, "{name}");
-        assert_eq!(top.controller, P0, "{name}");
+        assert_eq!(top.by_default_controller(), Some(P0), "{name}");
         let StackEntryKind::TriggeredAbility { ability, .. } = &top.kind else {
             panic!(
                 "{name}: the stack entry is a triggered ability, got {:?}",
@@ -512,7 +512,8 @@ fn a_player_triggers_fire_for_the_flipper_but_you_triggers_do_not() {
     assert_eq!(runner.state().stack.len(), 4, "two triggers per Zndrsplt");
     let top = runner.state().stack.back().expect("a trigger on top");
     assert_eq!(
-        top.controller, P1,
+        top.by_default_controller(),
+        Some(P1),
         "CR 603.3b: the NAP's triggers go on last"
     );
     assert_eq!(top.source_id, p1_zndrsplt);

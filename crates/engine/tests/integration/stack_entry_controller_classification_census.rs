@@ -77,26 +77,36 @@
 //!   Its *precision* is measured and is currently perfect; its *recall* is not
 //!   measured, and the charter's obligation is about recall. MEASURED at this
 //!   base over the declaring file's code halves — `.controller` field-token hits
-//!   by receiver name: **23 hits**, `ability` ×4, `lki` ×4, `object` ×4,
-//!   `self` ×3, `attachment` ×2, and six singletons (`record`, `drain`, `x`,
+//!   by receiver name: **24 hits**, `ability` ×4, `lki` ×4, `object` ×4,
+//!   `self` ×4, `attachment` ×2, and six singletons (`record`, `drain`, `x`,
 //!   `y`, `victim_object`, `fence`). Every non-`self` receiver is a different
-//!   type, and the three `self` hits are exactly the three
-//!   `EXEMPT_DEFINING_MODULE` bodies (`by_default_controller`,
-//!   `controller_for_unwidened_representation`, `replace_controller`), which is
-//!   why admitting `self` costs zero precision.
+//!   type, and the `self` hits are exactly the `EXEMPT_DEFINING_MODULE` bodies
+//!   (`by_default_controller`, `controller_for_unwidened_representation`,
+//!   `controller_for_unwidened_instrument`, `replace_controller`), which is why
+//!   admitting `self` costs zero precision. **Stated as that IDENTITY rather
+//!   than as a count**, deliberately: the figure moved by one the moment phase 1
+//!   added a reader to the family, and the identity is what the precision claim
+//!   actually rests on.
 //!
 //!   **THE WHITELIST'S RECALL IS NOW A NUMBER RATHER THAN AN ESTIMATE, measured
 //!   against a population whose membership is independently known.** Run the
-//!   same receiver rule over bucket (a)'s own three `BUCKET_A_DECLARED`
-//!   coordinates — governed-field reads established by adjudication, not by this
-//!   rule — and it finds **1 of the 3**. It matches `entry.controller.hash(` and
-//!   misses BOTH `Some(announcement.controller)` sites, because `announcement`
-//!   is not a whitelisted receiver name. So the recall gap is not hypothetical
-//!   and not small: on the one population where the answer is known
-//!   independently, this rule sees a third of it. (That measurement is over
-//!   bucket (a)'s roots rather than the declaring file, so it bounds the SHARED
-//!   receiver rule, which is what both this bullet and the writer-key bullet
-//!   above rest on — the declaring file's own recall remains unmeasured.)
+//!   same receiver rule over the three coordinates `BUCKET_A_DECLARED` held at
+//!   this phase's BASE — governed-field reads established by adjudication, not
+//!   by this rule — and it finds **1 of the 3**. It matched
+//!   `entry.controller.hash(` and missed BOTH `Some(announcement.controller)`
+//!   sites, because `announcement` is not a whitelisted receiver name. So the
+//!   recall gap is not hypothetical and not small: on the one population where
+//!   the answer is known independently, this rule sees a third of it.
+//!   **The measurement is anchored to the BASE and not to the current register,
+//!   and it does not expire with it:** phase 1 has since ROUTED all three
+//!   (they are `BUCKET_A_ROUTED` members now, see that constant), so the
+//!   register is empty here — but a recall figure is a property of the RULE
+//!   measured against a known population, not of the list that happened to name
+//!   that population, and nothing about routing the three makes the rule see
+//!   `announcement` any better. (That measurement is over bucket (a)'s roots
+//!   rather than the declaring file, so it bounds the SHARED receiver rule,
+//!   which is what both this bullet and the writer-key bullet above rest on —
+//!   the declaring file's own recall remains unmeasured.)
 //!
 //!   Direction: **fail-open.** Closed by **phase 3's widening, NOT by phase 2's
 //!   privatization** — privacy never binds the declaring module, so the only
@@ -178,37 +188,69 @@
 //!   one** member —
 //!   `engine-wasm/src/lib.rs:4323`, `entry.controller = PlayerId(0);`, inside
 //!   `#[cfg(test)] mod restored_card_db_requirements_tests`, a legacy-state
-//!   fixture builder. It is a real bypass of the write authority and is NOT
-//!   exempted here, because exempting a genuine bypass would be a suppression and
-//!   the file is outside this phase's frozen scope. Direction: **fail-open**, for
-//!   one named site. Closed by **phase 2's privatization** in the strongest
-//!   available way: once the field is private, an out-of-crate assignment cannot
-//!   compile *even from a `cfg(test)` module*, so phase 2 inherits this
-//!   coordinate as work it must route rather than as a hole it must re-find.
+//!   fixture builder. It was a real bypass of the write authority and was NOT
+//!   exempted, because exempting a genuine bypass would be a suppression.
+//!   Direction: **fail-open**, for one named site.
+//!
+//!   **REACH OF THIS MEASUREMENT, DECLARED, because the bullet rested on it and
+//!   named no limit.** The receiver-whitelist-plus-index sweep above covered the
+//!   **`src`** of the thirteen non-walked crates and **NOT their test trees**, so
+//!   a raw assignment in a non-walked crate's `tests/` is outside it — and
+//!   `crates/phase-ai/tests/` and `crates/state-codec/tests/`, two roots charter
+//!   revision 1 admits, are exactly two such trees. Direction: **fail-open.**
+//!   Closed by **phase 2's `E0616` green tree over DIRECT FIELD ACCESSES**, which
+//!   binds in a test target of any crate, that target linking the lib as an
+//!   extern crate. (This is a reach limit of the SWEEP, not a defect in the
+//!   boundary claim: no raw assignment was found in any non-walked crate's
+//!   `tests/`, and phase 1's rename pass over every locally buildable member
+//!   found none there either.)
+//!
+//!   **ROUTED IN PHASE 1** (charter revision 1, superseding the frozen scope
+//!   rule's "constructions only" statement for this crate, which was false of it
+//!   by omission of the write). An earlier draft of these sentences handed the
+//!   coordinate to **phase 2** as work it must route. That attribution is
+//!   falsified: routing a raw assignment requires naming `replace_controller()`,
+//!   phase 1's net-new write authority, and phase 2 is barred from accessor
+//!   semantics and narrowing vocabulary — so no phase but phase 1 could do it.
+//!   Phase 2's privatization remains the **COMPLETENESS PROOF** — once the field
+//!   is private an out-of-crate assignment cannot compile *even from a
+//!   `cfg(test)` module* — and a surviving red there is a **PHASE-1 ESCAPE,
+//!   reported and not rewritten.**
 //! * **THE READER KEY'S BLINDNESS TO A RAW FIELD READ IN AN INLINE
 //!   `#[cfg(test)]` MODULE.** This module declares such modules **IN** the
 //!   population (above), while the reader key is keyed on the accessor's **call
 //!   spellings** — each an identifier immediately followed by `(`, with a leading
 //!   dot required by only SOME of the needles — so a bare `entry.controller` read
 //!   in one of them names no accessor and is **invisible to the key**. The
-//!   *"Reads and raw writes in a test root"* residual below does **not** reach
-//!   these: it scopes itself to `crates/engine/tests/`. So
+//!   direct-field-access residual below **now DOES reach these, and that is the
+//!   point of re-keying it to the MECHANISM.** An earlier draft of this sentence
+//!   said it did not, because that bullet then scoped itself to the string
+//!   `crates/engine/tests/`; re-keyed, its mechanism is any direct field access
+//!   from outside the declaring module and its descendants, which these inline
+//!   modules are. The two bullets therefore AGREE rather than overlap by
+//!   accident: both attribute them to **phase 2's privatization under `E0616`**.
+//!   The one part the mechanism excludes is the declaring module and its
+//!   descendants — the declaring file's OWN inline test modules — which privacy
+//!   never binds and which are phase 3's under `E0308`, exactly as the
+//!   three-limb split below says. So
 //!   `every_population_member_carries_a_classification` passing over these
 //!   modules is **correct behaviour of a key that cannot see them — not evidence
 //!   that they are absent**, and that tension was previously undeclared.
 //!   **Cause: NEEDLE SHAPE, not reach** — the key does walk these files.
-//!   Direction: **fail-OPEN.** What is RECORDED of this blind spot is
-//!   `BUCKET_A_DECLARED`, the three un-routable survivors, plus
-//!   `BUCKET_A_ROUTED`'s pinned spellings — seven between them, and **that seven
-//!   is this phase's ROUTING-PASS BOOKKEEPING RESIDUE: the sites the pass
-//!   happened to encounter and decide about. IT IS NOT A CARDINALITY OF THIS
-//!   BLIND SPOT, and no cardinality of this blind spot may be inferred from
-//!   it.** The class is strictly larger — measured at the phase base, with its
+//!   Direction: **fail-OPEN.** What is RECORDED of this blind spot is the UNION
+//!   of `BUCKET_A_DECLARED` (un-routable survivors — empty at this base, phase 1
+//!   having routed all three through the payload reader) and `BUCKET_A_ROUTED`'s
+//!   pinned spellings, and **that union is this phase's ROUTING-PASS BOOKKEEPING
+//!   RESIDUE: the sites the pass happened to encounter and decide about. IT IS
+//!   NOT A CARDINALITY OF THIS BLIND SPOT, and no cardinality of this blind spot
+//!   may be inferred from it** — nor from how the union happens to SPLIT between
+//!   the two lists, which moves whenever a site routes. The class is strictly
+//!   larger — measured at the phase base, with its
 //!   bounds and their instruments, in
 //!   `bucket_a_is_empty_of_undeclared_members`'s rustdoc — and sizing it needs
 //!   the receiver's TYPE, which no key here can see. A phase 2 or phase 3 planner
 //!   inheriting this residual by name must size its own work from that
-//!   measurement, never from the seven. **It is not a new gap class:** it is the
+//!   measurement, never from that union's size. **It is not a new gap class:** it is the
 //!   *same* blindness the **defining-module
 //!   field key** was invented to cover (see that key's note above, which says so
 //!   in its own words), and that key closes it for **exactly one FILE** — not,
@@ -266,27 +308,54 @@
 //!   population it finds. **No ratio and no magnitude is written here**, for the
 //!   reason the reader key's own note gives: the governed subset is not separable
 //!   by any instrument in this file, so neither figure is regenerable.
-//! * **Reads and raw writes in a test root, attributed TOGETHER to phase 2 —
-//!   and the two superseded drafts are kept here because this bullet got the
-//!   same thing wrong twice, in the same direction.** Draft one attributed BOTH
-//!   halves to phase 3. Draft two corrected the writes to phase 2 and left the
-//!   reads at phase 3, calling itself a SPLIT attribution — and the sentence it
-//!   wrote for its writes ("a test target links the library as an extern crate")
-//!   is precisely the reason the READS move too. It diagnosed the defect in one
-//!   half and did not apply it to the other. There is no split: ONE mechanism
-//!   closes both. `crates/engine/tests/` carries `StackEntry` **reads** and **raw
-//!   writes**, and the frozen scope admits that root only for this module and
-//!   its `mod` line. Direction: **fail-open here**, attributed as follows:
-//!   - **reads AND raw writes → phase 2's privatization**, NOT phase 3, under
-//!     **ONE instrument: `E0616`.** A test target links the library as an extern
-//!     crate, so a private field is neither readable nor assignable there —
-//!     exactly as from `engine-wasm` — which is the same reasoning the
-//!     writer-key residual above spells out for a `cfg(test)` module. MEASURED
-//!     with `rustc 1.98.1`: a private field reds `E0616` on a field ACCESS
-//!     whether that access reads or assigns, both from a `--test` target linking
-//!     the lib as an extern crate and from a same-crate non-descendant module.
-//!     (A field named in a struct LITERAL is the separate `E0451`, also measured;
-//!     that is the construction class, which the bullet below attributes.)
+//! * **A DIRECT FIELD ACCESS ON A `StackEntry` RECEIVER FROM OUTSIDE
+//!   `crate::types::game_state` AND ITS DESCENDANTS — read or raw write, in ANY
+//!   root. Keyed to the MECHANISM, and the three superseded drafts are kept here
+//!   because this bullet has now been wrong three times, each time in a way the
+//!   next root would have re-armed.** Draft one attributed BOTH halves to
+//!   phase 3. Draft two corrected the writes to phase 2 and left the reads at
+//!   phase 3, calling itself a SPLIT attribution — and the sentence it wrote for
+//!   its writes ("a test target links the library as an extern crate") is
+//!   precisely the reason the READS move too; it diagnosed the defect in one half
+//!   and did not apply it to the other. There is no split: ONE mechanism closes
+//!   both. Draft three got the attribution right for ONE DIRECTORY and keyed the
+//!   class to that directory string, `crates/engine/tests/` — which under-states
+//!   the class (`crates/phase-ai/tests/` and `crates/state-codec/tests/` carry it
+//!   too) and, being path-keyed, re-arms the identical defect at the next root.
+//!   **That is why this bullet is now keyed to the mechanism above rather than to
+//!   any path, and why it says nothing about which roots a frozen scope admits:**
+//!   root admission is a scope question that a charter revision moves, and a
+//!   residual that restates it goes stale with it. Direction: **fail-open here**,
+//!   attributed as follows:
+//!   - **ROUTED IN PHASE 1** (charter revision 1, superseding the frozen scope
+//!     rule's out-of-engine reader bullet and its census parenthetical). Phase 1
+//!     routes every such read through the reader set and every such raw
+//!     assignment through `replace_controller()`, in every root its scope rule
+//!     admits by role. **The COMPLETENESS PROOF is phase 2's `E0616` GREEN TREE
+//!     OVER DIRECT FIELD ACCESSES**, and a surviving red there is classified by
+//!     §3.1 of that revision: an **`E0451`** construction is phase 2's own
+//!     chartered work; a **DECLARED INSTRUMENT** (the register is
+//!     `BUCKET_A_DECLARED` in this module, and phase 2 READS it rather than
+//!     adjudicating membership or assuming a cardinality) is NOT an escape; a red
+//!     in a root **NO phase's scope rule admits** is a NEWLY DISCOVERED ROOT,
+//!     reported with the root named, not attributed to phase 1, and routable only
+//!     after a revision grows a scope path; anything else is a **PHASE-1 ESCAPE,
+//!     reported and NOT rewritten there** — phase 2 is barred from accessor
+//!     semantics and narrowing vocabulary, which is exactly what a rewrite needs.
+//!     **DERIVE-MEDIATED READS ARE OUTSIDE THIS PROOF** — the six derives on
+//!     `StackEntry` expand inside the declaring module, where privacy never
+//!     binds, so privatization reds none of them — and they are the charter's
+//!     claim 6(e)'s.
+//!   - **NOT phase 3, and under ONE instrument: `E0616`.** A test target links
+//!     the library as an extern crate, so a private field is neither readable nor
+//!     assignable there — exactly as from `engine-wasm` — which is the same
+//!     reasoning the writer-key residual above spells out for a `cfg(test)`
+//!     module. MEASURED with `rustc 1.98.1`: a private field reds `E0616` on a
+//!     field ACCESS whether that access reads or assigns, both from a `--test`
+//!     target linking the lib as an extern crate and from a same-crate
+//!     non-descendant module. (A field named in a struct LITERAL is the separate
+//!     `E0451`, also measured; that is the construction class, which the bullet
+//!     below attributes.)
 //!   - **the bound is MODULE scope, not crate scope**, and stating it that way
 //!     is what keeps this bullet from regrowing its own defect: `StackEntry`'s
 //!     field is declared in `crate::types::game_state`, so privatization reds
@@ -297,21 +366,27 @@
 //!   - **the only reads phase 3's widening owns are the ones privatization
 //!     CANNOT red** — those inside `crate::types::game_state` and its
 //!     descendants, where the field stays accessible and the sole instrument is
-//!     therefore `E0308` on the widened type. That set does not intersect
-//!     `crates/engine/tests/` at all, which is why no part of this root's
-//!     population is phase 3's.
+//!     therefore `E0308` on the widened type. That set is DISJOINT from this
+//!     bullet's mechanism by construction — the mechanism says "from OUTSIDE
+//!     that module and its descendants" — which is why no part of this class is
+//!     phase 3's, in any root, and why the statement needs no root named to be
+//!     true of the next one.
 //!
 //!   **WHY THIS MATTERS TO A PHASE-2 PLANNER, which is the reason it is a
 //!   correctness repair and not a wording one.** Phase 2 is chartered as a
-//!   near-zero-judgement mechanical pass over CONSTRUCTION sites. Reads in this
-//!   root red at it too, so a planner told by this bullet that reads are phase
-//!   3's under a different instrument discovers them as an unbudgeted compile
-//!   wall instead of as scoped work.
+//!   near-zero-judgement mechanical pass over CONSTRUCTION sites. Reads
+//!   anywhere in this class red at it too, so a planner told by this bullet that
+//!   reads are phase 3's under a different instrument discovers them as an
+//!   unbudgeted compile wall instead of as scoped work. **Phase 1's routing does
+//!   not remove that wall — it is what makes the wall GREEN**, and the
+//!   `DEFERRED(phase 2)` row in phase 1's matrix is where the dependency is
+//!   recorded.
 //!
 //!   **THE CLASS IS "MEMBERS OF NO KEY", NOT "MEMBERS":** "members" is this
 //!   module's word for *key* members, and the reads and raw writes at issue are
-//!   members of no key — `crates/engine/tests/` is outside all four walked roots,
-//!   so no key here reaches it (see the construction-class bullet below). **No
+//!   members of no key — a non-`src` test root is outside all four walked roots
+//!   and a `cfg(test)` module's bare field read names no needle, so no key here
+//!   reaches either (see the construction-class bullet below). **No
 //!   cardinality is asserted here**, deliberately, and the attribution above is
 //!   wrong-or-right independently of the magnitude: three instruments were tried
 //!   on this subset and returned three different answers, because the governed
@@ -577,8 +652,12 @@ const WRITER_KEY_TYPED_EXEMPT: &[(&str, usize, &str)] = &[(
 )];
 
 /// Defining-module field-key survivors — the `EXEMPT` shape, file plus a prose
-/// reason that has to survive a reader who disagrees. Exactly three, each a body
-/// of the accessor family or the write authority.
+/// reason that has to survive a reader who disagrees. Each is a body of the
+/// accessor family or of the write authority, and that IDENTITY is the
+/// membership rule. **Stated as the rule and not as a cardinality:** an earlier
+/// draft read "exactly three", and phase 1 added a fourth reader to the family
+/// in the same change that routed the declared instruments, which is precisely
+/// how a count in this file goes stale.
 const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
     (
         "by_default_controller",
@@ -596,6 +675,19 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
          deletion-only prohibition is stated in its own rustdoc and is cited here by \
          reference rather than duplicated.",
     ),
+    (
+        "controller_for_unwidened_instrument",
+        "The PAYLOAD reader, added in phase 1 so the three declared instruments could be \
+         routed without destroying what they measure. Like the term-3 bridge above it \
+         reads the field DIRECTLY and DELIBERATELY, so phase 3's widening is a COMPILE \
+         ERROR in this one body rather than a silent totaling at each instrument. It is \
+         NOT the term-3 bridge and must not become an eighth caller of it: that \
+         function's rustdoc enumerates its own seven representation destinations and \
+         declares its own deletion. Its one admissible caller class, the closure rule \
+         for any further caller, and the reason its spelling is deliberately absent from \
+         `READER_NEEDLES` are stated in its own rustdoc and cited here by reference \
+         rather than duplicated.",
+    ),
 ];
 
 /// BUCKET (a)'s DECLARED MEMBERS — raw occupancies of the governed field inside
@@ -605,13 +697,35 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
 /// **BUCKET (a) IS A ROUTING-PASS RESIDUE, NOT A TREE PROPERTY, and the two have
 /// very different cardinalities.** What this constant and `BUCKET_A_ROUTED`
 /// between them record is the set of sites the phase's routing pass ENCOUNTERED
-/// in inline test modules and had to decide about — three declared, four routed
-/// occurrences, seven in total. That seven is **not** the number of such raw
-/// occupancies in the tree; the tree-property reading is measured, with its
-/// bounds, at `bucket_a_is_empty_of_undeclared_members`, and it is far larger.
-/// The distinction matters because this residual's closure is attributed to
-/// phase 2 and phase 3 BY NAME, and a planner reading "seven" as the size of the
-/// blind spot would size its own work from a bookkeeping total.
+/// in inline test modules and had to decide about. **The SPLIT between the two
+/// lists moves as sites route, and is stated as a rule rather than as a pair of
+/// figures**, per this module's standing convention that any per-site figure
+/// here goes stale the moment a site routes: their UNION is the pass's
+/// bookkeeping, and neither list's cardinality — nor the union's — is a claim
+/// about how many such raw occupancies exist in the tree. The tree-property
+/// reading is measured, with its bounds, at
+/// `bucket_a_is_empty_of_undeclared_members`, and it is far larger. The
+/// distinction matters because this residual's closure is attributed to phase 2
+/// and phase 3 BY NAME, and a planner reading the union's size as the size of
+/// the blind spot would size its own work from a bookkeeping total.
+///
+/// **EMPTY AT THIS BASE, WHICH IS A DECLARED OUTCOME AND NOT A RETIREMENT.**
+/// Phase 1 routed all three of this list's former members — the replica's
+/// payload fold in `phase-ai/src/planner/mod.rs` and the two
+/// `Some(announcement.…)` assertion right-hand sides in
+/// `phase-ai/src/tactical_gate.rs` — through
+/// `StackEntry::controller_for_unwidened_instrument()`, the payload-level reader
+/// that preserves each site's declared behaviour because it hands back the same
+/// `PlayerId` bytes the raw field did. They are now `BUCKET_A_ROUTED` members,
+/// which is this pair of lists working as designed rather than a weakening:
+/// a declaration is a RECORD, not a closure, and routing is the better outcome
+/// wherever it destroys nothing. **Each site's design reason is not lost with
+/// its entry** — it is carried in-code at the site (the repair protocol in
+/// `planner/mod.rs`) and on the reader itself (its rustdoc names the one
+/// admissible caller class and the closure rule). **The RULE is unchanged and
+/// governs the next member:** a site belongs here iff its own in-code
+/// declaration states that routing it through an accessor destroys the
+/// instrument.
 ///
 /// The fourth instance of the `EXEMPT` adjudication-list pattern and the THIRD of
 /// its line-keyed `(file, line, reason)` sub-shape, which is why it extends an
@@ -627,57 +741,7 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
 /// half of the prose: the regenerability arm reads the stored file at the stored
 /// line and reds unless the fragment is still there. A reason with no such
 /// segment reds too — fail-closed, so the grammar cannot be escaped by omission.
-const BUCKET_A_DECLARED: &[(&str, usize, &str)] = &[
-    (
-        "phase-ai/src/planner/mod.rs",
-        3168,
-        "ROUTING IT WOULD DELETE PHASE 1's OWN EVIDENCE and escalate a SATISFIED claim \
-         into a CHARTER DECISION REVISION. This is the inner payload fold of \
-         `replica_quick_state_hash`, the replica half of \
-         `quick_state_hash_folds_the_controller_payload_not_the_option`, documented as \
-         folding the `PlayerId` PAYLOAD directly, exactly as production did BEFORE the \
-         accessor existed, and as NOT derived from production and never re-synchronised \
-         from it. Routing it makes the replica fold `Option<PlayerId>` — the exact thing \
-         the test exists to prove production does NOT do — after which the test passes \
-         for the wrong reason. The test's own doc comment states what rests on it: \
-         `cargo ai-gate` stays deferred to parent-charter 3d ONLY because this claim \
-         holds, and if it cannot be made to hold that is a DECISION REVISION, not a plan \
-         choice. The replica's independence IS the instrument. Phase 2 inherits a real \
-         design problem here rather than a chore: once the field is private an \
-         independent replica in another crate cannot read it at all, so phase 2 must \
-         either expose a payload-level reader or move the replica into `engine` beside \
-         the type. \
-         SHAPE AT THIS COORDINATE: `entry.controller.hash(`",
-    ),
-    (
-        "phase-ai/src/tactical_gate.rs",
-        8441,
-        "DECLARED ON THE ABSENCE BEHAVIOUR THE SITE'S OWN TAG DECLARES. The LHS already \
-         calls the accessor; the member is the RHS. `announcement` is bound from the \
-         PRE-response state and `entry` from the POST-response state returned by \
-         `replay_counter_announcement`, proven id-equal two lines above, so routing the \
-         RHS would NOT yield `assert_eq!(x, x)` and would not be vacuous. What it would \
-         destroy is the declared behaviour: the tag reads `absence=false ⇒ the assertion \
-         reds`, and the mechanism carrying that is the `Some(..)` LITERAL on the RHS, \
-         which pins the LHS to `Some` and pins its payload. Replace it with a second \
-         `Option`-returning accessor call and `None == None` satisfies the assertion — a \
-         fail-open. Nothing is lost by declaring at this base, and phase 2's \
-         privatization forces the RHS regardless, this crate being a different crate \
-         from `engine`. \
-         SHAPE AT THIS COORDINATE: `Some(announcement.controller)`",
-    ),
-    (
-        "phase-ai/src/tactical_gate.rs",
-        8654,
-        "Same reason as the entry above, with the two-state structure VERIFIED AT THIS \
-         SITE rather than assumed from it: the second state is bound as `reference` (not \
-         `hostile`), again from `replay_counter_announcement`, with `announcement` from \
-         the pre-response state and the same `CTRL read 1a` / `absence=false` tag one \
-         line above. The structure matches; the binding NAME differs, and the name is \
-         not what the reason rests on. \
-         SHAPE AT THIS COORDINATE: `Some(announcement.controller)`",
-    ),
-];
+const BUCKET_A_DECLARED: &[(&str, usize, &str)] = &[];
 
 /// BUCKET (a)'s ROUTED MEMBERS — V-30's MANDATORY PAIRED POSITIVE.
 ///
@@ -702,6 +766,33 @@ const BUCKET_A_ROUTED: &[(&str, &str, usize)] = &[
         "phase-ai/src/tactical_gate.rs",
         ".replace_controller(P1);",
         1,
+    ),
+    // ROUTED IN PHASE 1 THROUGH THE PAYLOAD-LEVEL READER. These three were
+    // `BUCKET_A_DECLARED` members at the phase base. Each is a destination whose
+    // declared behaviour requires the PAYLOAD because observing the `Option`
+    // destroys the instrument, and `controller_for_unwidened_instrument()` hands
+    // back the identical `PlayerId` the raw field did — so the digest fold still
+    // folds the payload and the `Some(..)` LITERAL still pins its assertion's
+    // left-hand side to `Some` and pins that side's payload. The register's
+    // stated fail-open — "replace it with a second `Option`-returning accessor
+    // call and `None == None` satisfies the assertion" — therefore does not
+    // arise. Keyed on the SPELLING and its measured occupancy, never on a line.
+    // Keyed on the CALL alone and not on `… ().hash(`: `rustfmt` splits the
+    // routed fold across three lines (the chain exceeds `chain_width`), so a
+    // fragment spanning the call AND its `.hash(` consumer could never match a
+    // single line. What this list exists to detect is DE-ROUTING — a member that
+    // lost its accessor — and the call spelling at its measured occupancy
+    // detects exactly that. The fold's own shape is pinned by the test the site
+    // belongs to, whose assertion is a digest equality against production.
+    (
+        "phase-ai/src/planner/mod.rs",
+        ".controller_for_unwidened_instrument()",
+        1,
+    ),
+    (
+        "phase-ai/src/tactical_gate.rs",
+        "Some(announcement.controller_for_unwidened_instrument())",
+        2,
     ),
 ];
 
@@ -2307,12 +2398,33 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
 /// ends — the two shapes in which [`reader_chained_tail`] reports an INCOMPLETE
 /// window instead of returning a short one silently.
 ///
-/// **THIS TYPE IS WHAT CLOSED THIS MODULE'S ONE *UNOWNED* FAIL-OPEN, AND THE
-/// CLOSURE IS A CHANGE OF DIRECTION RATHER THAN A CHANGE OF REACH.** "Unowned"
-/// is the load-bearing word and not a hedge: the header declares several
-/// fail-opens, each with a phase that closes it, and this one had none — see the
-/// ATTRIBUTION paragraph below. It is **not** a claim that this scan has no other
-/// fail-open; the fourth "cannot see" bullet below declares one. The scan used to
+/// **THIS TYPE IS WHAT CLOSED THIS MODULE'S ONE *UNDECLARED-AND-UNOWNED*
+/// FAIL-OPEN, AND THE CLOSURE IS A CHANGE OF DIRECTION RATHER THAN A CHANGE OF
+/// REACH.**
+///
+/// **ONE VOCABULARY, USED THE SAME WAY IN BOTH PLACES IT APPEARS HERE, because
+/// an earlier draft used two.** *Unowned* means exactly one thing: **no phase's
+/// arrival closes it.** It is a statement about CLOSURE and says nothing about
+/// whether the hole is written down. *Declared* is the independent property: the
+/// hole is named in the file, with its direction and its reachability, so a
+/// later reader can adjudicate it. The two combine, and the bad state is the
+/// conjunction:
+/// * the hole this type replaced was **UNDECLARED AND UNOWNED** — nothing in the
+///   file said it existed and no phase closed it. That conjunction is the worst
+///   of the available states for a hole in a structural instrument, and it is
+///   what "ONE" counts. The header's other fail-opens are each declared AND
+///   owned.
+/// * the FOURTH "cannot see" bullet below is **DECLARED AND UNOWNED** — no
+///   phase's arrival closes it either, and the ATTRIBUTION paragraph says so in
+///   terms, but it is named with its direction and its reachability and its
+///   repair, so it is adjudicable. **An earlier draft of that paragraph argued
+///   from "no later phase's scope has to grow", which is a DIFFERENT PREDICATE
+///   from "some phase closes it"** and does not reach the conclusion it was used
+///   for.
+///
+/// So "ONE" is a count of the *undeclared* fail-opens this module had, and the
+/// fourth bullet does not falsify it. It is **not** a claim that this scan has no
+/// other fail-open — that bullet is one. The scan used to
 /// stop after a fixed line budget (`CHAIN_LOOKAHEAD_LINES`, 6) and return the
 /// truncated tail with **no signal at all**: a `FORBIDDEN` totaling appended
 /// past the budget was not scanned, no arm asserted anything about the
@@ -2445,27 +2557,53 @@ fn term_5_tag_defects(tag: &Tag, site_id: &str, roster: &BTreeSet<&str>) -> Vec<
 ///     its whole tail. Same direction and same mechanism, one line earlier.
 ///
 ///   **NOT REPAIRED HERE, deliberately, and the repair is nameable rather than
-///   open-ended:** teach the depth walk to skip string and character literals —
-///   at `source_census::code`'s level, so every census that scans a region
-///   inherits it, or locally in `expression_end` if the shared authority's
-///   fail-CLOSED guarantee is not to be touched. That is a change to this
-///   INSTRUMENT, not to any phase's subject, which is what the ATTRIBUTION
-///   paragraph below turns on.
+///   open-ended: teach THIS FILE'S OWN depth walk — [`expression_end`] — to skip
+///   string and character literals. That is the only admissible site, and the
+///   DIRECTION is why.**
+///
+///   An earlier draft of this sentence recommended `source_census::code`'s level
+///   FIRST, "so every census that scans a region inherits it", with
+///   `expression_end` as a conditional afterthought. **That points the repair in
+///   the fail-OPEN direction and must not be followed.** `code_span`'s own
+///   rustdoc GUARANTEES the opposite direction for exactly this input:
+///   *"Whatever survives both guards — a `//` after a quote, a `/* … */` opened
+///   mid-line, a string literal quoting the defect, or the interior lines of a
+///   multi-line block comment — is still scanned, and would ADD a hit. That
+///   direction is fail-CLOSED: spurious red, never a missed site."* Teaching
+///   `code` to strip literals would REMOVE text that is currently scanned, which
+///   is under-counting — and the same rustdoc calls under-counting *"the one
+///   direction a census must never fail in"*. So a shared-authority change would
+///   convert a fail-CLOSED instrument into a fail-OPEN one, across **every**
+///   census that consumes it, in order to close one fail-open here. The trade is
+///   the wrong way round by an order of magnitude.
+///
+///   **The warrant is `code_span`'s rustdoc guarantee and NOT any arm of this
+///   module**, stated because the obvious supporting detail does not support it:
+///   the committed planted input tests a needle AFTER a literal and would
+///   survive a literal-skipping change to `code`, so it is not what forbids the
+///   change. The guarantee is.
+///
+///   A local repair in [`expression_end`] is a change to THIS INSTRUMENT, not to
+///   any phase's subject and not to a shared authority, which is what the
+///   ATTRIBUTION paragraph below turns on.
 ///
 /// **ATTRIBUTION: NOTHING IS OWED TO A LATER PHASE, AND THAT IS THE THIRD THING
 /// THAT CHANGED HERE.** The fail-open this type replaces was attributed to no
-/// phase at all — not deferred, just unowned, which is the worst of the
-/// available states for a hole in a structural instrument. None of the FOUR
+/// phase at all AND was nowhere written down — **undeclared and unowned**, in
+/// the preamble's vocabulary, which is the worst of the available states for a
+/// hole in a structural instrument. None of the FOUR
 /// items above inherits that attribution, and none needs to — **but for two
 /// different reasons, and collapsing them into one is how the totality in (3)
 /// got written.** The first three either RED on arrival (the two limit shapes)
 /// or run in the fail-CLOSED direction (over-reach), so for those three there is
 /// no obligation to place. The FOURTH runs fail-OPEN and so rests on no such
-/// argument; what keeps it out of the unowned state is that it is DECLARED with
-/// its direction and its reachability, and that its repair is a change to this
-/// file's own depth walk rather than to any later phase's subject — so no later
-/// phase's scope has to grow to absorb it, and equally **no phase's arrival
-/// closes it.** A phase-3 executor leaning on this arm as the no-totaling
+/// argument: **it IS unowned — no phase's arrival closes it** — and what keeps
+/// it out of the UNDECLARED-and-unowned state the preamble counts is that it is
+/// DECLARED, with its direction, its reachability and its named repair, so it is
+/// adjudicable. Its repair is a change to this file's own depth walk rather than
+/// to any later phase's subject, so no later phase's scope has to grow to absorb
+/// it either — **a separate fact, and NOT the reason it is owned, because it is
+/// not owned.** A phase-3 executor leaning on this arm as the no-totaling
 /// prohibition's only standing enforcement should read the fourth bullet before
 /// treating a COMPLETE window as a whole chain.
 ///
@@ -3400,14 +3538,18 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// required by only SOME of the needles — is blind to them by construction (see
 /// the reader-key blindness residual above).
 ///
-/// **WHAT THE SEVEN ARE, AND WHAT THEY ARE NOT.** This arm pins SEVEN: four
-/// routed occurrences plus three declarations. That seven is the size of the
-/// phase's own ROUTING-PASS BOOKKEEPING — the sites the pass encountered in
-/// inline test modules and decided about — and it is **not** the cardinality of
-/// the class the sentence above describes. **Read as that cardinality, the seven
-/// is wrong about the MAGNITUDE and wrong about the ROOT** — a planner who sizes
-/// its own work from it under-reads both — and the measurements below are what
-/// say so:
+/// **WHAT THE SEVEN ARE, AND WHAT THEY ARE NOT.** This arm pins SEVEN: the
+/// routed occurrences plus the declarations, summed. **The SUM is what is
+/// pinned; the SPLIT is not, and must not be restated as a pair of figures** —
+/// at the phase base it was four routed and three declared, and phase 1 then
+/// routed all three declared instruments through the payload reader, making it
+/// seven routed and none declared with the sum unmoved. That is the pair of
+/// lists working as designed. That seven is the size of the phase's own
+/// ROUTING-PASS BOOKKEEPING — the sites the pass encountered in inline test
+/// modules and decided about — and it is **not** the cardinality of the class
+/// the sentence above describes. **Read as that cardinality, the seven is wrong
+/// about the MAGNITUDE and wrong about the ROOT** — a planner who sizes its own
+/// work from it under-reads both — and the measurements below are what say so:
 ///
 /// * Narrowed to the governed field by THIS CENSUS'S OWN receiver rule — the
 ///   `entry`/`top`/`stack_entry` whitelist plus `raw_write_occurrences`'s
@@ -3421,12 +3563,15 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   16 in `phase-ai/src` — so the root is wrong too, not only the count: this is
 ///   not a `phase-ai`-only class. At the candidate the same rule finds **1**.
 /// * That 28 is itself a **LOWER BOUND**, and the demonstration is this bucket's
-///   own membership: the receiver rule finds only ONE of the three
-///   `BUCKET_A_DECLARED` coordinates, missing both `Some(announcement.controller)`
-///   sites because `announcement` is not a whitelisted receiver name. Recall
-///   **1 of 3** against a known population — which is the header's
-///   "receiver-spelling recall is not measured" residual, shown rather than
-///   asserted.
+///   own membership at the phase BASE: the receiver rule found only ONE of the
+///   three coordinates `BUCKET_A_DECLARED` held there, missing both
+///   `Some(announcement.controller)` sites because `announcement` is not a
+///   whitelisted receiver name. Recall **1 of 3** against a known population —
+///   which is the header's "receiver-spelling recall is not measured" residual,
+///   shown rather than asserted. **Anchored to the base, and it does not expire
+///   when the register empties:** phase 1 has since routed all three, but a
+///   recall figure is a property of the RULE against a known population, not of
+///   the list that named it.
 /// * Receiver-agnostic, the field token occupies **1341** such lines at the base
 ///   and **1308** at the candidate. The true governed subset lies between that
 ///   and the 28, and NO instrument in this file resolves it — deciding it needs
@@ -3434,14 +3579,22 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   refused a fourth field-token key (bare-token dominance by receivers this run
 ///   does not touch).
 ///
-/// So: FOUR ARE ROUTED and THREE ARE DECLARED, and this arm holds both halves,
-/// because "declare all seven" is the degenerate reading the paired positive
-/// exists to refuse: a declaration is a RECORD, not a closure. The seven is a
-/// bookkeeping total and the arm's own `assert_eq!` says so; it is not a claim
+/// So: this arm holds BOTH halves of the union — the routed spellings at their
+/// measured occupancies and the declarations' count — because "declare all
+/// seven" is the degenerate reading the paired positive exists to refuse: a
+/// declaration is a RECORD, not a closure, and routing is the better outcome
+/// wherever it destroys nothing. **Which way the union splits is the phase's
+/// result, not this arm's pin**, and at this base it is all-routed. The seven is
+/// a bookkeeping total and the arm's own `assert_eq!` says so; it is not a claim
 /// about how many raw occupancies exist anywhere.
 ///
 /// V-28 above keeps each declared entry honest against its own coordinate; the
-/// two rows are a PAIR and neither substitutes for the other.
+/// two rows are a PAIR and neither substitutes for the other. **With
+/// `BUCKET_A_DECLARED` empty at this base, V-28's limb over THIS constant is
+/// vacuous and that is declared rather than left to be noticed** — V-28's own
+/// non-vacuity comes from its `examined > 0` reach-guard, which the other two
+/// line-keyed constants satisfy, and the honesty of a routed member is carried
+/// by the paired positive below instead, keyed on the spelling.
 ///
 /// **THE CONDITION'S DIRECTION, because the arm's name invites a wider reading
 /// than it earns:** "empty of undeclared members" is pinned against the bucket
@@ -3524,8 +3677,9 @@ fn bucket_a_is_empty_of_undeclared_members() {
          this census's own receiver rule the class held 28 at the phase base, 12 of \
          them in `engine/src`, and that is a lower bound. See this arm's rustdoc.) \
          This arm pins exactly three things — the \
-         routed spellings are still routed at their measured occupancies, the \
-         declarations still exist, and their sum is still 7 — so what it reds on is \
+         routed spellings are still routed at their measured occupancies, every \
+         declaration that EXISTS still exists (none do at this base, phase 1 having \
+         routed all three), and their sum is still 7 — so what it reds on is \
          SHRINKAGE: a routed member that lost its accessor, or a declaration that was \
          deleted, leaving a known raw read with no record. GROWTH IS NOT DETECTED HERE \
          AND THIS ARM DOES NOT CLAIM TO DETECT IT (see the reader-key blindness \

@@ -328,7 +328,11 @@ fn padeem_trigger_keeps_captured_controller_after_source_control_changes() {
     runner.advance_to_upkeep();
     let entries = padeem_stack_entries(&runner, padeem);
     assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0].controller, P0, "the stack entry captures P0");
+    assert_eq!(
+        entries[0].by_default_controller(),
+        Some(P0),
+        "the stack entry captures P0"
+    );
 
     let live_padeem = runner
         .state_mut()

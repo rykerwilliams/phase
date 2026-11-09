@@ -2689,7 +2689,7 @@ fn risky_move_gain_board(cursed: Option<PlayerId>) -> (bool, bool, usize) {
         .state()
         .stack
         .iter()
-        .filter(|entry| entry.source_id == risky && entry.controller == P1)
+        .filter(|entry| entry.source_id == risky && entry.by_default_controller() == Some(P1))
         .count();
     (before, after, triggers)
 }
@@ -3042,7 +3042,7 @@ fn latched_throne_seam_board(chosen: &[&str]) -> usize {
     state
         .stack
         .iter()
-        .filter(|entry| entry.source_id == zidane && entry.controller == P0)
+        .filter(|entry| entry.source_id == zidane && entry.by_default_controller() == Some(P0))
         .count()
 }
 

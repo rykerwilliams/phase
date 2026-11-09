@@ -1558,7 +1558,7 @@ fn pyromancer_decree_board(theft: bool, bounce: bool, pending: bool) -> (i32, i3
                 .state()
                 .stack
                 .iter()
-                .any(|e| e.source_id == pyromancer && e.controller == P1),
+                .any(|e| e.source_id == pyromancer && e.by_default_controller() == Some(P1)),
             "reach guard: P1's Pyromancer ability is still on the stack"
         );
     }
@@ -1655,7 +1655,7 @@ fn chandras_outrage_hits_the_live_controller_of_a_source_with_a_pending_ability(
             .state()
             .stack
             .iter()
-            .any(|e| e.source_id == pyromancer && e.controller == P1),
+            .any(|e| e.source_id == pyromancer && e.by_default_controller() == Some(P1)),
         "reach guard: P1's ability is still pending"
     );
     assert_eq!((runner.life(P0) - p0, runner.life(P1) - p1), (-2, 0));

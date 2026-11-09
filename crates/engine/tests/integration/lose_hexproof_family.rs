@@ -282,7 +282,7 @@ fn lose_hexproof_source_left_still_resolves() {
     ));
     assert_eq!(runner.state().stack.len(), 1);
     assert_eq!(runner.state().stack[0].source_id, spear);
-    assert_eq!(runner.state().stack[0].controller, P0);
+    assert_eq!(runner.state().stack[0].by_default_controller(), Some(P0));
     let mut response = runner.cast(disenchant).target_object(spear).commit();
     assert_eq!(response.state().stack.len(), 2);
     assert_eq!(response.state().stack[1].source_id, disenchant);

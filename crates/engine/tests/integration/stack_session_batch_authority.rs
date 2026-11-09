@@ -783,10 +783,14 @@ fn own_run_stops_at_an_opponent_entry() {
     }
     let state = runner.state_mut();
     // Reach guard: Soul Warden's trigger at the bottom, P0's six above it.
-    let controllers: Vec<PlayerId> = state.stack.iter().map(|entry| entry.controller).collect();
+    let controllers: Vec<Option<PlayerId>> = state
+        .stack
+        .iter()
+        .map(|entry| entry.by_default_controller())
+        .collect();
     assert_eq!(
         controllers,
-        [vec![P1], vec![P0; SCUTE_COUNT]].concat(),
+        [vec![Some(P1)], vec![Some(P0); SCUTE_COUNT]].concat(),
         "stack controllers bottom to top"
     );
     assert_eq!(state.stack[0].source_id, soul_warden);
@@ -802,7 +806,13 @@ fn own_run_stops_at_an_opponent_entry() {
 
     assert_eq!(priority_holder(state), P0);
     assert_eq!(state.stack.len(), 1);
-    assert_eq!(state.stack.back().map(|entry| entry.controller), Some(P1));
+    assert_eq!(
+        state
+            .stack
+            .back()
+            .map(|entry| entry.by_default_controller()),
+        Some(Some(P1))
+    );
     assert_eq!(state.players[0].life, 20 + SCUTE_COUNT as i32);
     assert_eq!(
         perf_counters::snapshot().stack_batched_entries,

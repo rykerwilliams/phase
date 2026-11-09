@@ -7034,7 +7034,10 @@ fn bounded_cycle_pin_slots_enumerates_the_emblem_slot() {
 
     // ── ⓐ': a bystander proposer specifies none of these choices (CR 732.2a) ──
     assert!(
-        state.stack.iter().all(|e| e.controller == P0),
+        state
+            .stack
+            .iter()
+            .all(|e| e.by_default_controller() == Some(P0)),
         "measured: every dump-B stack entry is P0-controlled, so the controller filter is \
          probed from the PROPOSER side"
     );

@@ -8437,8 +8437,11 @@ mod tests {
                 .unwrap();
             assert_eq!(entry.id, announcement.id);
             assert_eq!(entry.source_id, announcement.source_id);
-            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
-            assert_eq!(entry.by_default_controller(), Some(announcement.controller));
+            assert_eq!(
+                // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
+                entry.by_default_controller(),
+                Some(announcement.controller_for_unwidened_instrument())
+            );
             assert!(matches!(&entry.kind,
                 StackEntryKind::Spell { card_id, ability: Some(_), .. }
                     if *card_id == state.objects[&blast].card_id));
@@ -8650,8 +8653,11 @@ mod tests {
             .unwrap();
         assert_eq!(entry.id, announcement.id);
         assert_eq!(entry.source_id, announcement.source_id);
-        // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
-        assert_eq!(entry.by_default_controller(), Some(announcement.controller));
+        assert_eq!(
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
+            entry.by_default_controller(),
+            Some(announcement.controller_for_unwidened_instrument())
+        );
         assert!(matches!(&entry.kind,
             StackEntryKind::Spell { card_id, ability: Some(_), .. }
                 if *card_id == state.objects[&charm].card_id));

@@ -565,7 +565,7 @@ fn stolen_cascade_spell_still_cascades_for_its_caster() {
         "reach guard: the cascade trigger is still P0's; stack = {:?}",
         state.stack
     );
-    assert_eq!(trigger.controller, P0);
+    assert_eq!(trigger.by_default_controller(), Some(P0));
 
     pass_until_offer(&mut board.runner, &mut Vec::new());
     assert_offered_hit(&board);

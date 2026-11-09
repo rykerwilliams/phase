@@ -1919,7 +1919,7 @@ fn unrelated_elimination_preserves_resolution_sacrifice_root() {
 }
 
 /// Trigger-bearing stack entries, bottom to top, as (controller, source).
-fn triggered_stack_entries(runner: &GameRunner) -> Vec<(PlayerId, ObjectId)> {
+fn triggered_stack_entries(runner: &GameRunner) -> Vec<(Option<PlayerId>, ObjectId)> {
     runner
         .state()
         .stack
@@ -1930,7 +1930,7 @@ fn triggered_stack_entries(runner: &GameRunner) -> Vec<(PlayerId, ObjectId)> {
                 engine::types::game_state::StackEntryKind::TriggeredAbility { .. }
             )
         })
-        .map(|entry| (entry.controller, entry.source_id))
+        .map(|entry| (entry.by_default_controller(), entry.source_id))
         .collect()
 }
 
@@ -1983,7 +1983,7 @@ fn a_payer_lost_to_the_state_based_net_finishes_the_spell_before_the_action_retu
     assert!(state.owed_spell_final_part().is_none());
     assert_eq!(
         triggered_stack_entries(&runner),
-        vec![(P0, archivist)],
+        vec![(Some(P0), archivist)],
         "CR 603.3: the spell's own move triggers before the action returns"
     );
 }
@@ -2064,7 +2064,7 @@ fn the_resolution_net_finishes_an_owed_spell_above_the_spell_below_before_it_res
     assert_eq!(state.objects[&below].zone, Zone::Stack);
     assert_eq!(
         triggered_stack_entries(&runner),
-        vec![(P0, archivist)],
+        vec![(Some(P0), archivist)],
         "the final part's trigger goes on the stack above the spell below"
     );
     assert_eq!(state.stack.len(), 2);

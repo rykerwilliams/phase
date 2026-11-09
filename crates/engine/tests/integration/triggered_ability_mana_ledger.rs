@@ -374,7 +374,7 @@ fn carpet_copy_at_retarget(
         .ability()
         .and_then(|ability| ability.trigger_definition_ref.clone())
         .expect("natural Carpet trigger carries its definition");
-    assert_eq!(original.controller, P0);
+    assert_eq!(original.by_default_controller(), Some(P0));
     assert!(ledger(&runner).is_empty());
 
     let copy_id = {
@@ -416,7 +416,7 @@ fn carpet_copy_by_opponent_does_not_suppress_original() {
         .iter()
         .find(|entry| entry.id == copy_id)
         .expect("copy remains on the stack");
-    assert_eq!(copy.controller, P1);
+    assert_eq!(copy.by_default_controller(), Some(P1));
     assert_eq!(
         copy.ability()
             .and_then(|ability| ability.trigger_definition_ref.as_ref()),
@@ -494,7 +494,7 @@ fn carpet_copy_by_controller_suppresses_original_after_positive_deposit() {
         .iter()
         .find(|entry| entry.id == copy_id)
         .unwrap();
-    assert_eq!(copy.controller, P0);
+    assert_eq!(copy.by_default_controller(), Some(P0));
     assert_eq!(
         copy.ability()
             .and_then(|ability| ability.trigger_definition_ref.as_ref()),
@@ -558,7 +558,7 @@ fn declined_carpet_copy_leaves_original_open() {
             .iter()
             .find(|entry| entry.id == copy_id)
             .unwrap();
-        assert_eq!(copy.controller, copy_controller);
+        assert_eq!(copy.by_default_controller(), Some(copy_controller));
         assert_eq!(
             copy.ability()
                 .and_then(|ability| ability.trigger_definition_ref.as_ref()),
@@ -610,7 +610,7 @@ fn zero_mana_opponent_copy_leaves_original_open() {
         .iter()
         .find(|entry| entry.id == copy_id)
         .unwrap();
-    assert_eq!(copy.controller, P1);
+    assert_eq!(copy.by_default_controller(), Some(P1));
     assert_eq!(
         copy.ability()
             .and_then(|ability| ability.trigger_definition_ref.as_ref()),

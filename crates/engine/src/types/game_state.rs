@@ -21879,6 +21879,14 @@ impl StackEntry {
     /// later phase's enumerable worklist, and each call site's tag names that
     /// phase.
     ///
+    /// NOT the payload reader. `controller_for_unwidened_instrument` below is the
+    /// OTHER bare-`PlayerId` reader of this field, and the two do not overlap:
+    /// this one serves REPRESENTATION destinations, that one serves a declared
+    /// INSTRUMENT that must observe the payload. Neither is the other's
+    /// overflow, and an eighth caller of THIS shape would falsify the
+    /// "ALL SEVEN" enumeration above and obstruct the deletion phase 3 is
+    /// chartered to perform.
+    ///
     /// THE ONLY ADMISSIBLE REPAIR OF THIS FUNCTION IS ITS DELETION, once the last
     /// destination has widened. Phase 3's widening makes `-> PlayerId` fail to
     /// type-check in this body (MEASURED: `E0308`). That force is CENTRALIZED, not
@@ -21891,6 +21899,100 @@ impl StackEntry {
     /// body is therefore a frozen-vocabulary violation, not a fix. A later phase's
     /// plan must enumerate this function's call sites and account for each.
     pub fn controller_for_unwidened_representation(&self) -> PlayerId {
+        self.controller
+    }
+
+    /// The by-default controller's PAYLOAD, for a DECLARED INSTRUMENT whose own
+    /// behaviour requires the payload because observing the `Option` destroys the
+    /// instrument.
+    ///
+    /// CR 112.2: "A spell's controller is, by default, the player who put it on
+    /// the stack. Every spell has a controller." CR 113.8 assigns an ability's
+    /// controller unconditionally. This member hands back the seat those rules
+    /// assign and asks NONE of the narrowing vocabulary's six questions — which
+    /// is exactly why it is not a general reader and why no ordinary read site
+    /// may use it.
+    ///
+    /// **THE ONE ADMISSIBLE CALLER CLASS, stated as a CLASS and not as a list.**
+    /// An instrument whose own declared behaviour requires observing the
+    /// **payload**, because observing the `Option` would destroy the instrument:
+    /// a replica that must fold the `PlayerId` bytes production folds, and an
+    /// assertion whose `Some(..)` LITERAL is the mechanism that pins its
+    /// left-hand side to `Some` and pins that side's payload. **Any further
+    /// caller is an ADJUDICATION against that class, never a routing.** A site
+    /// that merely finds a bare `PlayerId` convenient is not in the class.
+    /// Phase 1's goal — every read site becomes `Option`-shaped — governs every
+    /// other read of this field, unchanged.
+    ///
+    /// **DELIBERATELY NOT AN ENUMERATION OF THE CALLERS, and that is a repair
+    /// rather than an omission.** A rustdoc list of coordinates has no
+    /// regenerability arm, so the next caller falsifies it SILENTLY — the defect
+    /// class this run has already paid for repeatedly. What is ARMED instead is
+    /// the census's register: `BUCKET_A_ROUTED` in
+    /// `crates/engine/tests/integration/stack_entry_controller_classification_census.rs`
+    /// carries this member's call SPELLING with its measured occupancy per named
+    /// file, and `bucket_a_is_empty_of_undeclared_members` reds when an occupancy
+    /// moves. **Reach of that arm, declared:** it is keyed per NAMED FILE, so a
+    /// caller added in a file the register does not name is outside it.
+    /// Direction: **fail-open** — and it is the census's already-declared
+    /// reader-key blindness residual rather than a new one, because this
+    /// member's spelling is deliberately NOT a `READER_NEEDLES` member.
+    ///
+    /// **WHY ITS SPELLING IS NOT A READER-KEY NEEDLE, measured rather than
+    /// preferred.** Reader-key membership obliges a classification from the
+    /// census's CLOSED six-term vocabulary, and every term there classifies a
+    /// NARROWING of the `Option`. This member bypasses the `Option`, so no term
+    /// fits: the one term a bare-`PlayerId` reader currently carries is term 3,
+    /// "a representation surface that must SHOW absence rather than decide with
+    /// it", which `every_term_3_tag_names_its_surface_and_why_it_must_show`
+    /// enforces and which no member of this caller class is. Adding the needle
+    /// would mint members the vocabulary cannot classify, forcing either a
+    /// seventh term — which the census refuses in terms, "there is deliberately
+    /// no seventh question and no term for totaling the Option back into a seat"
+    /// — or a suppression.
+    ///
+    /// **NOT `controller_for_unwidened_representation`** (above), whose rustdoc
+    /// declares its own caller set and its own deletion. No member of THIS class
+    /// is a representation destination and none widens in phase 3 the way those
+    /// seven do; widening the replica's fold is precisely the defect the replica
+    /// exists to detect. The two rustdocs cross-reference so neither reads as
+    /// the other's overflow.
+    ///
+    /// **It may NOT be spelled as an assertion on the `Option`.**
+    /// `by_default_controller().expect(..)` restores the payload but mints an
+    /// after-chained assert-present on a reader-key member, which the census's
+    /// no-totaling arm reds absent a NAMED term-5 warrant; the in-code protocol
+    /// in `phase-ai/src/planner/mod.rs` refuses that spelling for the replica by
+    /// name. Reading the field directly here is what keeps phase 3's widening a
+    /// COMPILE ERROR rather than a silent totaling.
+    ///
+    /// DEFERRED(phase 3): in phase 3 the field widens to `Option<PlayerId>`, at
+    /// which point a `-> PlayerId` body cannot type-check without a totaling —
+    /// the same force `controller_for_unwidened_representation` records as
+    /// "MEASURED: `E0308`". This member's widening or deletion is therefore
+    /// phase 3's, inside phase 3's existing scope entries for this file and for
+    /// `crates/phase-ai/src/planner/mod.rs`; and at that point the replica's
+    /// recorded design problem RECURS as a phase-3 question, where "move the
+    /// replica into `engine` beside the type" becomes the structural answer if
+    /// the parent charter admits the topology change. **That option is NOT
+    /// available to any phase of this charter, measured:**
+    /// `crates/engine/Cargo.toml`'s `[dev-dependencies]` does not list
+    /// `phase-ai`, and the replica exists to be asserted byte-equal to
+    /// `phase-ai`'s production `quick_state_hash`.
+    ///
+    /// **GATED ON `test-support`, which is why phase 1's goal needs NO exception
+    /// in a production build.** The caller class is test instruments, and
+    /// `crates/phase-ai/Cargo.toml`'s `[dev-dependencies]` already builds
+    /// `engine` with this feature, so no manifest edit is required. The claim is
+    /// deliberately NOT "every production build": `combo-verify =
+    /// ["test-support"]` here and `scenario-benches = ["engine/test-support"]` in
+    /// `phase-ai` reach it from non-test configurations. The honest claim is
+    /// **every build that does not enable `test-support` directly or through
+    /// those two features** — in which this engine's API carries no
+    /// bare-`PlayerId` payload reader of this field at all, so there is no goal
+    /// exception there to make.
+    #[cfg(feature = "test-support")]
+    pub fn controller_for_unwidened_instrument(&self) -> PlayerId {
         self.controller
     }
 

@@ -3046,9 +3046,12 @@ pub(crate) mod tests {
         /// stated subject.
         ///
         /// THE ONE DIVERGENCE FROM PRODUCTION'S TEXT IS DELIBERATE AND IS THE
-        /// INSTRUMENT: the stack loop below folds `entry.controller` raw. Every
-        /// other line is the same fold in the same order, because the digest is
-        /// order-dependent.
+        /// INSTRUMENT: the stack loop below folds the controller's PAYLOAD,
+        /// through `StackEntry::controller_for_unwidened_instrument()`, where
+        /// production narrows an `Option`. Every other line is the same fold in
+        /// the same order, because the digest is order-dependent. The payload
+        /// reader folds the identical bytes the raw field did, so phase 1's
+        /// routing moved the SPELLING and not the instrument.
         ///
         /// # THE REPAIR PROTOCOL ON DRIFT — READ THIS BEFORE EDITING ANYTHING
         /// HERE, BECAUSE THE OBVIOUS REPAIR DESTROYS THE INSTRUMENT
@@ -3063,8 +3066,10 @@ pub(crate) mod tests {
         /// assertion is a tautology: it would then pass even if production had
         /// started folding the `Option`, which is the single thing it exists to
         /// refuse. **That is the same circularity that makes this test's own
-        /// `entry.controller` fold un-routable** — an instrument repaired from
-        /// its subject stops being an instrument.
+        /// controller fold un-routable THROUGH THE `Option`-RETURNING
+        /// ACCESSOR** — an instrument repaired from its subject stops being an
+        /// instrument. It is routable through a PAYLOAD reader, which is what
+        /// phase 1 did, because that reader changes no byte of the digest.
         ///
         /// So, on a red here, in this order:
         ///
@@ -3090,12 +3095,34 @@ pub(crate) mod tests {
         ///    current — it replicates what production did BEFORE the accessor
         ///    existed, on purpose.
         /// 5. **If the controller line stops COMPILING rather than disagreeing,
-        ///    that is PHASE 2's PRIVATIZATION and not drift — and step 4 is not
+        ///    that is a FIELD-SHAPE change and not drift — and step 4 is not
         ///    licence to leave it alone.** Steps 1-4 all address DIGEST
         ///    divergence; this is the one divergence that is certain to arrive,
-        ///    and it is a compile error. Once `StackEntry::controller` is private
-        ///    this replica is in another crate and `entry.controller.hash(..)` is
-        ///    an `E0616`. Neither obvious repair is admissible:
+        ///    and it is a compile error.
+        ///
+        ///    **PRIVATIZATION is no longer that arrival, and the record of why
+        ///    is kept rather than erased.** An earlier draft of this step said
+        ///    the arrival was PHASE 2's privatization, and that the design
+        ///    problem was phase 2's to solve. It is not, for a reason phase 2's
+        ///    own charter supplies: routing a read requires accessor vocabulary,
+        ///    which is settled in phase 1 and out of bounds for phase 2, and the
+        ///    choice between the two options below is a JUDGEMENT, which phase 2
+        ///    carries none of. So the landing phase is PHASE 1, and phase 1 took
+        ///    it: this line now reads
+        ///    `entry.controller_for_unwidened_instrument()`, a payload-level
+        ///    reader whose sole admissible caller class is an instrument that
+        ///    must observe the payload. Privatizing the field cannot reach a
+        ///    routed call, so phase 2 reds nothing here.
+        ///
+        ///    **The next certain arrival is PHASE 3's WIDENING of the field to
+        ///    `Option<PlayerId>`**, at which point the payload reader's
+        ///    `-> PlayerId` body stops type-checking in `engine` (the force that
+        ///    member's own rustdoc records as `E0308`) and the design problem
+        ///    RECURS — as a phase-3 question, in one body rather than at this
+        ///    call site.
+        ///
+        ///    **Neither obvious repair of THIS LINE was, or is, admissible,** and
+        ///    that is what made a new member necessary rather than optional:
         ///    `.by_default_controller()` makes the replica fold the `Option`,
         ///    which is step 2's defect wearing a repair's clothes and reds for the
         ///    wrong reason; `.by_default_controller().expect(..)` restores the
@@ -3104,13 +3131,22 @@ pub(crate) mod tests {
         ///    NAMED term-5 warrant licenses it — and no construct in a test-local
         ///    replica excludes the controllerless kind, so the only warrant
         ///    available would be `5-P`, carrying `FIVE_P_ROSTER` membership and
-        ///    parent-charter 3c's re-adjudication duty. The recorded design
-        ///    problem and its two admissible options — expose a payload-level
-        ///    reader, or move this replica into `engine` beside the type — are
-        ///    `BUCKET_A_DECLARED[0]` in
-        ///    `stack_entry_controller_classification_census.rs`, whose line-keyed
-        ///    regenerability arm reds if this line moves, so phase 2 is ROUTED
-        ///    there rather than left to re-find it.
+        ///    parent-charter 3c's re-adjudication duty.
+        ///
+        ///    **The second option the design problem offered — move this replica
+        ///    into `engine` beside the type — is NOT available to any phase of
+        ///    this charter, measured:** this replica exists to be asserted
+        ///    byte-equal to production's `quick_state_hash` in THIS crate, and
+        ///    `crates/engine/Cargo.toml`'s `[dev-dependencies]` does not list
+        ///    `phase-ai`. Reaching it from an `engine` target would need a
+        ///    reverse dev-dependency or a production relocation, both outside
+        ///    every phase's scope. It becomes the structural answer at phase 3
+        ///    only if the parent charter admits the topology change.
+        ///
+        ///    This site's record now lives in `BUCKET_A_ROUTED` in
+        ///    `stack_entry_controller_classification_census.rs`, keyed on the
+        ///    SPELLING and its measured occupancy rather than on a line, so no
+        ///    coordinate here can drift out from under it.
         ///
         /// The token-level identity of the two bodies is therefore evidence that
         /// the replica is FAITHFUL TODAY, and is **not** a licence to maintain it
@@ -3158,14 +3194,19 @@ pub(crate) mod tests {
             state.stack.len().hash(&mut hasher);
             for entry in &state.stack {
                 entry.source_id.hash(&mut hasher);
-                // THE INSTRUMENT'S ONE LINE. A raw payload fold, held
-                // independent of production BY CONSTRUCTION — it is what
-                // production's `if let Some(c) = entry.by_default_controller()`
-                // must remain byte-equal to. Routing it through the accessor
-                // would make it fold `Option<PlayerId>`, which is the exact
-                // thing this test exists to prove production does NOT do, after
-                // which the assertion passes for the wrong reason.
-                entry.controller.hash(&mut hasher);
+                // THE INSTRUMENT'S ONE LINE. A PAYLOAD fold, held independent of
+                // production BY CONSTRUCTION — it is what production's
+                // `if let Some(c) = entry.by_default_controller()` must remain
+                // byte-equal to. Routing it through the `Option`-returning
+                // accessor would make it fold `Option<PlayerId>`, which is the
+                // exact thing this test exists to prove production does NOT do,
+                // after which the assertion passes for the wrong reason. So it
+                // is routed through the PAYLOAD reader, which folds the
+                // identical bytes the raw field folded: the encapsulation is
+                // satisfied and the instrument is untouched.
+                entry
+                    .controller_for_unwidened_instrument()
+                    .hash(&mut hasher);
             }
 
             if let Some(combat) = &state.combat {

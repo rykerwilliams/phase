@@ -1572,26 +1572,26 @@ fn mount_cost_board(
 /// CR 603.3b: all controllers share this batch; life totals cannot prove order.
 fn order_mount_boundary(board: &mut MountCostBoard, abandoned: bool) -> Vec<ObjectId> {
     let mut expected = if abandoned {
-        vec![(board.mount, P1), (board.ordinary_prefix, P2)]
+        vec![(board.mount, Some(P1)), (board.ordinary_prefix, Some(P2))]
     } else {
         vec![
-            (board.borrowed, P0),
-            (board.mount, P1),
-            (board.ordinary_current, P1),
-            (board.ordinary_prefix, P2),
-            (board.delayed_current, P2),
+            (board.borrowed, Some(P0)),
+            (board.mount, Some(P1)),
+            (board.ordinary_current, Some(P1)),
+            (board.ordinary_prefix, Some(P2)),
+            (board.delayed_current, Some(P2)),
         ]
     };
     if !abandoned {
         if let Some(id) = board.finishing {
-            expected.push((id, P2));
+            expected.push((id, Some(P2)));
         }
     }
     let state = board.runner.state();
     let mut observed: Vec<_> = state
         .deferred_triggers
         .iter()
-        .map(|c| (c.pending.source_id, c.pending.controller))
+        .map(|c| (c.pending.source_id, Some(c.pending.controller)))
         .collect();
     if let Some(order) = &state.pending_trigger_order {
         observed.extend(
@@ -1599,12 +1599,12 @@ fn order_mount_boundary(board: &mut MountCostBoard, abandoned: bool) -> Vec<Obje
                 .groups
                 .iter()
                 .flat_map(|g| g.triggers.iter())
-                .map(|c| (c.pending.source_id, c.pending.controller)),
+                .map(|c| (c.pending.source_id, Some(c.pending.controller))),
         );
     }
     observed.extend(state.stack.iter().filter_map(|s| match s.kind {
         engine::types::game_state::StackEntryKind::TriggeredAbility { .. } => {
-            Some((s.source_id, s.controller))
+            Some((s.source_id, s.by_default_controller()))
         }
         _ => None,
     }));
@@ -1621,7 +1621,7 @@ fn order_mount_boundary(board: &mut MountCostBoard, abandoned: bool) -> Vec<Obje
             .flat_map(|o| &o.groups)
             .flat_map(|g| &g.triggers)
             .chain(state.deferred_triggers.iter())
-            .find(|c| c.pending.source_id == *source && c.pending.controller == *controller);
+            .find(|c| c.pending.source_id == *source && Some(c.pending.controller) == *controller);
         if let Some(context) = context {
             let subject = if *source == board.ordinary_current || *source == board.delayed_current {
                 board.ashaya
@@ -1670,7 +1670,7 @@ fn order_mount_boundary(board: &mut MountCostBoard, abandoned: bool) -> Vec<Obje
                 engine::types::game_state::StackEntryKind::TriggeredAbility { .. }
             )
         })
-        .map(|s| (s.source_id, s.controller))
+        .map(|s| (s.source_id, s.by_default_controller()))
         .collect();
     // Index zero chooses the bottom of this controller's stack slot.
     let mut placement = expected;

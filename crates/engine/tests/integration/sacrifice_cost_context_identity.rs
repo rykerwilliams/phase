@@ -192,7 +192,10 @@ fn public_selected_two_count_cross_product_pays_once() {
                 .unwrap();
             assert_eq!(runner.state().stack.len(), 1);
             let entry = runner.state().stack.back().unwrap();
-            assert_eq!((entry.source_id, entry.controller), (source, P0));
+            assert_eq!(
+                (entry.source_id, entry.by_default_controller()),
+                (source, Some(P0))
+            );
             let StackEntryKind::ActivatedAbility { ability, .. } = &entry.kind else {
                 panic!("activated entry")
             };
@@ -714,7 +717,10 @@ fn x_mana_sacrifice_keeps_payer_after_source_exits() {
         .act(GameAction::SelectCards { cards: vec![other] })
         .unwrap();
     let entry = runner.state().stack.back().unwrap();
-    assert_eq!((entry.source_id, entry.controller), (source, P0));
+    assert_eq!(
+        (entry.source_id, entry.by_default_controller()),
+        (source, Some(P0))
+    );
     let ability = entry.ability().unwrap();
     assert_eq!(
         (ability.source_id, ability.controller, ability.ability_index),

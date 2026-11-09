@@ -201,7 +201,7 @@ fn witnessed_manual_payment_requires_real_spell_finalization() {
         .get(&object_id)
         .expect("finalization installs paid facts for the announced entry");
     assert_eq!(*finalized_card_id, card_id);
-    assert_eq!(entry.controller, payer);
+    assert_eq!(entry.by_default_controller(), Some(payer));
     assert!(
         *actual_mana_spent > 0,
         "the nonzero production cost was paid"

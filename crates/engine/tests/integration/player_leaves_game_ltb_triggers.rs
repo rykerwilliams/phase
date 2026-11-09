@@ -427,7 +427,7 @@ fn assert_departing_observer_sees_the_others(departure: Departure) {
         .state()
         .stack
         .iter()
-        .all(|entry| entry.controller == P0));
+        .all(|entry| entry.by_default_controller() == Some(P0)));
 }
 
 /// Pins the co-departure reading. On the concession path the look-back latch

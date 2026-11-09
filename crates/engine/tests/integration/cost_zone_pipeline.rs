@@ -8349,7 +8349,7 @@ fn duration_bearing_delayed_whenever_event_stays_installed_and_fires_again() {
             .iter()
             .filter(
                 |entry| matches!(&entry.kind, StackEntryKind::TriggeredAbility { .. })
-                    && entry.controller == P0
+                    && entry.by_default_controller() == Some(P0)
             )
             .count(),
         1,

@@ -224,7 +224,7 @@ fn the_owner_casts_the_exiled_card_free_during_resolution() {
             .state()
             .stack
             .iter()
-            .any(|entry| entry.id == quelled && entry.controller == P1),
+            .any(|entry| entry.id == quelled && entry.by_default_controller() == Some(P1)),
         "the owner must have cast the card onto the stack during resolution, got {:?}",
         runner.state().stack
     );

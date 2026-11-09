@@ -389,9 +389,13 @@ fn volcanic_offering(copy: bool) {
         .stack
         .iter()
         .find(|e| e.id == entry)
-        .map(|e| e.controller)
+        .map(|e| e.by_default_controller())
         .expect("the announced spell is on the stack");
-    assert_eq!(controller, P0, "CR 112.2: the caster controls the spell");
+    assert_eq!(
+        controller,
+        Some(P0),
+        "CR 112.2: the caster controls the spell"
+    );
     if copy {
         assert!(
             matches!(r.state().waiting_for, WaitingFor::Priority { player } if player == P0),

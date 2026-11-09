@@ -446,7 +446,7 @@ fn queued_dark_trigger(runner: &GameRunner, dark: ObjectId, controller: PlayerId
                 )
         })
         .expect("graveyard cast trigger must be queued above the spell");
-    assert_eq!(trigger.controller, controller);
+    assert_eq!(trigger.by_default_controller(), Some(controller));
     trigger.id
 }
 

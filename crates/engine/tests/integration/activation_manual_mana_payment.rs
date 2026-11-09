@@ -4343,14 +4343,18 @@ fn manual_formidable_speaker_restore_keeps_the_controller_when_it_is_not_the_own
             !tapped(&runner, own_speaker),
             "P0's own Speaker was not used"
         );
-        let controllers: Vec<PlayerId> = runner
+        let controllers: Vec<Option<PlayerId>> = runner
             .state()
             .stack
             .iter()
             .filter(|entry| entry.source_id == borrowed)
-            .map(|entry| entry.controller)
+            .map(|entry| entry.by_default_controller())
             .collect();
-        assert_eq!(controllers, vec![P0], "trusted {trusted}: P0's ability");
+        assert_eq!(
+            controllers,
+            vec![Some(P0)],
+            "trusted {trusted}: P0's ability"
+        );
         runner.advance_until_stack_empty();
         assert!(
             !tapped(&runner, bears),

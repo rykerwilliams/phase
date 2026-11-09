@@ -485,7 +485,7 @@ fn run_observed(
                         yield_first = state.stack.back().and_then(|top| match &top.kind {
                             StackEntryKind::TriggeredAbility { source_id, .. }
                                 if *player == P1
-                                    && top.controller == P0
+                                    && top.by_default_controller() == Some(P0)
                                     && !state.is_priority_yielded(P1, top) =>
                             {
                                 Some(*source_id)

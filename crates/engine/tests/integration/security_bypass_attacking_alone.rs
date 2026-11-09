@@ -159,7 +159,8 @@ fn enchanted_host_controls_and_resolves_the_granted_connive_trigger() {
         .find(|entry| entry.source_id == host)
         .expect("the enchanted host's granted damage trigger must reach the stack");
     assert_eq!(
-        trigger.controller, P0,
+        trigger.by_default_controller(),
+        Some(P0),
         "the host's controller, not the Aura's controller, controls the granted trigger"
     );
 

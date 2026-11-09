@@ -515,7 +515,7 @@ fn awakened_inferno_opponent_emblem_damages_its_controller() {
             &entry.kind,
             StackEntryKind::TriggeredAbility { .. }
         ) && entry.source_id == emblem
-            && entry.controller == P1),
+            && entry.by_default_controller() == Some(P1)),
         "P1's upkeep trigger must be sourced by P1's emblem"
     );
     runner.advance_until_stack_empty();

@@ -690,8 +690,16 @@ fn connive_after_control_change_and_flicker_is_performed_by_the_last_controller_
 
     let index = costed_ability(&runner, conniver);
     activate_onto_stack(&mut runner, conniver, index, None);
-    let ability_controller = runner.state().stack.last().map(|entry| entry.controller);
-    assert_eq!(ability_controller, Some(P0), "P0 activated the connive");
+    let ability_controller = runner
+        .state()
+        .stack
+        .last()
+        .map(|entry| entry.by_default_controller());
+    assert_eq!(
+        ability_controller,
+        Some(Some(P0)),
+        "P0 activated the connive"
+    );
 
     give_priority_to(&mut runner, P1);
     let _ = runner.cast(borrow).target_objects(&[conniver]).commit();
@@ -1241,7 +1249,7 @@ fn krumar_endure_departed_controller_lifetime(concede_last_controller: bool) {
     assert_eq!(response.state().players[1].mana_pool.total(), 0);
     runner.resolve_top();
     assert_eq!(runner.state().stack.len(), 1);
-    assert_eq!(runner.state().stack[0].controller, P0);
+    assert_eq!(runner.state().stack[0].by_default_controller(), Some(P0));
     assert_eq!(runner.state().objects[&source].controller, P1);
     assert_eq!(
         runner.state().objects[&source].incarnation,
@@ -1285,7 +1293,7 @@ fn krumar_endure_departed_controller_lifetime(concede_last_controller: bool) {
     ));
     assert_eq!(runner.state().stack.len(), 1);
     let entry = &runner.state().stack[0];
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     match &entry.kind {
         StackEntryKind::ActivatedAbility {
             ability: retained, ..

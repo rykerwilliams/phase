@@ -336,7 +336,7 @@ fn begin_upkeep(f: &mut UpkeepFixture) {
         entries[0].kind,
         StackEntryKind::TriggeredAbility { .. }
     ));
-    assert_eq!(entries[0].controller, P0);
+    assert_eq!(entries[0].by_default_controller(), Some(P0));
     assert!(
         entries[0].ability().unwrap().targets.is_empty(),
         "untargeted source and each opponent"
@@ -601,7 +601,7 @@ fn counter_tail_failure_is_visible_in_full_activated_oracle_and_never_executes_a
             StackEntryKind::ActivatedAbility { source_id, .. } if *source_id == source
         ));
         assert_eq!(entry.source_id, source);
-        assert_eq!(entry.controller, P0);
+        assert_eq!(entry.by_default_controller(), Some(P0));
         let entry_id = entry.id;
         assert_ne!(
             entry_id, source,

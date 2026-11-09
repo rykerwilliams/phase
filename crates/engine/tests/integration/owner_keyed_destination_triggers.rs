@@ -887,9 +887,9 @@ fn v8_co_departed_patrons_publish_four_plus_two_in_apnap_order() {
             .state()
             .stack
             .iter()
-            .map(|entry| entry.controller)
+            .map(|entry| entry.by_default_controller())
             .collect::<Vec<_>>(),
-        vec![P0, P0, P0, P0, P1, P1]
+        vec![Some(P0), Some(P0), Some(P0), Some(P0), Some(P1), Some(P1)]
     );
     drain_to_optional_or_priority(&mut runner);
     assert_settled(&runner);

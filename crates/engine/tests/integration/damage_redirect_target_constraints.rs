@@ -135,7 +135,7 @@ fn announce(runner: &mut GameRunner, artifact: ObjectId, target: ObjectId) {
         .back()
         .expect("activation on the stack");
     // CR 602.2a: the activated ability retains its source and activator.
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     assert!(
         matches!(&entry.kind, StackEntryKind::ActivatedAbility { source_id, ability }
         if *source_id == artifact && ability.controller == P0
@@ -411,7 +411,10 @@ fn regalia_activation_uses_controller_not_owner_for_its_creature_target() {
         .unwrap();
     assert_eq!(mana(&runner, P0), 0);
     assert_eq!(runner.state().stack.len(), 1);
-    assert_eq!(runner.state().stack.back().unwrap().controller, P0);
+    assert_eq!(
+        runner.state().stack.back().unwrap().by_default_controller(),
+        Some(P0)
+    );
 }
 
 #[test]

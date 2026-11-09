@@ -352,7 +352,7 @@ fn assert_trigger(run: &Run, source: ObjectId, controller: PlayerId) {
     assert!(
         run.runner.state().stack.iter().any(|entry| {
             entry.source_id == source
-                && entry.controller == controller
+                && entry.by_default_controller() == Some(controller)
                 && matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })
         }),
         "a real source event must place the expected controller's trigger on the stack"

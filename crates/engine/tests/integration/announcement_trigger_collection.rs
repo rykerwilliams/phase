@@ -52,7 +52,7 @@ enum Kind {
 }
 
 /// The stack, bottom to top, as (kind, source, controller).
-fn stack(r: &GameRunner) -> Vec<(Kind, ObjectId, PlayerId)> {
+fn stack(r: &GameRunner) -> Vec<(Kind, ObjectId, Option<PlayerId>)> {
     r.state()
         .stack
         .iter()
@@ -63,7 +63,7 @@ fn stack(r: &GameRunner) -> Vec<(Kind, ObjectId, PlayerId)> {
                 StackEntryKind::TriggeredAbility { .. } => Kind::Triggered,
                 _ => Kind::Other,
             };
-            (kind, entry.source_id, entry.controller)
+            (kind, entry.source_id, entry.by_default_controller())
         })
         .collect()
 }
@@ -281,7 +281,7 @@ fn n1_targeted_discard_trigger_survives_a_later_cost_prompt() {
     );
     order_in_listed_order(&mut b.r);
     let on_stack = stack(&b.r);
-    assert_eq!(on_stack[0], (Kind::Activated, b.src, P0));
+    assert_eq!(on_stack[0], (Kind::Activated, b.src, Some(P0)));
     assert_eq!(on_stack.len(), 4, "{on_stack:?}");
     assert_eq!(stack_triggers_from(&b.r, b.haven), 1);
     assert_eq!(stack_triggers_from(&b.r, b.construct), 1);
@@ -306,10 +306,13 @@ fn n1_three_player_opponent_discard_observer_joins_the_batch() {
     order_in_listed_order(&mut b.r);
     // APNAP: the active player's triggers go on first, the opponent's on top.
     let on_stack = stack(&b.r);
-    assert_eq!(on_stack[0], (Kind::Activated, b.src, P0));
+    assert_eq!(on_stack[0], (Kind::Activated, b.src, Some(P0)));
     assert_eq!(stack_triggers_from(&b.r, b.haven), 1);
     assert_eq!(stack_triggers_from(&b.r, grimoire), 1);
-    assert_eq!(*on_stack.last().unwrap(), (Kind::Triggered, grimoire, P1));
+    assert_eq!(
+        *on_stack.last().unwrap(),
+        (Kind::Triggered, grimoire, Some(P1))
+    );
 }
 
 /// N2 — an UNTARGETED activation with two cost prompts is one CR 603.3b batch.
@@ -340,7 +343,7 @@ fn n2_untargeted_discard_trigger_is_in_the_activation_batch() {
     );
     order_in_listed_order(&mut b.r);
     let on_stack = stack(&b.r);
-    assert_eq!(on_stack[0], (Kind::Activated, b.src, P0));
+    assert_eq!(on_stack[0], (Kind::Activated, b.src, Some(P0)));
     assert_eq!(on_stack.len(), 4, "{on_stack:?}");
     assert!(
         matches!(b.r.state().waiting_for, WaitingFor::Priority { .. }),
@@ -415,7 +418,7 @@ fn n1_cancel_after_a_paid_discard_is_refused_and_keeps_its_triggers() {
             "targeted={targeted}"
         );
         order_in_listed_order(&mut b.r);
-        assert_eq!(stack(&b.r)[0], (Kind::Activated, b.src, P0));
+        assert_eq!(stack(&b.r)[0], (Kind::Activated, b.src, Some(P0)));
         assert_eq!(stack_triggers_from(&b.r, b.haven), 1, "targeted={targeted}");
         assert_eq!(
             stack_triggers_from(&b.r, b.construct),
@@ -627,7 +630,7 @@ fn v21_activation_sacrifice_group_yields_one_observer_trigger() {
         assert!(matches!(wf, WaitingFor::Priority { .. }), "{wf:?}");
         assert_eq!(
             stack(&r)[0],
-            (Kind::Activated, source, P0),
+            (Kind::Activated, source, Some(P0)),
             "targeted={targeted}"
         );
         assert_observer_batch(&r, observer, first, second);
@@ -653,7 +656,7 @@ fn v21_reference_unpaused_group_yields_one_observer_trigger() {
     );
     let wf = select_cards(&mut r, vec![first, second]);
     assert!(matches!(wf, WaitingFor::Priority { .. }), "{wf:?}");
-    assert_eq!(stack(&r)[0], (Kind::Activated, source, P0));
+    assert_eq!(stack(&r)[0], (Kind::Activated, source, Some(P0)));
     assert_observer_batch(&r, observer, first, second);
 }
 
@@ -729,7 +732,7 @@ fn v21b_case(targeted: bool) {
         wf = r.state().waiting_for.clone();
     }
     assert!(matches!(wf, WaitingFor::Priority { .. }), "{wf:?}");
-    assert_eq!(stack(&r)[0], (Kind::Activated, source, P0));
+    assert_eq!(stack(&r)[0], (Kind::Activated, source, Some(P0)));
     assert_eq!(
         stack_triggers_from(&r, marker),
         1,
@@ -978,7 +981,7 @@ fn finish_api_sacrifice(b: &mut ApiSacrificeBoard, paused: bool) {
         b.r.state().waiting_for,
         WaitingFor::Priority { .. }
     ));
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.source, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.source, Some(P0)));
 }
 
 fn stack_trigger_events<'a>(r: &'a GameRunner, entry: &'a StackEntry) -> &'a [GameEvent] {
@@ -1031,7 +1034,7 @@ fn assert_raw_departure_batch(
             *subject_match_count,
             batched.then_some(expected.len() as u32)
         );
-        assert_eq!(entry.controller, P0);
+        assert_eq!(entry.by_default_controller(), Some(P0));
         let batch = stack_trigger_events(r, entry);
         assert_eq!(batch.len(), if batched { expected.len() } else { 1 });
         for event in batch {
@@ -1273,7 +1276,7 @@ fn api_delayed_group_uses_creating_controller_despite_different_source_owner() {
     assert_eq!(b.r.state().objects[&producer].owner, P1);
     assert_eq!(b.r.state().objects[&producer].controller, P0);
     activate(&mut b.r, producer);
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, producer, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, producer, Some(P0)));
     b.r.resolve_top();
     let delayed =
         b.r.state()
@@ -1316,7 +1319,7 @@ fn api_delayed_group_uses_creating_controller_despite_different_source_owner() {
     assert_eq!(b.r.state().objects[&extra[3]].zone, Zone::Graveyard);
     assert_eq!(stack_triggers_from(&b.r, producer), 0);
     assert_eq!(stack_triggers_from(&b.r, b.installer), 0);
-    assert_eq!(stack(&b.r), vec![(Kind::Activated, extra[1], P1)]);
+    assert_eq!(stack(&b.r), vec![(Kind::Activated, extra[1], Some(P1))]);
     b.r.advance_until_stack_empty();
     assert_eq!(
         [b.r.state().players[0].life, b.r.state().players[1].life],
@@ -1485,7 +1488,7 @@ fn v25_spell_with_a_paid_discard_across_a_manual_payment_pause() {
     let wf = act(&mut r, GameAction::PassPriority);
     assert_eq!(prompt_sources(&wf, P0), reference);
     order_in_listed_order(&mut r);
-    assert_eq!(stack(&r)[0], (Kind::Spell, thrill, P0));
+    assert_eq!(stack(&r)[0], (Kind::Spell, thrill, Some(P0)));
     assert_eq!(stack_triggers_from(&r, haven), 1);
     assert_eq!(stack_triggers_from(&r, swiftspear), 1);
 
@@ -1540,7 +1543,7 @@ fn guard_untargeted_exile_cost_trigger_is_in_the_stack_push_batch() {
     let wf = act(&mut r, GameAction::ChooseReplacement { index: 0 });
     assert_eq!(prompt_sources(&wf, P0), sorted(vec![tormod, construct]));
     order_in_listed_order(&mut r);
-    assert_eq!(stack(&r)[0], (Kind::Activated, coin, P0));
+    assert_eq!(stack(&r)[0], (Kind::Activated, coin, Some(P0)));
     assert_eq!(stack_triggers_from(&r, tormod), 1);
     assert_eq!(stack_triggers_from(&r, construct), 1);
     assert_eq!(r.state().stack.len(), 3);
@@ -1721,7 +1724,7 @@ fn m_v5_auto_reference_targeted_sacrifice_batch() {
         sorted(vec![b.hero, b.construct, b.zulaport])
     );
     order_in_listed_order(&mut b.r);
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.shidako, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.shidako, Some(P0)));
     assert_eq!(b.r.state().stack.len(), 4);
 }
 
@@ -1754,7 +1757,7 @@ fn m_v5_manual_targeted_sacrifice_window_precedes_the_removal() {
         "valiant, Construct and Zulaport in one batch"
     );
     order_in_listed_order(&mut b.r);
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.shidako, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.shidako, Some(P0)));
     assert_eq!(
         b.r.state().stack.len(),
         4,
@@ -1888,7 +1891,7 @@ fn m_s2_manual_untargeted_sacrifice_window_comes_first() {
         "Haven is absent: nothing was discarded"
     );
     order_in_listed_order(&mut b.r);
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.altar, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.altar, Some(P0)));
     assert_eq!(
         b.r.state().stack.len(),
         3,
@@ -2020,7 +2023,7 @@ fn m_d1_manual_untargeted_discard_window_comes_first() {
         "Haven and Construct in one batch; Zulaport is absent (nothing died)"
     );
     order_in_listed_order(&mut b.r);
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.automaton, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.automaton, Some(P0)));
     assert_eq!(
         b.r.state().stack.len(),
         3,
@@ -2166,7 +2169,7 @@ fn m_d2_manual_targeted_discard_window_comes_first() {
         "valiant, Haven and Construct; Zulaport is absent"
     );
     order_in_listed_order(&mut b.r);
-    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.drummer, P0));
+    assert_eq!(stack(&b.r)[0], (Kind::Activated, b.drummer, Some(P0)));
     assert_eq!(
         b.r.state().stack.len(),
         4,
@@ -2315,7 +2318,7 @@ fn m_d3_manual_window_funded_by_a_costed_mana_ability_triggers_each_observer_onc
         order_in_listed_order(&mut r);
     }
     assert!(
-        stack(&r).contains(&(Kind::Activated, automaton, P0)),
+        stack(&r).contains(&(Kind::Activated, automaton, Some(P0))),
         "the parent activation is on the stack"
     );
     assert_eq!(stack_triggers_from(&r, zulaport), 1, "Zulaport once");

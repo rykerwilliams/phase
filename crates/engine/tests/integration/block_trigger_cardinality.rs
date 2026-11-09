@@ -531,7 +531,7 @@ fn actual_source_stack_count(runner: &GameRunner, source: ObjectId) -> usize {
         .iter()
         .filter(|entry| entry.source_id == source)
     {
-        assert_eq!(entry.controller, P1);
+        assert_eq!(entry.by_default_controller(), Some(P1));
         assert!(matches!(
             entry.kind,
             StackEntryKind::TriggeredAbility { .. }
@@ -787,7 +787,7 @@ fn public_count_qualified_removal_case(initial_attackers: usize, oracle: &str, n
         .iter()
         .find(|entry| entry.source_id == source)
         .unwrap();
-    assert_eq!(entry.controller, P1);
+    assert_eq!(entry.by_default_controller(), Some(P1));
     // CR 603.4: event-time count is consumed before the independent stack entry.
     assert!(matches!(
         entry.kind,

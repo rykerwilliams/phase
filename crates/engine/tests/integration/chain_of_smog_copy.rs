@@ -251,7 +251,8 @@ fn chain_of_smog_copy_controlled_by_targeted_player_and_retargeted() {
         .find(|e| e.id == copy_id)
         .expect("the copy is on the stack");
     assert_eq!(
-        copy_entry.controller, P1,
+        copy_entry.by_default_controller(),
+        Some(P1),
         "CR 707.10: the spell copy is controlled by the player who put it on the stack"
     );
     assert_eq!(
@@ -574,7 +575,8 @@ fn chain_of_smog_nested_copy_accepted_produces_second_generation_copy() {
         .find(|e| e.id == second_copy_id)
         .expect("the second-generation copy is on the stack");
     assert_eq!(
-        second_copy.controller, P1,
+        second_copy.by_default_controller(),
+        Some(P1),
         "CR 707.10: the second copy is controlled by the player who put it on the stack"
     );
 

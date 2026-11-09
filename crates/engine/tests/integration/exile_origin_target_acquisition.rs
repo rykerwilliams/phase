@@ -190,7 +190,7 @@ fn announce_own(fixture: &mut AttackFixture, index: usize) {
         WaitingFor::Priority { .. }
     ));
     let entry = fixture.runner.state().stack.back().unwrap();
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     assert_eq!(entry.source_id, fixture.source);
     let ability = entry.ability().expect("actual announced trigger");
     assert_eq!(ability.targets, vec![TargetRef::Object(fixture.own[index])]);
@@ -921,7 +921,7 @@ fn arcane_proxy_cast_etb_preserves_zoned_target_acquisition() {
         })
         .unwrap();
     let entry = runner.state().stack.last().unwrap();
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     assert_eq!(entry.source_id, proxy);
     let StackEntryKind::TriggeredAbility { ability, .. } = &entry.kind else {
         panic!("actual ETB trigger required");
@@ -1023,7 +1023,7 @@ fn narset_attack_preserves_zoned_target_acquisition() {
         })
         .unwrap();
     let entry = runner.state().stack.last().unwrap();
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     assert_eq!(entry.source_id, narset);
     let StackEntryKind::TriggeredAbility { ability, .. } = &entry.kind else {
         panic!("actual attack trigger required");
@@ -1657,7 +1657,7 @@ fn independent_player_your_menu_case(oracle: &str) {
         })
         .unwrap();
     let entry = runner.state().stack.back().unwrap();
-    assert_eq!(entry.controller, P0);
+    assert_eq!(entry.by_default_controller(), Some(P0));
     assert_eq!(entry.source_id, spell);
     let node = entry.ability().unwrap().sub_ability.as_ref().unwrap();
     assert_eq!(node.targets, vec![TargetRef::Object(selected)]);

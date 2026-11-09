@@ -1732,7 +1732,11 @@ fn a_copy_of_a_paused_spell_inherits_no_owed_final_part() {
                     .find(|entry| entry.id == *copy_id)
                     .expect("the copy is on the stack");
                 assert_ne!(entry.id, smog);
-                assert_eq!(entry.controller, P1, "CR 707.10: P1 controls the copy");
+                assert_eq!(
+                    entry.by_default_controller(),
+                    Some(P1),
+                    "CR 707.10: P1 controls the copy"
+                );
                 let StackEntryKind::Spell {
                     ability: Some(ability),
                     ..
@@ -1913,12 +1917,12 @@ fn triggers_from(state: &GameState, source: ObjectId) -> usize {
 }
 
 /// Controllers of the triggered abilities on the stack, bottom to top.
-fn trigger_controllers(state: &GameState) -> Vec<PlayerId> {
+fn trigger_controllers(state: &GameState) -> Vec<Option<PlayerId>> {
     state
         .stack
         .iter()
         .filter(|entry| matches!(entry.kind, StackEntryKind::TriggeredAbility { .. }))
-        .map(|entry| entry.controller)
+        .map(|entry| entry.by_default_controller())
         .collect()
 }
 
@@ -2178,7 +2182,10 @@ fn a_discard_answer_puts_the_spells_own_move_trigger_in_its_batch() {
         })
         .expect("P1 orders the triggers");
     assert_eq!(triggers_from(runner.state(), ascension), 3);
-    assert_eq!(trigger_controllers(runner.state()), vec![P1, P1, P1]);
+    assert_eq!(
+        trigger_controllers(runner.state()),
+        vec![Some(P1), Some(P1), Some(P1)]
+    );
 }
 
 /// CR 608.2n + CR 603.2 (preservation): a search answer that finishes
@@ -2344,7 +2351,10 @@ fn triggers_from_the_paused_resolution_and_its_final_part_go_on_the_stack_as_one
     runner
         .act(GameAction::OrderTriggers { order: vec![0, 1] })
         .expect("P0 orders their triggers");
-    assert_eq!(trigger_controllers(runner.state()), vec![P0, P0, P1]);
+    assert_eq!(
+        trigger_controllers(runner.state()),
+        vec![Some(P0), Some(P0), Some(P1)]
+    );
 }
 
 /// CR 608.2n + CR 603.3 + CR 614.12a: Zombify returns Clone, which enters as a
@@ -2449,7 +2459,7 @@ fn the_final_parts_trigger_and_the_answers_trigger_are_one_apnap_batch() {
     assert_eq!(state.objects[&edict].zone, Zone::Graveyard);
     assert_eq!(triggers_from(state, archivist), 1);
     assert_eq!(triggers_from(state, observer), 1);
-    assert_eq!(trigger_controllers(state), vec![P0, P1]);
+    assert_eq!(trigger_controllers(state), vec![Some(P0), Some(P1)]);
 }
 
 /// CR 603.3b: an answer's own trigger (the optional draw's Locust God
@@ -2479,7 +2489,10 @@ fn an_answers_own_trigger_joins_the_resolutions_batch() {
     runner
         .act(GameAction::OrderTriggers { order: vec![0, 1] })
         .expect("P0 orders their triggers");
-    assert_eq!(trigger_controllers(runner.state()), vec![P0, P0, P1]);
+    assert_eq!(
+        trigger_controllers(runner.state()),
+        vec![Some(P0), Some(P0), Some(P1)]
+    );
 }
 
 /// CR 608.2n + CR 117.5 + CR 603.3 + CR 405.5: once the paused instant's
@@ -2542,10 +2555,10 @@ fn a_finished_resolutions_batch_goes_on_the_stack_above_a_spell_still_below_it()
         let (expected_sources, expected_controllers) = if accept {
             (
                 vec![below, locust_god, locust_god, ascension],
-                vec![P0, P0, P1],
+                vec![Some(P0), Some(P0), Some(P1)],
             )
         } else {
-            (vec![below, locust_god, ascension], vec![P0, P1])
+            (vec![below, locust_god, ascension], vec![Some(P0), Some(P1)])
         };
         assert_eq!(
             sources, expected_sources,
@@ -2695,7 +2708,7 @@ fn a_state_based_death_in_the_final_parts_pass_joins_the_resolutions_batch() {
     let state = runner.state();
     assert_eq!(triggers_from(state, quest), 1);
     assert_eq!(triggers_from(state, konrad), 1);
-    assert_eq!(trigger_controllers(state), vec![P0, P0]);
+    assert_eq!(trigger_controllers(state), vec![Some(P0), Some(P0)]);
 }
 
 /// CR 603.7b + CR 603.3b: the same pass with P0's Whippoorwill delayed
@@ -2824,7 +2837,7 @@ fn a_state_based_death_trigger_joins_the_final_parts_batch_in_apnap_order() {
         vec![divination, quest, fiend],
         "CR 101.4: P0's trigger goes on the stack first, below P1's"
     );
-    assert_eq!(trigger_controllers(state), vec![P0, P1]);
+    assert_eq!(trigger_controllers(state), vec![Some(P0), Some(P1)]);
     assert!(state.deferred_triggers.is_empty());
     assert_eq!(stack_resolved_count(&events, divination), 0);
 }
@@ -2879,7 +2892,10 @@ fn an_exile_return_in_the_final_parts_pass_joins_the_resolutions_batch() {
         vec![quest, quest, visionary],
         "CR 101.4: P0's Quest triggers go on the stack first, below P1's"
     );
-    assert_eq!(trigger_controllers(state), vec![P0, P0, P1]);
+    assert_eq!(
+        trigger_controllers(state),
+        vec![Some(P0), Some(P0), Some(P1)]
+    );
     assert!(state.deferred_triggers.is_empty());
 }
 

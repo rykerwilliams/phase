@@ -3487,8 +3487,8 @@ fn open_commandeered_misinformation_arrangement() -> (GameRunner, ObjectId, [Obj
         state
             .resolving_stack_entry
             .as_ref()
-            .map(|entry| entry.controller),
-        Some(P0),
+            .map(|entry| entry.by_default_controller()),
+        Some(Some(P0)),
         "CR 112.2: the carrier keeps the caster as the default controller"
     );
     for card in cards {
@@ -3525,8 +3525,8 @@ fn concede_the_arranging_thief(
         state
             .resolving_stack_entry
             .as_ref()
-            .map(|entry| entry.controller),
-        Some(P0),
+            .map(|entry| entry.by_default_controller()),
+        Some(Some(P0)),
         "the carrier's default controller is not rewritten"
     );
     for card in cards {

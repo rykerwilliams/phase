@@ -977,7 +977,8 @@ fn drawing_player_node(runner: &GameRunner, entry: ObjectId) -> Vec<TargetRef> {
     let state = runner.state();
     let on_stack = state.stack.iter().find(|e| e.id == entry).expect("entry");
     assert_eq!(
-        on_stack.controller, P0,
+        on_stack.by_default_controller(),
+        Some(P0),
         "reach guard: P0 controls the trigger"
     );
     assert!(
@@ -1399,10 +1400,10 @@ fn a_spell_whose_control_changed_on_the_stack_acts_on_nothing() {
         .expect("reach guard: the spell is still on the stack");
     assert_eq!(
         (
-            stolen.controller,
+            stolen.by_default_controller(),
             runner.state().objects.get(&entry).map(|o| o.controller)
         ),
-        (P0, Some(P1)),
+        (Some(P0), Some(P1)),
         "reach guard: P1 controls the spell its entry records P0 cast"
     );
     assert!(reach(runner.state(), entry)
@@ -1558,7 +1559,7 @@ fn a_damage_trigger_reads_the_damaged_player_through_its_scoped_player() {
     );
     let on_stack = state.stack.back().expect("entry");
     assert!(
-        on_stack.controller == PlayerId(1)
+        on_stack.by_default_controller() == Some(PlayerId(1))
             && on_stack
                 .ability()
                 .is_some_and(|a| a.scoped_player.is_none()),

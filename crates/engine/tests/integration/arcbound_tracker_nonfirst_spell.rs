@@ -516,7 +516,7 @@ fn tracker_trigger_keeps_controller_after_control_change() {
         .iter()
         .find(|entry| entry.id == old_triggers[0])
         .unwrap();
-    assert_eq!(pending.controller, P0);
+    assert_eq!(pending.by_default_controller(), Some(P0));
     assert_eq!(
         pending
             .ability()

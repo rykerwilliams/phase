@@ -461,7 +461,8 @@ fn breath_of_fury_trigger_does_not_sacrifice_creature_if_control_changed() {
         .next()
         .expect("combat damage trigger must be placed on the stack");
     assert_eq!(
-        stacked_trigger.controller, P0,
+        stacked_trigger.by_default_controller(),
+        Some(P0),
         "stacked trigger must be controlled by P0"
     );
 

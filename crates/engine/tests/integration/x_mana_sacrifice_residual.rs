@@ -235,7 +235,10 @@ fn x_mana_count_two_pays_once_and_draws_announced_x() {
         .unwrap();
     assert_eq!(runner.state().stack.len(), 1);
     let entry = runner.state().stack.back().unwrap();
-    assert_eq!((entry.source_id, entry.controller), (source, P0));
+    assert_eq!(
+        (entry.source_id, entry.by_default_controller()),
+        (source, Some(P0))
+    );
     let ability = entry.ability().unwrap();
     assert_eq!(ability.chosen_x, Some(4));
     let paid: Vec<_> = ability
@@ -585,13 +588,19 @@ fn assert_one_observer_above_activation(runner: &GameRunner, source: ObjectId, o
         activation.kind,
         StackEntryKind::ActivatedAbility { .. }
     ));
-    assert_eq!((activation.source_id, activation.controller), (source, P0));
+    assert_eq!(
+        (activation.source_id, activation.by_default_controller()),
+        (source, Some(P0))
+    );
     let trigger = runner.state().stack.back().unwrap();
     assert!(matches!(
         trigger.kind,
         StackEntryKind::TriggeredAbility { .. }
     ));
-    assert_eq!((trigger.source_id, trigger.controller), (observer, P0));
+    assert_eq!(
+        (trigger.source_id, trigger.by_default_controller()),
+        (observer, Some(P0))
+    );
 }
 
 fn restore_payment(runner: &mut GameRunner) {
@@ -1418,7 +1427,10 @@ fn quarry_pay_and_resolve(runner: &mut GameRunner, cards: &QuarryCards, sacrific
     assert_eq!(runner.state().players[0].mana_pool.total(), 0);
     assert_eq!(runner.state().stack.len(), 1);
     let entry = runner.state().stack.back().unwrap();
-    assert_eq!((entry.source_id, entry.controller), (cards.source, P0));
+    assert_eq!(
+        (entry.source_id, entry.by_default_controller()),
+        (cards.source, Some(P0))
+    );
     let ability = entry.ability().unwrap();
     assert_eq!(ability.chosen_x, Some(2));
     assert_eq!(ability.targets, vec![TargetRef::Object(cards.bears[1])]);
@@ -1760,7 +1772,10 @@ fn x_mana_replacement_pause_restores_payer_and_announced_x() {
         );
         assert_eq!(runner.state().objects[&other].zone, Zone::Graveyard);
         let entry = runner.state().stack.back().unwrap();
-        assert_eq!((entry.source_id, entry.controller), (source, P0));
+        assert_eq!(
+            (entry.source_id, entry.by_default_controller()),
+            (source, Some(P0))
+        );
         let ability = entry.ability().unwrap();
         assert_eq!(ability.chosen_x, Some(4));
         let paid: Vec<_> = ability
@@ -2632,7 +2647,10 @@ fn x_mana_target_and_crime_survive_optional_replacement_restore() {
             if accept { Zone::Exile } else { Zone::Graveyard }
         );
         let entry = runner.state().stack.back().unwrap();
-        assert_eq!((entry.source_id, entry.controller), (source, P0));
+        assert_eq!(
+            (entry.source_id, entry.by_default_controller()),
+            (source, Some(P0))
+        );
         let ability = entry.ability().unwrap();
         assert_eq!(ability.chosen_x, Some(4));
         assert_eq!(ability.targets, vec![TargetRef::Object(second)]);

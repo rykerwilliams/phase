@@ -56,7 +56,7 @@ fn karona_upkeep_untaps_and_transfers_to_the_upkeep_player() {
             .state()
             .stack
             .iter()
-            .any(|entry| entry.source_id == karona && entry.controller == P0),
+            .any(|entry| entry.source_id == karona && entry.by_default_controller() == Some(P0)),
         "Karona's P0-controlled upkeep trigger must be on the stack at P1's upkeep; stack={:?}",
         runner.state().stack
     );

@@ -475,7 +475,7 @@ impl Board {
     fn gain_trigger_pending(state: &GameState, risky: ObjectId, gainer: PlayerId) -> bool {
         state.stack.len() == 1
             && state.stack[0].source_id == risky
-            && state.stack[0].controller == gainer
+            && state.stack[0].by_default_controller() == Some(gainer)
             && state.objects[&risky].controller == gainer
             && matches!(state.waiting_for, WaitingFor::Priority { .. })
     }
@@ -968,11 +968,11 @@ fn c1_attribution_reads_event_endpoints_in_apnap_order() {
         .stack
         .iter()
         .filter(|entry| entry.source_id == risky)
-        .map(|entry| entry.controller)
+        .map(|entry| entry.by_default_controller())
         .collect();
     assert_eq!(
         controllers,
-        vec![P1, P2],
+        vec![Some(P1), Some(P2)],
         "bottom-to-top: P1's trigger then P2's (APNAP from P0)"
     );
 }

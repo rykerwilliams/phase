@@ -373,7 +373,7 @@ struct Choice {
 
 struct Snapshot {
     stack: Vec<String>,
-    controllers: Vec<PlayerId>,
+    controllers: Vec<Option<PlayerId>>,
     descriptions: Vec<String>,
     deferred: usize,
 }
@@ -526,7 +526,11 @@ fn drive(runner: &mut GameRunner, answers: &Answers) -> Trace {
             WaitingFor::Priority { .. } => {
                 trace.priorities.push(Snapshot {
                     stack: stack_labels(state),
-                    controllers: state.stack.iter().map(|entry| entry.controller).collect(),
+                    controllers: state
+                        .stack
+                        .iter()
+                        .map(|entry| entry.by_default_controller())
+                        .collect(),
                     descriptions: state
                         .stack
                         .iter()
@@ -1678,7 +1682,7 @@ fn elimination_keeps_the_survivors_batch_whole() {
             trace
                 .priorities
                 .iter()
-                .all(|s| !s.controllers.contains(&P1)),
+                .all(|s| !s.controllers.contains(&Some(P1))),
             "{mode:?}"
         );
         assert_eq!(life(&r, P0), 22, "{mode:?}");
@@ -1743,7 +1747,7 @@ fn enters_with_counter_choice_joins_the_dies_batch() {
             );
             assert_eq!(
                 first.controllers[base..],
-                [P0, P1, P1],
+                [Some(P0), Some(P1), Some(P1)],
                 "{mode:?} {spell_below}"
             );
         }

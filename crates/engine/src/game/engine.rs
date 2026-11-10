@@ -24155,8 +24155,9 @@ mod stage2_injector_tests {
     /// * `optional` false ⇒ 1 point; true ⇒ 2 points. REVERT-PROBE: delete the `optional`
     ///   branch ⇒ the 2-point assertion FAILS.
     /// * controller == proposer ⇒ published; a bystander proposer gets nothing.
-    ///   REVERT-PROBE: delete the `entry.controller != proposer` filter ⇒ the bystander
-    ///   assertion FAILS.
+    ///   REVERT-PROBE: delete the SEAT CONJUNCT in `entry_publishes_pin_slots` — the one that
+    ///   refuses an entry controlled by a seat other than the proposer, reached from here
+    ///   through `bounded_cycle_pin_slots_for_window` — ⇒ the bystander assertion FAILS.
     #[test]
     fn bounded_cycle_pin_slots_publishes_the_may_gate_of_an_optional_trigger() {
         use crate::analysis::decision_template::{ChoicePoint, DecisionPointKind, DecisionSlot};

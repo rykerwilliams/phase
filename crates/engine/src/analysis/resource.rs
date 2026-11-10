@@ -13069,8 +13069,8 @@ mod tests {
     /// * drop the `pinned_may_choice_relief` arm at gate (6) ⇒ arm 2's PINNED half ⇒ FAILS.
     /// * drop the residual re-classification in `pinned_may_choice_relief` (relieve whenever
     ///   the may slot is pinned) ⇒ arm 3's optional+proliferate half ⇒ FAILS.
-    /// * drop the `entry.controller != proposer` conjunct in `entry_publishes_pin_slots`
-    ///   ⇒ arm 4 ⇒ FAILS.
+    /// * drop the SEAT CONJUNCT in `entry_publishes_pin_slots` — the one that refuses an
+    ///   entry controlled by a seat other than the proposer — ⇒ arm 4 ⇒ FAILS.
     /// * drop the ordering-input block in `entry_publishes_pin_slots` ⇒ arm 5's PINNED
     ///   half covers ⇒ FAILS (once per mutated field).
     /// * turn gate (6)'s `needs_life_guard = true` re-arm back into a `continue` ⇒ arm 6
@@ -21174,8 +21174,9 @@ mod tests {
     ///
     /// **(a′) THE MATCHED POSITIVE, byte-identical except the axis.** Without
     /// it this row is a dominated negative: `entry_publishes_pin_slots` returns `None` from
-    /// four conjuncts that all sit ABOVE R6's axis (`entry.controller != proposer`, the
-    /// `TriggeredAbility` let-else, and the `multi_target`/`distribution`/`target_constraints`
+    /// four conjuncts that all sit ABOVE R6's axis (the SEAT CONJUNCT, which refuses an entry
+    /// controlled by a seat other than the proposer; the
+    /// `TriggeredAbility` let-else; and the `multi_target`/`distribution`/`target_constraints`
     /// block), so a fixture tripping any of them would refuse for a reason that has nothing to
     /// do with the residual re-classification. The positive proves the fixture is
     /// proposer-controlled, is a triggered ability, carries none of those three, and reaches
@@ -23337,8 +23338,9 @@ mod tests {
         // ── The relief half: pins minted for A, container bound to B ────────────────────────
         //
         // ⚠ THE VACUITY THIS ARM HAS TO ESCAPE. Against the P0-controlled `entry` above this
-        // arm passes with the agreement guard DELETED: the mint's own
-        // `entry.controller != proposer` conjunct already answers `None` for B, so the
+        // arm passes with the agreement guard DELETED: the mint's own SEAT CONJUNCT — the one
+        // refusing an entry controlled by a seat other than the proposer — already answers
+        // `None` for B, so the
         // negative would be satisfied upstream of the guard it claims to cover. The entry
         // below is controlled by B, so B's container genuinely publishes and the guard is the
         // ONLY thing left standing between A's pins and a relief minted for another seat.

@@ -3233,6 +3233,80 @@ fn every_term_5_tag_names_its_warrant_kind_and_its_admitted_kinds() {
     );
 }
 
+/// What ONE term-3 head's own segment fails to carry — the closed set of defect
+/// shapes the term-3 grammar admits.
+///
+/// A typed set rather than rendered strings, for the reason the vocabulary gives
+/// everywhere else: the arm's failure messages are prose a plant cannot assert on
+/// without pinning that prose, while the SHAPES are what the grammar closes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Term3Defect {
+    /// A term-3 tag naming no destination surface — no `→` segment.
+    NamesNoDestinationSurface,
+    /// A term-3 tag carrying no "must SHOW absence rather than decide with it"
+    /// sentence. Both spellings of the token are admitted, as the arm always did.
+    OmitsMustShowAbsence,
+    /// A term-3 tag naming no widening phase.
+    NamesNoWideningPhase,
+}
+
+/// The term-3 defects ONE head's own segment carries.
+///
+/// AT MODULE SCOPE so the planted arm exercises the SAME verdict the real arm
+/// uses — this file's standing requirement, and it was UNMET here while this
+/// verdict lived in the arm body as three inline `contains` tests. What stood in
+/// for a plant was two assertions about strings the test had just built, which
+/// witnesses the FIXTURE and never the predicate: the identical defect
+/// [`term_5_head_defects`] was lifted to module scope to repair, and term 3 is
+/// the arm that lift left behind.
+///
+/// The SCREEN and the obligations are SEPARATE steps rather than one conjunction,
+/// exactly as [`absence_true_head_defects`] does it, so a head that is not of
+/// this class returns no defects instead of being indistinguishable from one that
+/// satisfies every obligation. The screen's predicate is the arm's own, moved
+/// unchanged — `CTRL read 3 ` WITH its trailing space, which is what keeps it off
+/// a `read 3`-prefixed sibling term.
+fn term_3_head_defects(head: &str) -> Vec<Term3Defect> {
+    if !head.contains("CTRL read 3 ") {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if !head.contains('→') {
+        out.push(Term3Defect::NamesNoDestinationSurface);
+    }
+    if !(head.contains("SHOW absence") || head.contains("show absence")) {
+        out.push(Term3Defect::OmitsMustShowAbsence);
+    }
+    if !head.contains("phase 3") {
+        out.push(Term3Defect::NamesNoWideningPhase);
+    }
+    out
+}
+
+/// Every term-3 defect a whole TAG carries, head by head against each head's own
+/// segment — the real arm's per-tag verdict, so a plant can exercise the
+/// composition and not only the leaf.
+///
+/// PER HEAD, and both wrong readings fail open here exactly as [`Tag::heads`]
+/// describes: over the merged [`Tag::text`] a neighbouring head's `→` satisfies
+/// this head's obligation, while over [`Tag::nearest_head`] alone a non-last
+/// term-3 head goes unchecked.
+///
+/// **NO planted merged-run leg witnesses that pair HERE, and the omission is
+/// deliberate rather than an oversight.** [`Tag::heads`]'s rustdoc names its
+/// merged-run legs BY A COUNT that nothing asserts, so minting a third would
+/// falsify a live sentence in the same stroke that strengthened this arm. The
+/// reading is the same one those legs already witness, over the same accessor,
+/// and [`Tag::heads`] is also where the measurement making this gap LATENT
+/// lives — multi-head runs in the walked roots, and which terms they carry.
+/// **Deliberately not restated here**, since a second copy of a figure that
+/// already has an owner is a second thing to go stale, which is this module's
+/// own standing rule. Landing the leg therefore means re-stating that rustdoc's
+/// count as a rule first.
+fn term_3_tag_defects(tag: &Tag) -> Vec<Term3Defect> {
+    tag.heads().flat_map(term_3_head_defects).collect()
+}
+
 /// A `3` tag must name its destination surface AND say why that surface must
 /// SHOW absence rather than decide with it.
 ///
@@ -3257,33 +3331,30 @@ fn every_term_3_tag_names_its_surface_and_why_it_must_show() {
                     .to_string_lossy()
                     .replace('\\', "/")
             );
-            // PER HEAD, against each head's OWN segment — see `Tag::heads`.
-            let tags = tags_in_source(&src);
-            for (tag, t) in tags
-                .iter()
-                .flat_map(|tag| tag.heads().map(move |head| (tag, head)))
-            {
-                if !t.contains("CTRL read 3 ") {
-                    continue;
-                }
-                if !t.contains('→') {
-                    failures.push(format!(
-                        "{rel}:{} — term-3 tag naming no destination surface.",
-                        tag.end_line
-                    ));
-                }
-                if !(t.contains("SHOW absence") || t.contains("show absence")) {
-                    failures.push(format!(
-                        "{rel}:{} — term-3 tag with no \"must SHOW absence rather than decide \
-                         with it\" sentence. An internal seat is not such a surface.",
-                        tag.end_line
-                    ));
-                }
-                if !t.contains("phase 3") {
-                    failures.push(format!(
-                        "{rel}:{} — term-3 tag naming no widening phase.",
-                        tag.end_line
-                    ));
+            // PER HEAD, against each head's OWN segment — see `Tag::heads`. The
+            // verdict is `term_3_head_defects`', at module scope, so this walk
+            // and the planted legs cannot disagree. The `CTRL read 3 ` screen
+            // moved WITH the verdict rather than staying here, because the
+            // screen IS the verdict's first step — a copy of it in this body
+            // would be a second place for the population rule to live, which is
+            // the divergence `is_absence_true_head` exists to prevent.
+            for tag in tags_in_source(&src) {
+                for defect in term_3_tag_defects(&tag) {
+                    failures.push(match defect {
+                        Term3Defect::NamesNoDestinationSurface => format!(
+                            "{rel}:{} — term-3 tag naming no destination surface.",
+                            tag.end_line
+                        ),
+                        Term3Defect::OmitsMustShowAbsence => format!(
+                            "{rel}:{} — term-3 tag with no \"must SHOW absence rather than \
+                             decide with it\" sentence. An internal seat is not such a surface.",
+                            tag.end_line
+                        ),
+                        Term3Defect::NamesNoWideningPhase => format!(
+                            "{rel}:{} — term-3 tag naming no widening phase.",
+                            tag.end_line
+                        ),
+                    });
                 }
             }
         }
@@ -4730,23 +4801,135 @@ fn planted_inputs_discriminate_every_arm() {
     );
     // HOSTILE 2: a line-keyed constant with ZERO entries is a VALID declared
     // outcome, so the arm cannot be satisfied by a floor on cardinality — only by
-    // its non-zero reach-guard over the constants it actually resolved.
+    // its non-zero reach-guard over the constants it actually resolved. EXERCISED
+    // through the real verdict, by accumulating `(examined, failed)` over a
+    // constant exactly as `every_line_keyed_coordinate_still_matches_its_reason`
+    // does, rather than asserting `EMPTY_LINE_KEYED.is_empty()` — a tautology
+    // about a local constant that NO tree can violate, which is the shape the
+    // zero-roster leg above already refuses BY NAME and the shape the term-3 legs
+    // below replaced. Named by statement order, never by a line distance.
+    fn examine(src: &str, entries: &[(&str, usize, &str)]) -> (usize, usize) {
+        let mut examined = 0usize;
+        let mut failed = 0usize;
+        for (_file, line, reason) in entries {
+            examined += 1;
+            if coordinate_still_matches_its_reason(src, *line, reason).is_err() {
+                failed += 1;
+            }
+        }
+        (examined, failed)
+    }
     const EMPTY_LINE_KEYED: &[(&str, usize, &str)] = &[];
-    assert!(
-        EMPTY_LINE_KEYED.is_empty(),
-        "a zero-entry line-keyed constant is a valid declared outcome"
+    assert_eq!(
+        examine(planted_src, EMPTY_LINE_KEYED),
+        (0, 0),
+        "a zero-entry line-keyed constant is a valid declared outcome: it contributes no \
+         examined entry and no failure, which is exactly why the arm's non-vacuity is its \
+         `examined > 0` reach-guard and never a cardinality floor"
+    );
+    // THE MANDATORY PAIRED POSITIVE: a ONE-entry constant IS examined and PASSES,
+    // without which the zero above is an accumulator that cannot count rather
+    // than a measured zero.
+    let one_line_keyed: [(&str, usize, &str); 1] = [("planted.rs", 2, reason_ok)];
+    assert_eq!(
+        examine(planted_src, &one_line_keyed),
+        (1, 0),
+        "a ONE-entry line-keyed constant must be EXAMINED and must PASS — the mandatory \
+         paired positive"
+    );
+    // and the same one-entry constant over DRIFTED source reds, so the `(1, 0)`
+    // above separates a verdict reached and satisfied from a verdict never run.
+    assert_eq!(
+        examine(drifted, &one_line_keyed),
+        (1, 1),
+        "the same entry over drifted source REDS, so the passing leg above is a verdict \
+         reached rather than a verdict skipped"
     );
 
-    // ---- a term-3 tag naming no destination, and one with no "must show"
-    // sentence, each red.
-    let t3_bad = format!("{ctrl} read 3 | absence=n/a | widens in phase 3");
-    assert!(!t3_bad.contains('→'));
-    let t3_bad2 = format!("{ctrl} read 3 | absence=n/a | → a field; widens in phase 3");
-    assert!(!t3_bad2.contains("SHOW absence"));
+    // ---- THE THREE TERM-3 SHAPES, PLANTED AGAINST THE REAL VERDICT. THE DEFECT
+    // THESE LEGS NOW CATCH, AND DID NOT BEFORE: this group used to assert
+    // `contains` properties of two strings the test had just built
+    // (`t3_bad.contains('→')`), which witnesses the FIXTURE and never the
+    // predicate — so the term-3 arm's verdict had no planted leg at all while
+    // that verdict lived in the arm body as three inline `contains` tests. It now
+    // lives at module scope (`term_3_head_defects`) and every leg below reaches it
+    // through `term_3_tag_defects` and `Tag::heads`, exactly as the real arm does.
+    // This is the lift `term_5_head_defects` got, applied to the arm it left
+    // behind.
+    //
+    // Each negative carries BOTH other segments and is asserted ALONE, so no leg
+    // can be satisfied by another leg's defect — the discrimination a bare
+    // "reds for something" check cannot make.
 
-    // ---- an `alias` tag naming no use lines reds.
-    let alias_bad = format!("{ctrl} read alias | absence=n/a | names the accessor");
-    assert!(!alias_bad.contains("uses:"));
+    // (1) a term-3 tag naming no destination surface.
+    let t3_no_surface = planted_tag(format!(
+        "{ctrl} read 3 | absence=n/a | must SHOW absence rather than decide with it; widens in \
+         phase 3"
+    ));
+    assert_eq!(
+        term_3_tag_defects(&t3_no_surface),
+        vec![Term3Defect::NamesNoDestinationSurface],
+        "a term-3 tag naming no destination surface must red, and only for that"
+    );
+
+    // (2) a term-3 tag with no "must SHOW absence" sentence — the obligation that
+    // stops an INTERNAL SEAT from being tagged term 3, which is this arm's whole
+    // reason for existing.
+    let t3_no_show = planted_tag(format!(
+        "{ctrl} read 3 | absence=n/a | → the display projection; widens in phase 3"
+    ));
+    assert_eq!(
+        term_3_tag_defects(&t3_no_show),
+        vec![Term3Defect::OmitsMustShowAbsence],
+        "a term-3 tag not saying its surface must SHOW absence must red, and only for that"
+    );
+
+    // (3) a term-3 tag naming no widening phase.
+    let t3_no_phase = planted_tag(format!(
+        "{ctrl} read 3 | absence=n/a | → the display projection; must SHOW absence rather than \
+         decide with it"
+    ));
+    assert_eq!(
+        term_3_tag_defects(&t3_no_phase),
+        vec![Term3Defect::NamesNoWideningPhase],
+        "a term-3 tag naming no widening phase must red, and only for that"
+    );
+
+    // THE MANDATORY PAIRED POSITIVE: a well-formed term-3 tag, and a head of a
+    // DIFFERENT term, must both carry no term-3 defect — or every leg above is
+    // satisfied by a verdict that reds everything it is shown, and the live
+    // term-3 heads in the tree become false reds.
+    let t3_ok = planted_tag(format!(
+        "{ctrl} read 3 | absence=n/a | → the display projection; must SHOW absence rather than \
+         decide with it; widens in phase 3"
+    ));
+    assert!(
+        term_3_tag_defects(&t3_ok).is_empty(),
+        "a well-formed term-3 tag must PASS — the mandatory paired positive"
+    );
+    let t3_other_term = planted_tag(format!("{ctrl} read 1a | absence=false | seat"));
+    assert!(
+        term_3_tag_defects(&t3_other_term).is_empty(),
+        "a head of another term is not this verdict's subject at all"
+    );
+
+    // ---- an `alias` tag naming no use lines reds — THROUGH `alias_enumerations`,
+    // whose `declared` is `None` exactly when the tag carries no PARSEABLE
+    // `uses: <N>`. The leg this replaces asserted a `contains` property of a
+    // string the test had just built, which witnesses the FIXTURE and never the
+    // predicate. HARMLESS where it stood, because `alias_licensed_lines` is
+    // genuinely planted twice below and the alias arm is therefore reached — but a
+    // leg that no tree can fail is decoration, and it is the same shape as the
+    // term-3 pair above.
+    let alias_bad = format!("{ctrl} read alias | absence=n/a | names the accessor\n");
+    let bad_aliases = alias_enumerations(&alias_bad);
+    assert_eq!(bad_aliases.len(), 1, "the planted alias tag must be FOUND");
+    assert_eq!(
+        bad_aliases[0].declared, None,
+        "an `alias` tag naming no use lines must red: `uses: N` is PARSED, so a tag carrying \
+         no parseable enumeration reds rather than passing on the token's bare presence. Its \
+         paired positive is the `declared == Some(2)` leg below, over the same predicate."
+    );
 
     // ---- ALIAS LICENSING IS BOUNDED BY LEXICAL SCOPE, NOT BY FILE ORDER, AND
     // THIS IS THE LEG THAT DISCRIMINATES THE TWO. The live tree's licensed tags

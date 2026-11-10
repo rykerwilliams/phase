@@ -6896,7 +6896,9 @@ fn two_site_retention_survives_a_prompt_and_its_answer() {
 ///   zero ⇒ FAILS.
 /// * ⓙ re-implement the enumerator to read `state.waiting_for`'s
 ///   `target_slots[..].legal_targets` ⇒ arm ⓐ still passes, arm ⓑ returns zero ⇒ FAILS.
-/// * ⓐ' delete the `entry.controller != proposer` filter ⇒ the bystander-proposer
+/// * ⓐ' delete the SEAT CONJUNCT in `entry_publishes_pin_slots` — the one that refuses an
+///   entry controlled by a seat other than the proposer, reached from this enumerator
+///   through `bounded_cycle_pin_slots_for_window` — ⇒ the bystander-proposer
 ///   assertion FAILS. (On THIS board every one of the 152 stack entries is P0-controlled —
 ///   measured — so the honest form of that probe is a bystander proposer, not a rising
 ///   count for P0.)

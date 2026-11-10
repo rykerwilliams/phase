@@ -21873,11 +21873,20 @@ impl StackEntry {
     /// representation destination that widens to `Option<PlayerId>` in PHASE 3 —
     /// the display projection, the resolution fence, the manabrew encode, the LLM
     /// seat label, the LLM decision fingerprint, the scenario render, and the
-    /// replay-invariant error payload. The last three are compiler-forced
-    /// standing-class additions to phase 3's materialized scope rather than
-    /// entries in its frozen scope rule. Its call-site set is therefore a SINGLE
-    /// later phase's enumerable worklist, and each call site's tag names that
-    /// phase.
+    /// replay-invariant error payload. Some of these destinations take phase 3's
+    /// COMPILER-FORCED STANDING-CLASS ATTRIBUTION rather than a scope-rule
+    /// re-argument, and the charter is the authority for which. This rustdoc
+    /// asserts neither a count of them nor any destination's scope-rule
+    /// MEMBERSHIP, because the attribution and the membership are INDEPENDENT:
+    /// the charter names one of these very files in phase 3's scope rule "for
+    /// discoverability only" and gives it the standing-class attribution in the
+    /// same breath, so a sentence equating the two is wrong about the governing
+    /// document. An earlier draft here read "the last three are compiler-forced
+    /// standing-class additions to phase 3's materialized scope RATHER THAN
+    /// entries in its frozen scope rule" — a positional cardinality no test
+    /// asserts, whose second half made exactly that equation and was FALSE of one
+    /// of the three it reached. Its call-site set is therefore a SINGLE later
+    /// phase's enumerable worklist, and each call site's tag names that phase.
     ///
     /// **STATED AS THAT RULE AND CARRYING NO COUNT, deliberately and per this
     /// file's standing convention** (the same convention `replace_controller`
@@ -21890,9 +21899,14 @@ impl StackEntry {
     /// test asserts any figure in this rustdoc, so a count here is exactly the
     /// claim that goes stale silently — which is how that draft survived. The
     /// destination list above IS the phase-3 worklist, each call site carries its
-    /// own `CTRL` tag naming that phase, the test callers carry one each, and the
-    /// deletion is compiler-forced at every caller including those two, so phase 3
-    /// loses no work by this rustdoc stating a rule instead of a total.
+    /// own `CTRL` tag naming that phase, each of those unit-test callers carries
+    /// one, and the deletion is compiler-forced at every caller, those included,
+    /// so phase 3 loses no work by this rustdoc stating a rule instead of a
+    /// total. **THAT RULE IS WHY NO CARDINALITY OF THE EXCEPTION IS STATED
+    /// EITHER**: an earlier draft of this very paragraph wrote "including those
+    /// two" while condemning counts, and a third unit-test caller would have left
+    /// it stale with no textual hint — the identical fail-open shape as the
+    /// `ALL SEVEN` it replaced.
     ///
     /// NOT the payload reader. `controller_for_unwidened_instrument` below is the
     /// OTHER bare-`PlayerId` reader of this field, and the two do not overlap:

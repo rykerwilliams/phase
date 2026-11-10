@@ -185,12 +185,18 @@
 //!   same receiver-whitelist-plus-index rule was run over the `src` of **all
 //!   thirteen** non-walked workspace crates — a superset of those eight, so
 //!   non-dependents are swept too rather than argued away — and found **exactly
-//!   one** member —
-//!   `engine-wasm/src/lib.rs:4323`, `entry.controller = PlayerId(0);`, inside
-//!   `#[cfg(test)] mod restored_card_db_requirements_tests`, a legacy-state
-//!   fixture builder. It was a real bypass of the write authority and was NOT
-//!   exempted, because exempting a genuine bypass would be a suppression.
-//!   Direction: **fail-open**, for one named site.
+//!   one** member — a raw assignment to the governed field inside
+//!   `engine-wasm`'s `#[cfg(test)] mod restored_card_db_requirements_tests`, a
+//!   legacy-state fixture builder. It was a real bypass of the write authority
+//!   and was NOT exempted, because exempting a genuine bypass would be a
+//!   suppression. Direction: **fail-open**, for one named site — which phase 1
+//!   has since ROUTED through the write authority (see the ROUTED IN PHASE 1
+//!   paragraph below), so this residual is the SWEEP's record and has no live
+//!   member at this candidate. **ANCHORED BY MODULE AND NOT BY COORDINATE**: an
+//!   earlier draft named a `file.rs:NNN` address and quoted the assignment line,
+//!   and phase 1's own routing round falsified both halves while leaving the
+//!   module name true. Regenerate the member list with the module name, e.g.
+//!   `git grep -nE '\.controller\b' -- crates/engine-wasm/src`.
 //!
 //!   **REACH OF THIS MEASUREMENT, DECLARED, because the bullet rested on it and
 //!   named no limit.** The receiver-whitelist-plus-index sweep above covered the
@@ -490,11 +496,32 @@
 //!
 //!   **PHASE 1 OWES THE DECLARATION, NOT A KEY.** Adding a construction key here
 //!   would be phase 2's claim 7(ii) done in the wrong phase, so this bullet adds
-//!   none — the same split the `5-K` prose bullet below takes. The raw **write**
-//!   at `engine/tests/integration/cr733_resolved_stack_push.rs:230`
-//!   (`stranger.entry.controller = …` on a `ResolvedStackPushCommand`'s
-//!   `Box<StackEntry>`) joins the separate-crate half as an **access** rather
-//!   than a construction, `E0616`, exactly as `engine-wasm/src/lib.rs:4323` does.
+//!   none — the same split the `5-K` prose bullet below takes. What phase 1 owes
+//!   is the MECHANISM, and the mechanism is that a raw WRITE of the governed
+//!   field joins the separate-crate half as an **access** rather than as a
+//!   construction: privatization reds it `E0616` and not `E0451`, which is
+//!   errata E2a's measured distinction and is what makes a write phase-2
+//!   collateral rather than phase-2 scope.
+//!
+//!   **AN EARLIER DRAFT OF THIS BULLET NAMED TWO WRITES AS LIVE `E0616` MEMBERS,
+//!   PRESENT TENSE, AND PHASE 1 ITSELF FALSIFIED IT.** It cited the raw write in
+//!   the engine's `cr733_resolved_stack_push` integration test and the one in
+//!   `engine-wasm`'s legacy-state fixture builder (the writer-key bullet above),
+//!   each by `file.rs:NNN` address **and** by quoted assignment line. Phase 1's
+//!   routing round routed BOTH through `replace_controller()`, so at this
+//!   candidate neither is a field access and privatizing the field reds neither —
+//!   both are method calls. MEASURED here, as the only claim this bullet makes
+//!   about either: `git grep -nE '\.controller\b' --
+//!   crates/engine/tests/integration/cr733_resolved_stack_push.rs` returns
+//!   nothing, where `\.entry\b` over the same file returns many, and the same
+//!   pattern over `crates/engine-wasm/src` reaches only `GameObject` receivers
+//!   (they carry `base_controller` too, which `StackEntry` has no field for),
+//!   against a `replace_controller` run over the identical scope that returns the
+//!   routed write. **NO FIGURE FOR PHASE 2's `E0616` LIMB IS ASSERTED HERE AND
+//!   THIS BULLET DOES NOT MEASURE ONE** — sizing that limb is phase 2's, from the
+//!   compiler, by the same claim-7 route this bullet points at for the
+//!   construction half. Two named members whose measured membership is now zero
+//!   is exactly the mis-sizing a figure here would hand a phase-2 planner.
 //! * **The PROSE CONTENT of a `5-K` warrant.** The arms below are **presence**
 //!   checks: that a `5-K` tag names a construct at all, and that it carries an
 //!   `Admitted kind set: {…}` segment. Whether the construct it names genuinely
@@ -683,9 +710,12 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
          ERROR in this one body rather than a silent totaling at each instrument. It is \
          NOT the term-3 bridge and must not become a caller of it: that function's \
          rustdoc states its own caller class as a RULE — every caller outside its own \
-         unit tests is a representation destination — and declares its own deletion; \
-         neither that rustdoc nor this entry carries a caller COUNT, because no test \
-         asserts one. Its one admissible caller class, the closure rule \
+         unit tests is a representation destination — and declares its own deletion. \
+         The RULE form is deliberate: no test here asserts a CALLER figure, so a caller \
+         count would go stale silently. An earlier draft of this sentence went further \
+         and asserted that neither text CARRIED such a count — a universal about other \
+         text that nothing here can police, and one that told a reader there was nothing \
+         to check. Its one admissible caller class, the closure rule \
          for any further caller, and the reason its spelling is deliberately absent from \
          `READER_NEEDLES` are stated in its own rustdoc and cited here by reference \
          rather than duplicated.",
@@ -3281,6 +3311,14 @@ enum AbsenceTrueDefect {
     NamesNoDerivation,
 }
 
+/// The absence-TRUE SCREEN. At module scope for the same reason the verdict
+/// below is, and now for a second: the walking arm's REACH GUARD screens with
+/// this function too, so the guard and the verdict cannot disagree about what
+/// the population IS. Both spellings of the token are admitted.
+fn is_absence_true_head(head: &str) -> bool {
+    head.contains("absence=TRUE") || head.contains("absence=true")
+}
+
 /// The defects ONE head's own segment carries under the absence-TRUE grammar.
 ///
 /// AT MODULE SCOPE so the planted arm exercises the SAME verdict the real arm
@@ -3298,7 +3336,7 @@ enum AbsenceTrueDefect {
 /// so a head that is not of this class returns no defects instead of being
 /// indistinguishable from one that satisfies the obligation.
 fn absence_true_head_defects(head: &str) -> Vec<AbsenceTrueDefect> {
-    if !(head.contains("absence=TRUE") || head.contains("absence=true")) {
+    if !is_absence_true_head(head) {
         return Vec::new();
     }
     if head.contains("Derivation:") {
@@ -3330,6 +3368,7 @@ fn absence_true_tag_defects(tag: &Tag) -> Vec<AbsenceTrueDefect> {
 #[test]
 fn every_absence_true_tag_carries_its_derivation() {
     let mut failures = Vec::new();
+    let mut screened = 0usize;
     for (prefix, root) in reader_roots() {
         for path in rs_files(&root) {
             let src =
@@ -3345,6 +3384,7 @@ fn every_absence_true_tag_carries_its_derivation() {
             // The verdict is `absence_true_head_defects`', at module scope, so
             // this walk and the planted legs cannot disagree.
             for tag in tags_in_source(&src) {
+                screened += tag.heads().filter(|h| is_absence_true_head(h)).count();
                 for defect in absence_true_tag_defects(&tag) {
                     failures.push(match defect {
                         AbsenceTrueDefect::NamesNoDerivation => format!(
@@ -3359,6 +3399,31 @@ fn every_absence_true_tag_carries_its_derivation() {
             }
         }
     }
+    // REACH-GUARD, and the whole of this arm's non-vacuity: its population is
+    // ONE head, so deleting or retyping that single tag would leave the arm
+    // green and indistinguishable from a correct one.
+    //
+    // THE FLOOR IS THE MEASUREMENT, not a round number. Measured at this
+    // candidate over exactly these four `reader_roots()`:
+    // `git grep -cE 'absence=(TRUE|true)'` returns ONE matching line, in
+    // `engine/src/ai_support/mod.rs` — the tag that declares itself THE ONE
+    // absence=true tag in this phase. Pattern-only control
+    // `absence=(MAYBE|maybe)`, identical flags and scope, returns none; and the
+    // ALTERNATION sub-pattern is exercised separately by
+    // `absence=(TRUE|n/a)`, which returns many lines across many files, so the
+    // ONE is a population and not a regex that never matched. Floor 1 on a
+    // count is `> 0`, which is also the idiom
+    // `every_line_keyed_coordinate_still_matches_its_reason` uses.
+    //
+    // The guard counts SCREENED HEADS rather than matching lines, through the
+    // module-scope screen the verdict itself uses, so the reach guard and the
+    // verdict cannot disagree about the population.
+    assert!(
+        screened > 0,
+        "reach-guard: this arm screened ZERO absence=TRUE heads over the four reader \
+         roots (measured floor at the phase's closing candidate: 1). A zero here is an \
+         instrument that never fired, not a clean tree."
+    );
     assert!(
         failures.is_empty(),
         "ABSENCE=TRUE TAGS WITHOUT A DERIVATION:\n  {}",

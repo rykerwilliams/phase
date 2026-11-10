@@ -4856,22 +4856,22 @@ pub(crate) fn matches_stack_target_filter(
             tag,
             kind,
         } => {
+            // CR 113.3b / CR 113.3c + CR 115.1: membership in the stack-ability
+            // set and the optional `kind` narrowing both come from
+            // `StackEntryKind::matches_stack_ability_kind`, the single authority
+            // shared with the CR 601.2c announce-time gate in `game::targeting`.
+            // Sharing it is the fix for a real divergence: this recheck used to
+            // omit `KeywordAction` while the announce gate admitted it, so a
+            // kindless counter (Stifle / Trickbind / Repudiate) could legally
+            // announce a target on an equip/crew/saddle/station entry and then
+            // have that target declared illegal here, fizzling the counter.
+            // CR 702.6a / 702.122a / 702.171a / 702.184a make those keywords
+            // activated abilities, so they also satisfy a `kind: Activated`
+            // filter (Squelch, Interdict, Reroute).
             entry.kind.matches_stack_ability_kind(kind.as_ref())
                 && stack_entry_controller_matches(
                     state,
                     controller.as_ref(),
-                    // CR 113.3b / CR 113.3c + CR 115.1: membership in the stack-ability
-                    // set and the optional `kind` narrowing both come from
-                    // `StackEntryKind::matches_stack_ability_kind`, the single authority
-                    // shared with the CR 601.2c announce-time gate in `game::targeting`.
-                    // Sharing it is the fix for a real divergence: this recheck used to
-                    // omit `KeywordAction` while the announce gate admitted it, so a
-                    // kindless counter (Stifle / Trickbind / Repudiate) could legally
-                    // announce a target on an equip/crew/saddle/station entry and then
-                    // have that target declared illegal here, fizzling the counter.
-                    // CR 702.6a / 702.122a / 702.171a / 702.184a make those keywords
-                    // activated abilities, so they also satisfy a `kind: Activated`
-                    // filter (Squelch, Interdict, Reroute).
                     // CTRL read 5-K | absence=n/a | warrant: `matches_stack_ability_kind`
                     // is the LEFT && operand and is false for
                     // StackObjectClass::{Spell,CombatDamage}

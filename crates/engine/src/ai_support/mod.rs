@@ -5750,10 +5750,10 @@ mod tests {
         );
         assert_ne!(
             // Sibling guard: the top of stack belongs to the opponent.
-            // CTRL read 1b | absence=TRUE | THE ONE absence=true tag in this phase,
-            // and it is correct. Derivation: the question is 1b ("the top entry is
-            // controlled by a seat other than P0?"), whose canonical absence answer is
-            // FALSE; the enclosing `assert_ne!` NEGATES it, so absence makes the
+            // CTRL read 1b | absence=TRUE | THE ONE tag in this phase whose absence field
+            // is asserted true, and it is correct. Derivation: the question is 1b ("the
+            // top entry is controlled by a seat other than P0?"), whose canonical absence
+            // answer is FALSE; the enclosing `assert_ne!` NEGATES it, so absence makes the
             // assertion PASS. RIDER FIRES on a test assertion: this is a SIBLING GUARD,
             // so an absent controller would satisfy it VACUOUSLY. Deliberately NOT
             // converted to `controlled_by_other_seat` — that would flip the

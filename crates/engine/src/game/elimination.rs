@@ -277,11 +277,16 @@ pub(crate) fn eliminate_players(
             // sweeps below move it off the stack.
             // CTRL read alias | absence=n/a | uses: 1 — this PROPAGATES authority (2)'s result into
             // the `paused_spell` tuple local, which is therefore `Option`-shaped. Its ONE
-            // use is the `leaving_set.contains(&controller)` consumer further down this
-            // body, which ASKS A QUESTION (term 1a) — so per claim 6(e)'s Aliasing clause
-            // the binding takes that question's classification rather than term 6, and
-            // THE NARROWING BELONGS AT THE CONSUMER, NOT HERE. Narrowing at the call site
-            // would decide a seat question this line does not ask.
+            // use is the departed-spell teardown branch further down this body, which
+            // ASKS A QUESTION (term 1a) — whether the paused spell is controlled by a
+            // departing seat. (Identified by function and by the question it asks, NOT
+            // by a transcribed expression: an earlier draft quoted a spelling that a
+            // closure-binding rename had already moved off this consumer, and because
+            // the quotation still resolved to an unrelated line in a DIFFERENT function
+            // above, a does-it-resolve sweep scored it green.) So per claim 6(e)'s Aliasing
+            // clause the binding takes that question's classification rather than term 6,
+            // and THE NARROWING BELONGS AT THE CONSUMER, NOT HERE. Narrowing at the call
+            // site would decide a seat question this line does not ask.
             super::stack::stack_object_controller(state, entry),
         )
     });

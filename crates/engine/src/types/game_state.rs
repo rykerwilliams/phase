@@ -22038,11 +22038,20 @@ impl StackEntry {
     /// (`game::planechase`'s phenomenon handoff, guarded on
     /// `StackEntryKind::TriggeredAbility`), and **that handoff is the ONLY routed
     /// call site that carries a call-site kind guard — every other routed site
-    /// has none.** The rest are test-only, each a `#[cfg(test)]` fixture shaper
-    /// or unit assertion: `analysis::resource`'s two stack-entry shapers,
-    /// `game::effects::epic_tests`'s push-order shaper, `phase-ai`'s `planner`
-    /// and `tactical_gate` board shapers, and this type's own two inline
-    /// `#[cfg(test)]` assertions below. Note that an unguarded site may still
+    /// has none.** The rest are test-only — each a fixture shaper or a unit
+    /// assertion, `#[cfg(test)]`-gated (at its own module or at its module
+    /// declaration) where it sits in a library target, and a plain `#[test]`
+    /// where it sits in an integration binary, which needs no such gate.
+    /// **THAT POPULATION IS STATED AS A RULE HERE AND IS NEITHER ENUMERATED NOR
+    /// COUNTED.** Regenerate its members with
+    /// `git grep -n "replace_controller(" -- crates`, discarding this
+    /// definition and the census module's prose and constant lines, and read
+    /// each site's own classification comment at the call — a write-key
+    /// classification tag inside a walked census root, and a routing note
+    /// naming this authority outside one. (The tag token is deliberately not
+    /// spelled here: this file is itself a walked root, so spelling it in prose
+    /// would plant a classification tag and the census would count this
+    /// rustdoc as a site.) Note that an unguarded site may still
     /// carry a guard of a DIFFERENT kind — `epic_tests` is inside an
     /// `if let Some(seat) = from.by_default_controller()`, a controller-PRESENCE
     /// test — which is not a kind warrant and does not substitute for one. So
@@ -22055,8 +22064,13 @@ impl StackEntry {
     /// stale the moment a routed site is added. An earlier draft of this
     /// paragraph named "the second routed call site" as though the unguarded
     /// population were a single site — a count without its population, the shape
-    /// repaired elsewhere in this run. The conclusion that draft drew is
-    /// unchanged and holds all the more strongly across every unguarded site.
+    /// repaired elsewhere in this run. **A LATER DRAFT THEN SUPPLIED AN
+    /// ENUMERATION OF THE UNGUARDED POPULATION, WHICH IS A COUNT IN LIST FORM,
+    /// AND THIS PHASE'S OWN ROUTING ROUND FALSIFIED IT** by routing sites the
+    /// list did not name — which is why the population above is now a rule plus
+    /// the command that regenerates it, and carries neither a list nor a figure.
+    /// The conclusion those drafts drew is unchanged and holds all the more
+    /// strongly across every unguarded site.
     pub fn replace_controller(&mut self, controller: PlayerId) {
         self.controller = controller;
     }

@@ -926,11 +926,13 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
         //
         // MEANING OBLIGATION, with the subject class the `None` is indexed to
         // NAMED, which is what this disposition requires: that `None` means "no
-        // last-known controller is recorded for this object IN ANY ZONE" — it is
-        // produced only when the battlefield row, the stack rung, the `lki_cache`
-        // and the live row have all failed to answer. So the class of things it
-        // answers for is OBJECTS ANYWHERE, including objects off the battlefield
-        // and off the stack. That subject class LEAVES the governed field's class
+        // last-known controller is recorded for this object IN ANY ZONE" — the
+        // meaning borne by the tail rung's `None`, which is the only `None` this
+        // function can produce at this base (WHAT THE DELEGATION LEAVES BEHIND,
+        // below, states what the routed rung's `None` would mean instead and why
+        // it cannot arrive). So the class of things it answers for is OBJECTS
+        // ANYWHERE, including objects off the battlefield and off the stack.
+        // That subject class LEAVES the governed field's class
         // (a stack entry's controller), so the NARROWER, QUALIFIED form of the
         // meaning sentence is UNAVAILABLE here and is deliberately not written —
         // it would claim more than this site provides, because this `None`
@@ -953,6 +955,28 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
         // DEFERRED(phase 2): limb (i)'s STANDING enforcement. Privacy makes any
         // NEW governed-field read in this body a reader-key member there; phase 1
         // establishes soleness by MEASUREMENT, not by a standing detector.
+        //
+        // WHAT THE DELEGATION LEAVES BEHIND, STATED BECAUSE A RE-EXPORT IS
+        // EASILY READ AS A FALLBACK CHAIN AND THE TWO ARE DIFFERENT. This rung
+        // does not combine the inner authority's answer with anything: it
+        // RE-EXPORTS it for an object found on the stack. So a `None` arriving
+        // from that authority is returned straight out of this function — the
+        // `lki_cache` rung and the live-row rung, both stated after this
+        // `if let`, are NOT consulted on that path, and such a `None` would
+        // therefore NOT carry the in-any-zone exhaustion the meaning sentence
+        // above states. Only the tail rung's `None` carries it.
+        // CANNOT ARRIVE AT THIS BASE, and the ground is this phase's identity
+        // warrant rather than anything local to this body: the inner authority's
+        // own absence arm IS the by-default controller read on `StackEntry`,
+        // which is total while that field is `PlayerId`, so the authority answers
+        // for every entry it is handed and this rung cannot return `None` at all.
+        // Which is exactly why the behavioural choice is NOT made here.
+        // DEFERRED(phase 3): whether an entry carrying no controller should
+        // SHORT-CIRCUIT — what this rung does, unobservably, today — or FALL
+        // THROUGH to the `lki_cache` rung as an object off the stack does. Phase
+        // 3 widens the field and so is the first phase at which that branch is
+        // expressible at all; deciding it before then would be a behaviour change
+        // in a phase whose whole claim is behavioural identity.
         return stack_object_controller(state, entry);
     }
     // CR 608.2h: off the battlefield and off the stack — last known

@@ -1394,6 +1394,67 @@ fn coordinate_still_matches_its_reason(
     }
 }
 
+/// What one line-keyed entry's PER-ENTRY STEP concluded.
+///
+/// AT MODULE SCOPE, and that is a REQUIREMENT rather than tidiness: while this
+/// step lived inside the arm body, the planted group's accumulator
+/// RE-IMPLEMENTED it — destructuring the stored `file` away, never calling
+/// [`resolve_rel`], and counting every entry as examined — so the legs exercised
+/// a local copy of the population rule while the arm's own resolve limb had no
+/// leg at all. This is the lift [`term_3_head_defects`] got, applied to the arm
+/// that lift left next door.
+///
+/// **THE EXAMINED/NOT-EXAMINED DISTINCTION IS CARRIED IN THE TYPE** rather than
+/// left to each caller to remember, because it is the whole of the arm's
+/// non-vacuity: the reach-guard counts examined entries, so a caller that
+/// counted an unreachable stored path as examined would make a vacuous arm look
+/// reached.
+#[derive(Debug, PartialEq, Eq)]
+enum LineKeyedOutcome {
+    /// Resolved, examined, and the stored coordinate still exhibits the shape its
+    /// own `reason` declares.
+    Matches,
+    /// Resolved and examined, but the stored line no longer exhibits that shape.
+    /// Carries [`coordinate_still_matches_its_reason`]'s own account of the drift
+    /// rather than a second rendering of it.
+    Drifted(String),
+    /// NOT examined: the stored `file` resolves to no walked root, so there is no
+    /// source to read it against and the stored coordinate is one nothing can
+    /// regenerate.
+    UnresolvedFile,
+}
+
+impl LineKeyedOutcome {
+    /// Was the entry EXAMINED? The reach-guard counts these and only these.
+    fn examined(&self) -> bool {
+        !matches!(self, Self::UnresolvedFile)
+    }
+
+    /// Is this outcome a defect? The arm RENDERS each variant instead of calling
+    /// this, for the reason the term-3 and term-5 verdicts give: the failure
+    /// message is prose, the SHAPE is what the grammar closes, and a leg
+    /// asserting on prose would pin the prose.
+    fn is_defect(&self) -> bool {
+        !matches!(self, Self::Matches)
+    }
+}
+
+/// One line-keyed entry's verdict, over a source the caller has ALREADY resolved.
+///
+/// `src` is `None` for exactly one input — an entry whose stored `file` resolves
+/// to no walked root. Taking the source rather than the path is what lets a
+/// planted leg reach the resolve limb without a file on disk: the path produced
+/// by [`resolve_rel`] is never read by this step, only its existence decided.
+fn line_keyed_entry_outcome(src: Option<&str>, line: usize, reason: &str) -> LineKeyedOutcome {
+    let Some(src) = src else {
+        return LineKeyedOutcome::UnresolvedFile;
+    };
+    match coordinate_still_matches_its_reason(src, line, reason) {
+        Ok(_) => LineKeyedOutcome::Matches,
+        Err(why) => LineKeyedOutcome::Drifted(why),
+    }
+}
+
 /// The LINE-KEYED constants, BY THE RULE THAT DECIDES MEMBERSHIP rather than by a
 /// list of coordinates: a constant is line-keyed **iff its stored `usize` is
 /// consumed against a member's `x.line`**. Three qualify —
@@ -3244,7 +3305,22 @@ enum Term3Defect {
     /// A term-3 tag naming no destination surface — no `→` segment.
     NamesNoDestinationSurface,
     /// A term-3 tag carrying no "must SHOW absence rather than decide with it"
-    /// sentence. Both spellings of the token are admitted, as the arm always did.
+    /// sentence.
+    ///
+    /// **THE GRAMMAR IS ONE SPELLING** — the emphatic `SHOW` this verdict's own
+    /// arm quotes in its failure message. A second, lowercase spelling was
+    /// admitted alongside it by a disjunct that NO tag in the walked roots and NO
+    /// planted leg exercised, so deleting it was undetectable by every arm and
+    /// every plant in this file. A tolerance with no leg is a dead limb, in a file
+    /// whose own standard is a leg per limb; the limb is gone rather than armed by
+    /// a sixth plant, because nothing ever asked for the second spelling to be
+    /// legal. A tag spelling the token lowercase therefore REDS.
+    ///
+    /// **THE CONTRAST THAT DECIDED IT, rather than the smaller diff:**
+    /// [`is_absence_true_head`] admits two spellings of ITS token and that
+    /// tolerance IS armed — the planted term-1b family carries a leg asserting
+    /// the lowercase spelling names the same class. A tolerance this file means
+    /// to keep gets a leg; this one never had one.
     OmitsMustShowAbsence,
     /// A term-3 tag naming no widening phase.
     NamesNoWideningPhase,
@@ -3274,7 +3350,7 @@ fn term_3_head_defects(head: &str) -> Vec<Term3Defect> {
     if !head.contains('→') {
         out.push(Term3Defect::NamesNoDestinationSurface);
     }
-    if !(head.contains("SHOW absence") || head.contains("show absence")) {
+    if !head.contains("SHOW absence") {
         out.push(Term3Defect::OmitsMustShowAbsence);
     }
     if !head.contains("phase 3") {
@@ -3633,19 +3709,40 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
     let mut sources: BTreeMap<String, String> = BTreeMap::new();
     let mut examined = 0usize;
     for (constant, file, line, reason) in line_keyed_entries() {
-        let Some(path) = resolve_rel(file) else {
-            failures.push(format!(
+        // THE PER-ENTRY STEP IS `line_keyed_entry_outcome`'S, at module scope, so
+        // this walk and the planted legs cannot disagree about what one entry
+        // concludes. Only the source ACQUISITION stays here, that being the half
+        // a plant cannot share: read once per stored file, and `None` — passed on
+        // as the one input that yields `UnresolvedFile` — exactly when the stored
+        // path is outside every walked root.
+        let resolved = resolve_rel(file);
+        let src: Option<&str> = match &resolved {
+            Some(path) => Some(
+                sources
+                    .entry(file.to_string())
+                    .or_insert_with(|| {
+                        std::fs::read_to_string(path)
+                            .unwrap_or_else(|e| panic!("read {path:?}: {e}"))
+                    })
+                    .as_str(),
+            ),
+            None => None,
+        };
+        let outcome = line_keyed_entry_outcome(src, line, reason);
+        if outcome.examined() {
+            examined += 1;
+        }
+        // RENDERED PER VARIANT, exhaustively, so a fourth outcome cannot be added
+        // without deciding what it reads as.
+        match outcome {
+            LineKeyedOutcome::Matches => {}
+            LineKeyedOutcome::Drifted(why) => {
+                failures.push(format!("{constant}: {file}:{line} — {why}"));
+            }
+            LineKeyedOutcome::UnresolvedFile => failures.push(format!(
                 "{constant}: stored file `{file}` resolves to no walked root — a stored \
                  path the walk cannot reach is a coordinate nothing can regenerate"
-            ));
-            continue;
-        };
-        let src = sources.entry(file.to_string()).or_insert_with(|| {
-            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"))
-        });
-        examined += 1;
-        if let Err(why) = coordinate_still_matches_its_reason(src, line, reason) {
-            failures.push(format!("{constant}: {file}:{line} — {why}"));
+            )),
         }
     }
     // REACH-GUARD, mandatory and the whole of this arm's non-vacuity: an arm that
@@ -4799,38 +4896,48 @@ fn planted_inputs_discriminate_every_arm() {
         coordinate_still_matches_its_reason(planted_src, 99, reason_ok).is_err(),
         "a coordinate past the end of the file must RED"
     );
-    // HOSTILE 2: a line-keyed constant with ZERO entries is a VALID declared
-    // outcome, so the arm cannot be satisfied by a floor on cardinality — only by
-    // its non-zero reach-guard over the constants it actually resolved. EXERCISED
-    // through the real verdict, by accumulating `(examined, failed)` over a
-    // constant exactly as `every_line_keyed_coordinate_still_matches_its_reason`
-    // does, rather than asserting `EMPTY_LINE_KEYED.is_empty()` — a tautology
-    // about a local constant that NO tree can violate, which is the shape the
-    // zero-roster leg above already refuses BY NAME and the shape the term-3 legs
-    // below replaced. Named by statement order, never by a line distance.
+    // HOSTILE 2: the arm cannot be satisfied by a floor on cardinality — a
+    // line-keyed constant with ZERO entries is a VALID declared outcome — so its
+    // non-vacuity is the non-zero reach-guard over the entries it actually
+    // EXAMINED, and these legs exercise that accumulation. They now run the arm's
+    // WHOLE per-entry step, `line_keyed_entry_outcome` at module scope, RESOLVE
+    // LIMB INCLUDED. The local accumulator below used to re-implement that step —
+    // destructuring the stored `file` away and counting every entry as examined —
+    // so this group exercised a copy of the population rule rather than the rule,
+    // and the arm's resolve limb had no leg at all.
+    //
+    // THE ZERO-ENTRY LEG IS GONE RATHER THAN RE-POINTED AT THE SHARED STEP, and
+    // the ground is this file's own standard, stated at the alias-tag leg below:
+    // a leg that no tree can fail is decoration. `examine(src, &[]) == (0, 0)`
+    // holds by iterating an empty slice, whatever the tree and whatever the
+    // verdict say, so it witnessed neither — while its own comment claimed it
+    // avoided "a tautology about a local constant". The three legs that replace
+    // it each separate an outcome this accumulator could get wrong:
+    // EXAMINED-and-passing, EXAMINED-and-failing, NOT-EXAMINED-and-failing. The
+    // rule that leg recorded is owned by the arm's reach-guard comment, which
+    // states it in terms.
     fn examine(src: &str, entries: &[(&str, usize, &str)]) -> (usize, usize) {
         let mut examined = 0usize;
         let mut failed = 0usize;
-        for (_file, line, reason) in entries {
-            examined += 1;
-            if coordinate_still_matches_its_reason(src, *line, reason).is_err() {
+        for (file, line, reason) in entries {
+            // The stored `file` is RESOLVED, not destructured away. The planted
+            // source stands in for the resolved path's contents, which the step
+            // never reads — that is what lets a leg reach the resolve limb with
+            // no file on disk.
+            let outcome = line_keyed_entry_outcome(resolve_rel(file).map(|_| src), *line, reason);
+            if outcome.examined() {
+                examined += 1;
+            }
+            if outcome.is_defect() {
                 failed += 1;
             }
         }
         (examined, failed)
     }
-    const EMPTY_LINE_KEYED: &[(&str, usize, &str)] = &[];
-    assert_eq!(
-        examine(planted_src, EMPTY_LINE_KEYED),
-        (0, 0),
-        "a zero-entry line-keyed constant is a valid declared outcome: it contributes no \
-         examined entry and no failure, which is exactly why the arm's non-vacuity is its \
-         `examined > 0` reach-guard and never a cardinality floor"
-    );
-    // THE MANDATORY PAIRED POSITIVE: a ONE-entry constant IS examined and PASSES,
-    // without which the zero above is an accumulator that cannot count rather
-    // than a measured zero.
-    let one_line_keyed: [(&str, usize, &str); 1] = [("planted.rs", 2, reason_ok)];
+    // THE MANDATORY PAIRED POSITIVE: a ONE-entry constant stored INSIDE a walked
+    // root IS examined and PASSES, without which every leg below is satisfied by
+    // an accumulator that reds or skips everything it is shown.
+    let one_line_keyed: [(&str, usize, &str); 1] = [("engine/src/planted.rs", 2, reason_ok)];
     assert_eq!(
         examine(planted_src, &one_line_keyed),
         (1, 0),
@@ -4844,6 +4951,28 @@ fn planted_inputs_discriminate_every_arm() {
         (1, 1),
         "the same entry over drifted source REDS, so the passing leg above is a verdict \
          reached rather than a verdict skipped"
+    );
+    // THE RESOLVE LIMB — the error this arm exists to catch and the one that had
+    // no leg: an author storing a coordinate OUTSIDE the walked roots. It must
+    // RED, and it must NOT be examined, because an unreachable stored path that
+    // counted as examined would feed the reach-guard that is this arm's only
+    // non-vacuity. This entry differs from the paired positive's in the STORED
+    // FILE SPELLING ALONE — same source, same reason, same coordinate.
+    let unresolvable: [(&str, usize, &str); 1] = [("planted.rs", 2, reason_ok)];
+    assert_eq!(
+        line_keyed_entry_outcome(
+            resolve_rel(unresolvable[0].0).map(|_| planted_src),
+            2,
+            reason_ok
+        ),
+        LineKeyedOutcome::UnresolvedFile,
+        "an entry whose stored file resolves to no walked root must red as UNRESOLVED and \
+         ONLY for that — it is not a drift verdict, there being no source to drift against"
+    );
+    assert_eq!(
+        examine(planted_src, &unresolvable),
+        (0, 1),
+        "an unreachable stored path contributes a FAILURE and NO examined entry"
     );
 
     // ---- THE THREE TERM-3 SHAPES, PLANTED AGAINST THE REAL VERDICT. THE DEFECT

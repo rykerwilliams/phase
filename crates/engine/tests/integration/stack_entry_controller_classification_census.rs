@@ -1574,6 +1574,48 @@ fn enclosing_fn_body_end_in(lines: &[&str], line: usize) -> Option<usize> {
 /// alias's licence window silently widens.
 const WRITE_ABSENCE_BEHAVIOURS: &[&str] = &["absence=drop", "absence=skip", "absence=propagate"];
 
+/// What ONE enumerated `WRITE` use in an `alias` tag gets wrong, if anything.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum WriteUseDefect {
+    /// The use names no absence behaviour from the CLOSED THREE.
+    NamesNoClosedBehaviour,
+    /// The use names an ADMITTING KEY, which limb (ii) permits at no write use.
+    NamesAdmittingKey,
+}
+
+/// Limb (ii)'s disposition verdict over one `alias` tag's text, per `WRITE`
+/// segment, in segment order.
+///
+/// AT MODULE SCOPE so the planted legs exercise the SAME verdict the real arm
+/// uses — this file's standing requirement, and this was the last inline verdict
+/// with no leg reaching it. The two plants that claimed to witness it instead
+/// asserted `literal.contains(..)` over string literals authored to satisfy the
+/// predicate, so neither could fail on any tree; and one of them HARDCODED the
+/// three spellings, which means a FOURTH entry in `WRITE_ABSENCE_BEHAVIOURS`
+/// would have left it green — the exact opposite of the comment above it, which
+/// says the three-behaviour enumeration is the operative test and the spelling
+/// list illustrative. This function READS the const, so the const is now
+/// load-bearing for the arm and for both legs at once and a fourth spelling
+/// propagates to all three.
+///
+/// The 200-character window is the arm's own and is carried over unchanged: a
+/// `WRITE` token's disposition is looked for in the prose that FOLLOWS it, not
+/// across the whole remaining tag, or a later use's behaviour would discharge an
+/// earlier use's obligation.
+fn write_use_defects(tag_text: &str) -> Vec<WriteUseDefect> {
+    let mut out = Vec::new();
+    for seg in tag_text.split("WRITE").skip(1) {
+        let window: String = seg.chars().take(200).collect();
+        if !WRITE_ABSENCE_BEHAVIOURS.iter().any(|b| window.contains(b)) {
+            out.push(WriteUseDefect::NamesNoClosedBehaviour);
+        }
+        if window.contains("kind-warranted-write") {
+            out.push(WriteUseDefect::NamesAdmittingKey);
+        }
+    }
+    out
+}
+
 /// What one `alias` tag DECLARES, and the dispositions THIS CENSUS CAN SEE for
 /// it — bounded by the alias's ENCLOSING FUNCTION BODY rather than by file order.
 ///
@@ -1921,26 +1963,24 @@ fn every_alias_tag_enumerates_and_disposes_of_its_uses() {
                         ),
                     ));
                 }
-                // Closed three-behaviour enumeration at every declared WRITE use.
-                for seg in t.split("WRITE").skip(1) {
-                    let window: String = seg.chars().take(200).collect();
-                    let named = WRITE_ABSENCE_BEHAVIOURS.iter().any(|b| window.contains(b));
-                    if !named {
-                        failures.push(format!(
+                // Closed three-behaviour enumeration at every declared WRITE use,
+                // through the module-scope verdict the planted legs exercise, so
+                // the arm and its plants cannot disagree about the rule.
+                for defect in write_use_defects(&t) {
+                    match defect {
+                        WriteUseDefect::NamesNoClosedBehaviour => failures.push(format!(
                             "{rel}:{end_line} — an enumerated WRITE use names no absence \
                              behaviour from the CLOSED THREE (drop / skip / propagate). The \
                              three-behaviour enumeration is the OPERATIVE TEST and the spelling \
                              list is illustrative, so a fresh spelling reds on arrival."
-                        ));
-                    }
-                    if window.contains("kind-warranted-write") {
-                        failures.push(format!(
+                        )),
+                        WriteUseDefect::NamesAdmittingKey => failures.push(format!(
                             "{rel}:{end_line} — an enumerated WRITE use names an ADMITTING KEY. \
                              Limb (ii) requires none and permits none: a write of a seat that is \
                              not the by-default controller field is a member of no key, and \
                              tagging it `kind-warranted-write` would be a false statement about \
                              CR 901.10b."
-                        ));
+                        )),
                     }
                 }
             }
@@ -3578,6 +3618,51 @@ fn every_absence_true_tag_carries_its_derivation() {
     );
 }
 
+/// The writer key's single admissible classification, spelled ONCE.
+///
+/// AT MODULE SCOPE so the verdict below and its planted legs cannot disagree
+/// about what the admissible tag IS, and spelled as a whole fixed string rather
+/// than assembled from parts: an assembled needle is invisible to the text grep
+/// that audits this file from outside, which is the instrument that found the
+/// defect this const repairs.
+const WRITER_KEY_ADMISSIBLE_TAG: &str = "CTRL write kind-warranted-write";
+
+/// What ONE writer-key member's tag gets wrong, if anything.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum WriterKeyDefect {
+    /// The member carries no classification tag at all.
+    NoClassification,
+    /// It carries one, but not the key's single admissible classification.
+    NotTheAdmissibleClassification,
+}
+
+/// The writer-key VERDICT over one member's tag.
+///
+/// AT MODULE SCOPE so the planted arm exercises the SAME verdict the real arm
+/// uses — this file's standing requirement, and the model is
+/// [`line_keyed_entry_outcome`]. It was UNMET here, and measurably so: while
+/// this verdict lived inline in the arm body, `WRITER_KEY_ADMISSIBLE_TAG`'s
+/// spelling occurred exactly ONCE in this whole file, inside that body, so NO
+/// plant could call it and the arm's `failures.is_empty()` was its only guard.
+/// An arm whose population went to zero would then have been green and
+/// indistinguishable from a correct one — the vacuity this census exists to
+/// refuse, and not a hypothetical: charter phase 4 moves the exhaustive
+/// `StackEntryKind` match INSIDE the write authority, which is exactly the
+/// occasion that reshapes `replace_controller` and therefore this key.
+///
+/// The SCREENING and the OBLIGATION are separate steps, as in
+/// [`absence_true_head_defects`]: a member with no tag is distinguished from one
+/// whose tag is simply wrong, because the two have different repairs.
+fn writer_member_defect(tag: Option<&str>) -> Option<WriterKeyDefect> {
+    match tag {
+        None => Some(WriterKeyDefect::NoClassification),
+        Some(t) if !t.contains(WRITER_KEY_ADMISSIBLE_TAG) => {
+            Some(WriterKeyDefect::NotTheAdmissibleClassification)
+        }
+        Some(_) => None,
+    }
+}
+
 /// The writer key's single admissible classification is the KIND-WARRANTED
 /// WRITE, and every member of the key takes it. A second write site, or a write
 /// that bypasses the authority, reds.
@@ -3588,20 +3673,58 @@ fn every_absence_true_tag_carries_its_derivation() {
 fn every_writer_key_member_goes_through_the_authority() {
     let census = walk_census();
     let mut failures = Vec::new();
+    let mut writes = 0usize;
     for m in census.members.iter().filter(|m| m.key == Key::Write) {
-        match &m.tag {
-            None => failures.push(format!(
+        writes += 1;
+        match writer_member_defect(m.tag.as_deref()) {
+            Some(WriterKeyDefect::NoClassification) => failures.push(format!(
                 "{}:{} — write with no classification",
                 m.file, m.line
             )),
-            Some(t) if !t.contains("CTRL write kind-warranted-write") => failures.push(format!(
+            Some(WriterKeyDefect::NotTheAdmissibleClassification) => failures.push(format!(
                 "{}:{} — write whose tag is not the key's single admissible classification \
                  (`kind-warranted-write`)",
                 m.file, m.line
             )),
-            Some(_) => {}
+            None => {}
         }
     }
+    // REACH-GUARD, and the whole of this arm's non-vacuity on the EMPTINESS
+    // axis: without it, "8 writes, every one correctly tagged" and "0 writes
+    // detected" are indistinguishable to `failures.is_empty()`, and the arm
+    // would report green over an empty set while charter limb (ii)'s standing
+    // guarantee — that EVERY write goes through the single authority — had
+    // quietly stopped being asserted about anything.
+    //
+    // THE FLOOR IS THE MEASUREMENT, not a round number. Measured at this
+    // candidate over exactly these four `reader_roots()`, the key's population
+    // is EIGHT, enumerated: `analysis/resource.rs` (2),
+    // `game/effects/epic_tests.rs`, `game/planechase.rs`,
+    // `types/game_state.rs` (2), `phase-ai/src/planner/mod.rs`,
+    // `phase-ai/src/tactical_gate.rs`. Independently corroborated by the
+    // partition `CTRL ` 150 = `CTRL read ` 142 + `CTRL write ` 8 over the same
+    // four roots, whole-pattern control `CTRLZZ ` 0 — so the eight members and
+    // the eight write tags are in exact correspondence and neither figure is a
+    // regex that never matched.
+    //
+    // THE ASSERTION IS A FLOOR AND DELIBERATELY NOT AN EXACT OCCUPANCY, and the
+    // reason is a detection argument rather than a convenience: the loop above
+    // already visits EVERY member and reds any new one that is untagged or
+    // mistagged, so the GROWING direction is covered by the verdict itself. An
+    // `== 8` would therefore add no detection while reding on a correctly
+    // tagged NEW write site — a false red whose only available repair is to bump
+    // the number, which is the staleness treadmill this census exists to refuse.
+    // Ways the population goes to ZERO, which the floor does catch:
+    // `WRITER_KEY_TYPED_EXEMPT` growing; a rename or reshaping of
+    // `replace_controller`; or the raw-write index/chain conjunct missing a new
+    // spelling.
+    assert!(
+        writes > 0,
+        "reach-guard: this arm detected ZERO writer-key members over the four reader roots \
+         (measured floor at this candidate: 8). A zero here is an instrument that never \
+         fired, not a tree without writes — and it would leave charter limb (ii) asserted \
+         about nothing."
+    );
     assert!(
         failures.is_empty(),
         "WRITER-KEY DEFECTS — a second write site, or a write that bypasses the authority, \
@@ -5161,19 +5284,57 @@ fn planted_inputs_discriminate_every_arm() {
         "so the one in-scope disposition is still licensed"
     );
 
-    // ---- a WRITE-USE disposition whose absence behaviour is not one of the
-    // CLOSED THREE reds HOWEVER IT IS SPELLED — the three-behaviour enumeration
-    // is the operative test and the spelling list is illustrative.
+    // ---- THE WRITE-USE DISPOSITION VERDICT, through the module-scope function
+    // the real arm uses. Both legs below previously asserted
+    // `literal.contains(..)` over a literal authored to satisfy the predicate —
+    // decoration by this file's own stated standard, "a leg that no tree can
+    // fail", and the same class the round-26 matrix §3.4 deleted. Worse, the
+    // first hardcoded the three spellings while its own comment said the
+    // enumeration is operative and the spelling list illustrative, so a fourth
+    // entry in `WRITE_ABSENCE_BEHAVIOURS` would have left it green. The verdict
+    // reads the const, so these legs now red for the reason they claim.
+    //
+    // THE MANDATORY PAIRED POSITIVE first: a compliant WRITE use takes NO
+    // defect. Without it both negatives are satisfied by a verdict that reds
+    // everything, and the two differ from their negatives in the DISPOSITION
+    // ALONE — same prose, same shape, same single `WRITE` token.
+    let write_ok = "use x: WRITE | no term (preamble (i)) | absence=skip | construct t";
+    assert_eq!(
+        write_use_defects(write_ok),
+        Vec::<WriteUseDefect>::new(),
+        "a WRITE use naming one of the CLOSED THREE and no admitting key must take NO \
+         defect — the mandatory paired positive"
+    );
+    // (i) an absence behaviour outside the CLOSED THREE reds HOWEVER IT IS
+    // SPELLED, and reds through the enumeration rather than through a spelling
+    // list this leg carries: `absence=total` is a plausible fourth that the
+    // const does not admit.
     let write_bad = "use x: WRITE | no term (preamble (i)) | absence=total | construct t";
-    assert!(!["absence=drop", "absence=skip", "absence=propagate"]
-        .iter()
-        .any(|b| write_bad.contains(b)));
-
-    // ---- a WRITE-USE line naming an ADMITTING KEY reds: that write is a member
+    assert_eq!(
+        write_use_defects(write_bad),
+        vec![WriteUseDefect::NamesNoClosedBehaviour],
+        "a WRITE use whose absence behaviour is outside the CLOSED THREE must RED, and must \
+         red on THAT limb alone"
+    );
+    // (ii) a WRITE-USE line naming an ADMITTING KEY reds: that write is a member
     // of no key, and naming the writer key's classification would be a false
-    // statement about CR 901.10b.
+    // statement about CR 901.10b. Its absence behaviour is `absence=skip`, which
+    // IS one of the closed three, so this leg isolates the admitting-key limb
+    // instead of reding for leg (i)'s reason.
     let write_key = "use x: WRITE | kind-warranted-write | absence=skip";
-    assert!(write_key.contains("kind-warranted-write"));
+    assert_eq!(
+        write_use_defects(write_key),
+        vec![WriteUseDefect::NamesAdmittingKey],
+        "a WRITE use naming an admitting key must RED, and on the admitting-key limb alone"
+    );
+    // (iii) a tag with NO `WRITE` segment is NOT of this class and takes no
+    // defect — the screening step and the obligation step stay separate, so a
+    // tag outside the class is distinguishable from one that satisfies the rule.
+    assert_eq!(
+        write_use_defects("use x: read 1a | absence=false | seat"),
+        Vec::<WriteUseDefect>::new(),
+        "a tag enumerating no WRITE use is outside this verdict's class"
+    );
 
     // ---- THE TERM-5 EXEMPTION, PAIRED. Now that the no-totaling arm is
     // POSITION-AWARE, the assert-present exemption is LOAD-BEARING: three real
@@ -5321,6 +5482,55 @@ fn planted_inputs_discriminate_every_arm() {
         raw_write_occurrences(code(not_ours)),
         0,
         "a raw write on a NON-StackEntry receiver must NOT join the writer key"
+    );
+
+    // ---- THE WRITER-KEY VERDICT, which the detection legs above do NOT reach.
+    // Detection answers "is this line a member"; the verdict answers "does this
+    // member's TAG take the key's single admissible classification". While that
+    // verdict lived inline in `every_writer_key_member_goes_through_the_authority`
+    // it had no leg at all, and the arm's `failures.is_empty()` was satisfied by
+    // an empty population as readily as by a compliant one.
+    //
+    // THE MANDATORY PAIRED POSITIVE, in the real tree's spelling: the admissible
+    // tag yields NO defect. Without it every negative leg below is satisfied by a
+    // verdict that reds everything it is shown.
+    let writer_tag_ok = format!(
+        "{ctrl} write kind-warranted-write | absence=n/a | CR 901.10b planar handoff; the \
+         kind guard is the enclosing `matches!` immediately above"
+    );
+    assert_eq!(
+        writer_member_defect(Some(&writer_tag_ok)),
+        None,
+        "the key's single admissible classification must take NO defect — the mandatory \
+         paired positive, without which the negatives below witness nothing"
+    );
+    // (i) a member with NO tag reds, and reds as its OWN defect: an untagged
+    // write and a mistagged one have different repairs, so the screening and the
+    // obligation stay separate steps.
+    assert_eq!(
+        writer_member_defect(None),
+        Some(WriterKeyDefect::NoClassification),
+        "an untagged writer-key member must red as UNCLASSIFIED"
+    );
+    // (ii) a member carrying a READ tag reds as the OTHER defect — the shape a
+    // write that bypassed the authority would actually take, since the site would
+    // still be inside some tagged run.
+    let write_read_tagged = format!("{ctrl} read 1a | absence=false | seat");
+    assert_eq!(
+        writer_member_defect(Some(&write_read_tagged)),
+        Some(WriterKeyDefect::NotTheAdmissibleClassification),
+        "a writer-key member classified with a READ term must RED"
+    );
+    // (iii) THE DISCRIMINATING LEG: the needle is the WHOLE tag head and not the
+    // bare classification word. A tag that merely MENTIONS `kind-warranted-write`
+    // under a different key still reds, so leg (ii)'s pass is not an artifact of
+    // the word being absent from it.
+    let write_word_only = format!("{ctrl} read 1a | absence=false | not a kind-warranted-write");
+    assert_eq!(
+        writer_member_defect(Some(&write_word_only)),
+        Some(WriterKeyDefect::NotTheAdmissibleClassification),
+        "mentioning the classification WORD under another key is not carrying the key's \
+         classification — the needle is the whole head"
     );
 
     // ---- the code-half rule: a needle in a TRAILING COMMENT is not a member,

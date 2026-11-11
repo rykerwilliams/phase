@@ -4913,7 +4913,11 @@ fn entry_announces(
     // CTRL read 1b | absence=false | "is this entry controlled by a seat OTHER
     // than the proposer?" Derivation: with no controller there is no OTHER seat
     // for the entry to be controlled by, so the question is false rather than
-    // vacuously true (CR 102.2 + CR 102.3). Enclosing-expression direction: the
+    // vacuously true (CR 102.2 + CR 102.3 define `opponent` as a player relation
+    // and are cited only for that distinction; the presence/absence authority is
+    // CR 112.2's "Every spell has a controller" + CR 113.8's controller of an
+    // activated or triggered ability on the stack).
+    // Enclosing-expression direction: the
     // early `return None` is therefore NOT taken — the exact opposite of what
     // `!(entry.controller == Some(proposer))` would give, which evaluates TRUE
     // for an absent controller and would drop the entry from announcement

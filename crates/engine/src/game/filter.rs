@@ -4910,7 +4910,18 @@ pub(crate) fn matches_stack_target_filter(
                 // of the controller, so it is hoisted here as
                 // `tf.controller.is_some()`; the remaining arms, covering every
                 // `ControllerRef` variant, compare a PlayerId against the entry's
-                // controller and CR 102.2 + CR 102.3 make their absence answer false.
+                // controller. Derivation: the presence/absence authority is
+                // CR 112.2's "Every spell has a controller" + CR 113.8's controller
+                // of an activated or triggered ability on the stack, so an absent
+                // controller leaves those arms no PlayerId to compare against and
+                // the answer is false rather than vacuously true. CR 102.2 /
+                // CR 102.3 are NOT the authority for that verdict: they define
+                // `opponent` as a relation between PLAYERS, so they bear only on an
+                // arm that asks such a relation — here `ControllerRef::Opponent`'s
+                // `!=` — and not on the arms that compare a context-derived
+                // PlayerId, which is what the absence case turns on. The match is
+                // exhaustive with no wildcard, so a new variant cannot join the
+                // dispatcher without a reader seeing which of the two it is.
                 // Narrowing WITHOUT the hoist would answer false for an unconstrained
                 // filter, which is a WRONG answer, not a conservative one. Precedent
                 // for the hoist: the sole `tf.controller.is_some()` hoist in

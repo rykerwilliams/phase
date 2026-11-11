@@ -436,8 +436,12 @@ fn removal_score(ctx: &PolicyContext<'_>) -> f64 {
     let pump_response = if !ctx.state.stack.is_empty()
         && ctx.state.stack.iter().any(|entry| {
             // CTRL read 1b | absence=false | "controlled by a seat OTHER than the
-            // AI?" — with no controller there is no other seat (CR 102.2 +
-            // CR 102.3). NOT `!(c == ai)`, which answers TRUE. A CONJUNCT inside
+            // AI?" — Derivation: with no controller there is no other seat
+            // (CR 102.2 + CR 102.3 define `opponent` as a player relation and are
+            // cited only for that distinction; the presence/absence authority is
+            // CR 112.2's "Every spell has a controller" + CR 113.8's controller of
+            // an activated or triggered ability on the stack).
+            // NOT `!(c == ai)`, which answers TRUE. A CONJUNCT inside
             // an existential `any(..)`, so absence ⇒ false ⇒ that entry does not
             // match and the quantifier is unmoved.
             controlled_by_other_seat(entry.by_default_controller(), ctx.ai_player)

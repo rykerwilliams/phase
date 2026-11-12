@@ -1191,11 +1191,24 @@ fn defining_module_occurrences(code_half: &str) -> usize {
         let recv = &code_half[s..at];
         let base = recv.rsplit('_').next().unwrap_or(recv);
         // `self` is in this key's receiver set and NOT in the writer key's.
-        // MEASURED: the declaring file holds exactly THREE `self.controller`
-        // occurrences and all three are inside `impl StackEntry` — the three
-        // adjudicated survivors — so admitting `self` costs ZERO precision here
-        // while WITHOUT it this key reaches none of them and is vacuous, which
-        // would leave its own M1 arm unprovable.
+        //
+        // STATED AS THE RULE AND NOT AS A CARDINALITY, for exactly the reason
+        // `EXEMPT_DEFINING_MODULE`'s rustdoc already records for the sibling
+        // claim: a count of that family written into this file goes stale the
+        // next time the family gains a member. This comment is the copy that
+        // was MISSED when that repair was made — it read "exactly THREE" while
+        // the declaring file already held a fourth occurrence, inside the very
+        // helper whose job is to refuse stale cardinalities. No replacement
+        // number is planted here, because the number is not what the admission
+        // rests on.
+        //
+        // THE IDENTITY, which is what it rests on: every `self.controller`
+        // occurrence in the declaring file is a body of the accessor family or
+        // of the write authority, and `EXEMPT_DEFINING_MODULE` adjudicates that
+        // membership one named member at a time. So each one this receiver set
+        // admits is already an adjudicated survivor: admitting `self` costs ZERO
+        // precision here, while WITHOUT it this key reaches none of them and is
+        // vacuous — which would leave its own M1 arm unprovable.
         if matches!(base, "entry" | "top" | "stack_entry" | "self") {
             n += 1;
         }
@@ -5433,10 +5446,18 @@ fn planted_inputs_discriminate_every_arm() {
     );
 
     // ---- M1 x DEFINING-MODULE KEY: a `self.controller` read planted in the
-    // declaring file OUTSIDE the three adjudicated survivors is a member, and the
-    // key is the ONLY instrument that reaches it — privacy never binds the
-    // defining module, so neither phase 2's privatization nor any accessor-keyed
-    // walk can see it.
+    // declaring file OUTSIDE the adjudicated survivors — the members
+    // `EXEMPT_DEFINING_MODULE` names, that constant being the adjudicator — is a
+    // member, and the key is the ONLY instrument that reaches it — privacy never
+    // binds the defining module, so neither phase 2's privatization nor any
+    // accessor-keyed walk can see it.
+    //
+    // STATED AS THE RULE AND NOT AS A CARDINALITY, the third copy of the repair
+    // `EXEMPT_DEFINING_MODULE`'s own rustdoc records: this comment read "the
+    // three adjudicated survivors" while that constant already named a fourth
+    // member. No replacement number is planted, because the survivor set is
+    // whatever the constant names at any given commit, and nothing here asserts
+    // its size.
     let dm = "        let c = self.controller;\n";
     assert_eq!(
         defining_module_occurrences(code(dm)),

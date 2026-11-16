@@ -378,17 +378,17 @@ fn prohibit_counters(mana_value: u32, kicked: bool) -> bool {
         obj.card_types.core_types = vec![CoreType::Sorcery];
         obj.mana_cost = ManaCost::generic(mana_value);
     }
-    runner.state_mut().stack.push_back(StackEntry {
-        id: victim,
-        source_id: victim,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        victim,
+        victim,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(901),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     let cast = runner.cast(prohibit).target_objects(&[victim]);
     let cast = if kicked {
         cast.accept_optional()

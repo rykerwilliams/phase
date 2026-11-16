@@ -9253,11 +9253,11 @@ mod tests {
                 player: PlayerId(0),
             };
             session.state.priority_passes.insert(ai_player);
-            session.state.stack.push_back(StackEntry {
-                id: stack_object,
-                source_id: stack_object,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            session.state.stack.push_back(StackEntry::new(
+                stack_object,
+                stack_object,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: stack_object,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -9266,7 +9266,7 @@ mod tests {
                         PlayerId(0),
                     )),
                 },
-            });
+            ));
         }
         (mgr, game_code, ai_player)
     }

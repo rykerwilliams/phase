@@ -4525,11 +4525,11 @@ mod tests {
     fn stack_ability_controller_matches_a_specific_player_snapshot() {
         let controller = PlayerId(1);
         let other = PlayerId(0);
-        let entry = StackEntry {
-            id: ObjectId(9),
-            source_id: ObjectId(9),
+        let entry = StackEntry::new(
+            ObjectId(9),
+            ObjectId(9),
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(9),
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -4541,7 +4541,7 @@ mod tests {
                     controller,
                 )),
             },
-        };
+        );
 
         let filter = |id: PlayerId| TargetFilter::StackAbility {
             controller: Some(ControllerRef::SpecificPlayer { id }),
@@ -4884,11 +4884,11 @@ mod tests {
             );
         }
         let ability_id = ObjectId(9_000);
-        state.stack.push_back(StackEntry {
-            id: ability_id,
-            source_id: battlefield_token,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_id,
+            battlefield_token,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: battlefield_token,
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -4900,7 +4900,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
         assert!(
             !state.objects.contains_key(&ability_id),
             "the ability entry has no object: the Stack equality is not vacuous"
@@ -6426,17 +6426,19 @@ mod tests {
             "Test Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(100),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell_id,
+                spell_id,
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(100),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         let filter = TargetFilter::Typed(TypedFilter::card());
         let targets = find_legal_targets(&state, &filter, PlayerId(0), ObjectId(99));
         assert!(targets.contains(&TargetRef::Object(spell_id)));
@@ -6460,17 +6462,19 @@ mod tests {
             Zone::Stack,
         );
         for (id, controller) in [(counter, PlayerId(0)), (opponent_spell, PlayerId(1))] {
-            state.stack.push_back(crate::types::game_state::StackEntry {
-                id,
-                source_id: id,
-                controller,
-                kind: crate::types::game_state::StackEntryKind::Spell {
-                    card_id: CardId(0),
-                    ability: None,
-                    casting_variant: CastingVariant::Normal,
-                    actual_mana_spent: 0,
-                },
-            });
+            state
+                .stack
+                .push_back(crate::types::game_state::StackEntry::new(
+                    id,
+                    id,
+                    controller,
+                    crate::types::game_state::StackEntryKind::Spell {
+                        card_id: CardId(0),
+                        ability: None,
+                        casting_variant: CastingVariant::Normal,
+                        actual_mana_spent: 0,
+                    },
+                ));
         }
         let targets = find_legal_targets(&state, &TargetFilter::StackSpell, PlayerId(0), counter);
         assert!(targets.contains(&TargetRef::Object(opponent_spell)));
@@ -6519,17 +6523,19 @@ mod tests {
                 .unwrap()
                 .keywords
                 .push(keyword.clone());
-            state.stack.push_back(crate::types::game_state::StackEntry {
-                id: creature_spell,
-                source_id: creature_spell,
-                controller: PlayerId(1),
-                kind: crate::types::game_state::StackEntryKind::Spell {
-                    card_id: CardId(2),
-                    ability: None,
-                    casting_variant: CastingVariant::Normal,
-                    actual_mana_spent: 0,
-                },
-            });
+            state
+                .stack
+                .push_back(crate::types::game_state::StackEntry::new(
+                    creature_spell,
+                    creature_spell,
+                    PlayerId(1),
+                    crate::types::game_state::StackEntryKind::Spell {
+                        card_id: CardId(2),
+                        ability: None,
+                        casting_variant: CastingVariant::Normal,
+                        actual_mana_spent: 0,
+                    },
+                ));
             let targets =
                 find_legal_targets(&state, &TargetFilter::StackSpell, PlayerId(0), counter);
             assert!(
@@ -6602,17 +6608,19 @@ mod tests {
             "Artifact Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(200),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell_id,
+                spell_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(200),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         let spell_obj = state.objects.get_mut(&spell_id).unwrap();
         spell_obj
             .card_types
@@ -6645,17 +6653,19 @@ mod tests {
             let spell = state.objects.get_mut(&spell_id).unwrap();
             spell.card_types.core_types.push(CoreType::Instant);
         }
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(300),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell_id,
+                spell_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(300),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let effect = crate::parser::oracle_effect::parse_effect(
             "airbend up to one other target creature or spell",
@@ -6682,17 +6692,19 @@ mod tests {
             "Stack Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(301),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell_id,
+                spell_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(301),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let ability_id = create_object(
             &mut state,
@@ -6701,17 +6713,19 @@ mod tests {
             "Stack Ability".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ability_id,
-            source_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::KeywordAction {
-                action: crate::types::ability::KeywordAction::Equip {
-                    equipment_id: source_id,
-                    target_creature_id: creature,
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ability_id,
+                source_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::KeywordAction {
+                    action: crate::types::ability::KeywordAction::Equip {
+                        equipment_id: source_id,
+                        target_creature_id: creature,
+                    },
                 },
-            },
-        });
+            ));
 
         let filter = TargetFilter::Or {
             filters: vec![
@@ -6744,17 +6758,19 @@ mod tests {
             .card_types
             .core_types
             .push(CoreType::Instant);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: instant_id,
-            source_id: instant_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(303),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                instant_id,
+                instant_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(303),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let sorcery_id = create_object(
             &mut state,
@@ -6770,17 +6786,19 @@ mod tests {
             .card_types
             .core_types
             .push(CoreType::Sorcery);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: sorcery_id,
-            source_id: sorcery_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(304),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                sorcery_id,
+                sorcery_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(304),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let ability_id = create_object(
             &mut state,
@@ -6789,17 +6807,19 @@ mod tests {
             "Stack Ability".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ability_id,
-            source_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::KeywordAction {
-                action: crate::types::ability::KeywordAction::Equip {
-                    equipment_id: source_id,
-                    target_creature_id: creature,
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ability_id,
+                source_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::KeywordAction {
+                    action: crate::types::ability::KeywordAction::Equip {
+                        equipment_id: source_id,
+                        target_creature_id: creature,
+                    },
                 },
-            },
-        });
+            ));
 
         let filter = TargetFilter::And {
             filters: vec![
@@ -8469,15 +8489,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         let result = resolved_targets(&body, &TargetFilter::ParentTargetSlot { index: 1 }, &state);
 
@@ -8523,15 +8543,15 @@ mod tests {
         let mut root = target_only(first.clone()).sub_ability(target_only(second.clone()));
         root.illegal_target_slots = vec![0];
         let body = target_only(second.clone());
-        let entry = StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        let entry = StackEntry::new(
+            ObjectId(500),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        };
+        );
 
         state.resolving_stack_entry = Some(entry.clone());
         assert_eq!(
@@ -8582,15 +8602,15 @@ mod tests {
         let root = target_only(creature.clone(), Some(0))
             .sub_ability(target_only(player.clone(), Some(1)));
         let body = target_only(player.clone(), None);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         assert_eq!(
             resolve_parent_slot_from_root(&state, &body, 0),
@@ -8664,15 +8684,15 @@ mod tests {
             .else_ability(target_only(other, None))
             .sub_ability(target_only(player.clone(), Some(1)));
         let body = target_only(player.clone(), None);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
         state.resolving_modal_instruction = Some(1);
         assert_eq!(
             resolve_parent_slot_from_root(&state, &body, 0),
@@ -8738,19 +8758,21 @@ mod tests {
         use crate::types::game_state::{StackEntry, StackEntryKind};
         let mut state = GameState::new_two_player(42);
         let source = ObjectId(10);
-        let activated = |id| StackEntry {
-            id: ObjectId(id),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
-                source_id: source,
-                ability: Box::new(ResolvedAbility::new(
-                    Effect::NoOp,
-                    vec![],
-                    source,
-                    PlayerId(0),
-                )),
-            },
+        let activated = |id| {
+            StackEntry::new(
+                ObjectId(id),
+                source,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(ResolvedAbility::new(
+                        Effect::NoOp,
+                        vec![],
+                        source,
+                        PlayerId(0),
+                    )),
+                },
+            )
         };
         state.stack.push_back(activated(100));
         state.stack.push_back(activated(102));
@@ -9431,17 +9453,17 @@ mod tests {
             .expect("second mode")
             .announce_target_pins(runner.state());
         // Stage the carrier + ordinal exactly as modal resolution stamps them.
-        runner.state_mut().resolving_stack_entry = Some(StackEntry {
-            id: roller,
-            source_id: roller,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        runner.state_mut().resolving_stack_entry = Some(StackEntry::new(
+            roller,
+            roller,
+            P0,
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(chain.clone())),
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         runner.state_mut().resolving_modal_instruction = Some(1);
 
         let mode1 = chain.sub_ability.as_ref().expect("second mode");

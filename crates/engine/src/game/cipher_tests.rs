@@ -531,17 +531,17 @@ fn cipher_spell_resolution_pauses_and_encodes_via_dispatch() {
     let host = creature(&mut state, 1, PlayerId(0), "Host", Zone::Battlefield);
     let spell = cipher_spell(&mut state, 2, PlayerId(0));
 
-    state.stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: state.objects[&spell].card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     resolve_top(&mut state, &mut Vec::new());
     match &state.waiting_for {

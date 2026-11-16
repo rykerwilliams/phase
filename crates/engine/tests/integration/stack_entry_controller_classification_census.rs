@@ -453,20 +453,42 @@
 //!   across phases by asking what reds it: *what reds it* and *which phase owns
 //!   the rewrite* are different questions, and only the second decides
 //!   attribution. The mechanism distinction belongs INSIDE phase 2's half:
-//!   - privacy reds only the **separate-crate** sites — any compilation unit
-//!     other than the declaring crate's own lib target, i.e. every other package
-//!     plus this package's `tests/`, `benches/`, `examples/`, `src/bin/` and
-//!     `build.rs`, each of which links the lib as an extern crate. A constructor
-//!     naming a private field there is **`E0451`**.
-//!   - privacy never binds inside the declaring crate, so **phase 2 cannot rely
-//!     on the compiler alone for that half.** The charter already anticipates
-//!     this: claim 7(ii) proposes extending claim 6(a)'s defining-module key from
+//!   - **THE DISCRIMINATOR IS SAME-MODULE-OR-DESCENDANT, NOT SAME-CRATE, ON THE
+//!     CONSTRUCTION SIDE TOO:** a struct literal naming the governed field from
+//!     OUTSIDE `crate::types::game_state` and its descendants is **`E0451`** —
+//!     in every other package, in this package's `tests/`, `benches/`,
+//!     `examples/`, `src/bin/` and `build.rs`, each of which links the lib as an
+//!     extern crate, **and equally on this crate's own lib target, in every
+//!     `engine/src` module that is not a descendant of the declaring one.**
+//!     Measured at phase 2 by privatizing the field and compiling this package's
+//!     own lib target alone: construction sites under `engine/src/game/` red
+//!     `E0451` there, with no `E0616` beside them.
+//!     **THE SUPERSEDED DRAFT IS KEPT RATHER THAN ERASED, because this is the
+//!     FOURTH recurrence of the same-crate reason in this file and the record is
+//!     the point:** it read *"privacy reds only the separate-crate sites — any
+//!     compilation unit other than the declaring crate's own lib target"*, which
+//!     is the construction-side twin of the read-side draft the clause above
+//!     already calls false, and it was wrong in the same way for the same
+//!     reason. **No cardinality is written here**, for the reason the paragraph
+//!     below gives.
+//!   - **inside the declaring module and its descendants privacy never binds, so
+//!     the compiler-blind half is the DECLARING MODULE'S OWN TREE** — not the
+//!     declaring crate — and for that half **phase 2 cannot rely on the compiler
+//!     alone.** The charter already anticipates this: claim 7(ii) proposes
+//!     extending claim 6(a)'s defining-module key from
 //!     field *accesses* to field-name occupancies in a **construction position**
 //!     in that file, noting that the key as chartered "is read-shaped and does
 //!     not reach a literal"; claim 7(i)'s alternative re-runs the field rename,
 //!     where a literal naming the field fails **`E0560`** — and only on targets
 //!     that are actually built, so a lib-only pass reports an empty population
-//!     and is wrong.
+//!     and is wrong. **Phase 2 took route (i), and measured one limit that
+//!     sharpens that last clause for every phase which reuses the instrument:**
+//!     this package carries a **self dev-dependency**, so its own lib-test unit
+//!     CONSUMES the lib's metadata and is skipped whenever the lib fails — which
+//!     an error-producing probe on this field makes it do. Such a probe
+//!     therefore reports nothing at all from the inline `cfg(test)` modules,
+//!     while a **warn-only name-keyed** probe keeps the lib green and reaches
+//!     them in one pass.
 //!
 //!   **NO CARDINALITY IS ASSERTED, and the reason is evidence rather than
 //!   caution.** Enumerating this class was attempted **six** times during phase 1

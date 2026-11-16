@@ -635,17 +635,17 @@ mod tests {
 
     fn push_stack_entry(state: &mut GameState, effect: Effect, targets: Vec<TargetRef>) {
         let ability = ResolvedAbility::new(effect, targets, ObjectId(999), PlayerId(1));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(state.next_object_id),
-            source_id: ObjectId(999),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(state.next_object_id),
+            ObjectId(999),
+            PlayerId(1),
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ability)),
                 card_id: CardId(999),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.next_object_id += 1;
     }
 
@@ -721,29 +721,29 @@ mod tests {
             .as_mut()
             .expect("dynamic child")
             .chosen_x = Some(1);
-        let entry = StackEntry {
-            id: ObjectId(state.next_object_id),
+        let entry = StackEntry::new(
+            ObjectId(state.next_object_id),
             source_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+            PlayerId(1),
+            StackEntryKind::Spell {
                 ability: Some(Box::new(root)),
                 card_id: CardId(state.next_object_id),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        };
+        );
         assert_eq!(assess_spell_impact(&state, &entry), 8.0);
-        let one_entry = StackEntry {
-            id: ObjectId(state.next_object_id + 1),
+        let one_entry = StackEntry::new(
+            ObjectId(state.next_object_id + 1),
             source_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+            PlayerId(1),
+            StackEntryKind::Spell {
                 ability: Some(Box::new(root_one)),
                 card_id: CardId(state.next_object_id + 1),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        };
+        );
         assert_eq!(assess_spell_impact(&state, &one_entry), 5.0);
     }
 
@@ -767,17 +767,17 @@ mod tests {
         state.objects.get_mut(&source_id).unwrap().mana_cost = ManaCost::generic(mana_value);
         let ability = ResolvedAbility::new(effect, targets, source_id, controller);
         let id = source_id;
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
             source_id,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ability)),
                 card_id: CardId(id.0),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         id
     }
 
@@ -1121,17 +1121,17 @@ mod tests {
     /// cast spell's entry does.
     fn push_chain(state: &mut GameState, controller: PlayerId, root: ResolvedAbility) -> ObjectId {
         let id = root.source_id;
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: id,
+            id,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 ability: Some(Box::new(root)),
                 card_id: CardId(id.0),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         id
     }
 
@@ -1772,15 +1772,15 @@ mod tests {
         );
         let id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: pinger,
-            controller: P1,
-            kind: StackEntryKind::ActivatedAbility {
+            pinger,
+            P1,
+            StackEntryKind::ActivatedAbility {
                 source_id: pinger,
                 ability: Box::new(ability),
             },
-        });
+        ));
         (state, victim)
     }
 
@@ -2027,17 +2027,17 @@ mod tests {
         let counter = push_chain(&mut state, PlayerId(1), counter_root);
         // A permanent spell, which has no ability.
         let permanent = spell_object(&mut state, PlayerId(1), 2);
-        state.stack.push_back(StackEntry {
-            id: permanent,
-            source_id: permanent,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            permanent,
+            permanent,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 ability: None,
                 card_id: CardId(permanent.0),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let state = with_landfall_triggers(&state, PlayerId(0));
         let landfall = state.stack[0].id;
         assert!(

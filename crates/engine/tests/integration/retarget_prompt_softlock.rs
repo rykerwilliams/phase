@@ -211,11 +211,11 @@ fn aura_hosted_trigger_retarget_pool_uses_the_abilitys_own_filter() {
     let trigger_effect = targeting_triggers[0].clone();
 
     let trigger_id = ObjectId(901);
-    runner.state_mut().stack.push_back(StackEntry {
-        id: trigger_id,
-        source_id: aura,
-        controller: P0,
-        kind: StackEntryKind::TriggeredAbility {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        trigger_id,
+        aura,
+        P0,
+        StackEntryKind::TriggeredAbility {
             source_id: aura,
             ability: Box::new(ResolvedAbility::new(
                 trigger_effect,
@@ -231,7 +231,7 @@ fn aura_hosted_trigger_retarget_pool_uses_the_abilitys_own_filter() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     runner
         .cast(bolt_bend)
@@ -383,17 +383,17 @@ fn retarget_with_no_legal_alternative_resolves_as_no_change() {
         &[TargetRef::Object(doomed)],
     )
     .expect("the spell takes one target");
-    runner.state_mut().stack.push_back(StackEntry {
-        id: defense_id,
-        source_id: defense_id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        defense_id,
+        defense_id,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(802),
             ability: Some(Box::new(defense_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Structural guard: pins WHY the pool is empty — the filter matched nothing,
     // rather than the battlefield being empty so any filter would have.
@@ -543,17 +543,17 @@ fn hallow_targets_axe_via_bolt_bend(
         axe_id,
         P1,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: axe_id,
-        source_id: axe_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        axe_id,
+        axe_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(811),
             ability: Some(Box::new(axe_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Hallow, targeting the axe — verbatim Oracle text.
     let hallow_parsed =
@@ -578,17 +578,17 @@ fn hallow_targets_axe_via_bolt_bend(
         hallow_id,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: hallow_id,
-        source_id: hallow_id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        hallow_id,
+        hallow_id,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(812),
             ability: Some(Box::new(hallow_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     if remove_source_before_resolution {
         // Remove ONLY the stack entry — `state.objects[&axe_id]` is left
@@ -733,17 +733,17 @@ fn hallow_targets_axe_with_shock_also_on_stack_via_bolt_bend() -> (GameRunner, O
         axe_id,
         P1,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: axe_id,
-        source_id: axe_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        axe_id,
+        axe_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(811),
             ability: Some(Box::new(axe_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let shock_parsed = parse_oracle_text(SHOCK_ORACLE, "Shock", &[], &["Instant".to_string()], &[]);
     let shock_id = create_object(
@@ -766,17 +766,17 @@ fn hallow_targets_axe_with_shock_also_on_stack_via_bolt_bend() -> (GameRunner, O
         shock_id,
         P1,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: shock_id,
-        source_id: shock_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        shock_id,
+        shock_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(813),
             ability: Some(Box::new(shock_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let hallow_parsed =
         parse_oracle_text(HALLOW_ORACLE, "Hallow", &[], &["Sorcery".to_string()], &[]);
@@ -800,17 +800,17 @@ fn hallow_targets_axe_with_shock_also_on_stack_via_bolt_bend() -> (GameRunner, O
         hallow_id,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: hallow_id,
-        source_id: hallow_id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        hallow_id,
+        hallow_id,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(812),
             ability: Some(Box::new(hallow_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let bolt_bend_ability = ResolvedAbility::new(
         Effect::ChangeTargets {
@@ -932,17 +932,17 @@ fn push_bolt_entry(runner: &mut GameRunner, victim: ObjectId) -> ObjectId {
         bolt_id,
         P1,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: bolt_id,
-        source_id: bolt_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        bolt_id,
+        bolt_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     bolt_id
 }
 
@@ -1113,15 +1113,15 @@ fn all_scope_retarget_candidates_cover_every_slot() {
         mana_multi_role(&ability.effect).is_none(),
         "fixture guard: this row's node is outside the mana/paired-subject admitted class"
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: ObjectId(902),
-        source_id: source,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        ObjectId(902),
+        source,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ability),
         },
-    });
+    ));
 
     let current_targets = vec![TargetRef::Object(a), TargetRef::Object(b)];
     // phase-rs/phase#8355 round-8 review finding H3: an outer-empty
@@ -1233,15 +1233,15 @@ fn push_multi_role_mana_entry(runner: &mut GameRunner, current_targets: Vec<Targ
         source,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: entry_id,
-        source_id: source,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        entry_id,
+        source,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ability),
         },
-    });
+    ));
 }
 
 /// Both structural reach-guards for the synthetic multi-role rows.

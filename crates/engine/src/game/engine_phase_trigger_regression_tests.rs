@@ -1205,17 +1205,19 @@ fn spell_cast_trigger_syncs_priority_to_active_player() {
         .card_types
         .core_types
         .push(CoreType::Creature);
-    state.stack.push_back(crate::types::game_state::StackEntry {
-        id: creature_spell,
-        source_id: creature_spell,
-        controller: PlayerId(0),
-        kind: crate::types::game_state::StackEntryKind::Spell {
-            card_id: CardId(300),
-            ability: None,
-            casting_variant: crate::types::game_state::CastingVariant::Normal,
-            actual_mana_spent: 0,
-        },
-    });
+    state
+        .stack
+        .push_back(crate::types::game_state::StackEntry::new(
+            creature_spell,
+            creature_spell,
+            PlayerId(0),
+            crate::types::game_state::StackEntryKind::Spell {
+                card_id: CardId(300),
+                ability: None,
+                casting_variant: crate::types::game_state::CastingVariant::Normal,
+                actual_mana_spent: 0,
+            },
+        ));
 
     let spell_cast_trigger_creature = create_object(
         &mut state,
@@ -3616,17 +3618,17 @@ fn glacierwood_siege_resolution_prompts_for_anchor_word_choice() {
 • Sultai — You may play lands from your graveyard.",
     );
 
-    state.stack.push_back(StackEntry {
-        id: siege_id,
-        source_id: siege_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        siege_id,
+        siege_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(621),
             ability: None,
             casting_variant: crate::types::game_state::CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     apply_as_current(&mut state, GameAction::PassPriority).unwrap();
     let resolve = apply_as_current(&mut state, GameAction::PassPriority).unwrap();

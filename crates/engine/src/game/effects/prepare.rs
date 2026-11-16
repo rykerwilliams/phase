@@ -824,17 +824,17 @@ mod tests {
             "Vanilla Copy".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            copy_id,
+            copy_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(900),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let before = state.waiting_for.clone();
         assert_eq!(
             open_copy_target_selection(&mut state, copy_id, PlayerId(0), None),
@@ -959,17 +959,17 @@ mod tests {
                     .valid_card(TargetFilter::SelfRef),
             );
         }
-        state.stack.push_back(StackEntry {
-            id: object_id,
-            source_id: object_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            object_id,
+            object_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         crate::game::stack::resolve_top(&mut state, &mut events);
@@ -1522,17 +1522,17 @@ mod tests {
             copy_id,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            copy_id,
+            copy_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(resolved)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let armed = open_copy_target_selection(&mut state, copy_id, PlayerId(0), None).unwrap();
         assert!(!armed, "no target slots → no CopyRetarget");
@@ -1588,17 +1588,17 @@ mod tests {
             copy_id,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            copy_id,
+            copy_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(42),
                 ability: Some(Box::new(resolved)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         // GameObject backing the stack entry.
         let _ = create_object(
             &mut state,
@@ -1904,17 +1904,17 @@ mod tests {
             .get_mut(&copy_id)
             .unwrap()
             .prepared_copy_source = Some(source_id);
-        state.stack.push_back(StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            copy_id,
+            copy_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(77),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // Cast-time unprepare happened before cancellation.
         state.objects.get_mut(&source_id).unwrap().prepared = None;

@@ -339,17 +339,17 @@ fn play_land_rejects_an_occupied_stack() {
         .card_types
         .core_types
         .push(CoreType::Land);
-    state.stack.push_back(StackEntry {
-        id: ObjectId(9_002),
-        source_id: ObjectId(9_002),
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(9_002),
+        ObjectId(9_002),
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(9_002),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let result = apply_as_current(
         &mut state,
@@ -6206,17 +6206,19 @@ fn can_cast_object_now_rejects_target_dependent_flash_with_no_condition_target()
             "Stack Filler".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: stack_id,
-            source_id: stack_id,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(99),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                stack_id,
+                stack_id,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(99),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         state
     };
 
@@ -6331,17 +6333,17 @@ fn split_second_blocks_spells_but_permits_mana_abilities() {
         .unwrap()
         .keywords
         .push(crate::types::keywords::Keyword::SplitSecond);
-    state.stack.push_back(StackEntry {
-        id: ss_id,
-        source_id: ss_id,
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ss_id,
+        ss_id,
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(901),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 3,
         },
-    });
+    ));
 
     // CR 702.61a: can't cast spells
     assert!(
@@ -9606,11 +9608,11 @@ fn x_cost_activated_minimum_rejects_zero_and_accepts_one() {
     }
 
     let target_entry = ObjectId(900);
-    state.stack.push_back(StackEntry {
-        id: target_entry,
-        source_id: ObjectId(901),
-        controller: PlayerId(0),
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        target_entry,
+        ObjectId(901),
+        PlayerId(0),
+        StackEntryKind::ActivatedAbility {
             source_id: ObjectId(901),
             ability: Box::new(ResolvedAbility::new(
                 Effect::Draw {
@@ -9622,7 +9624,7 @@ fn x_cost_activated_minimum_rejects_zero_and_accepts_one() {
                 PlayerId(0),
             )),
         },
-    });
+    ));
     add_mana(&mut state, PlayerId(0), ManaType::Colorless, 2);
 
     apply_as_current(
@@ -14309,17 +14311,17 @@ fn nested_stack_target_self_cost_reduction_matches_stack_entry_targets() {
         &[TargetRef::Object(large_creature)],
     )
     .expect("the spell takes one target");
-    state.stack.push_back(StackEntry {
-        id: opposing_bolt,
-        source_id: opposing_bolt,
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        opposing_bolt,
+        opposing_bolt,
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(997),
             ability: Some(Box::new(opposing_bolt_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 1,
         },
-    });
+    ));
 
     let mut early_cost = state.objects.get(&spell_id).unwrap().mana_cost.clone();
     super::super::casting::apply_self_spell_cost_modifiers(
@@ -14374,15 +14376,15 @@ fn nested_stack_target_self_cost_reduction_matches_stack_entry_targets() {
         &[TargetRef::Object(large_creature)],
     )
     .expect("the ability takes one target");
-    state.stack.push_back(StackEntry {
-        id: stack_ability_id,
-        source_id: ability_source,
-        controller: PlayerId(1),
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        stack_ability_id,
+        ability_source,
+        PlayerId(1),
+        StackEntryKind::ActivatedAbility {
             source_id: ability_source,
             ability: Box::new(stack_ability),
         },
-    });
+    ));
     let not_of_this_world_targeting_ability = ResolvedAbility::new(
         Effect::Counter {
             target: TargetFilter::StackAbility {
@@ -15716,17 +15718,17 @@ fn sorcery_speed_rejects_when_stack_not_empty() {
     add_mana(&mut state, PlayerId(0), ManaType::Blue, 3);
 
     // Put something on the stack
-    state.stack.push_back(StackEntry {
-        id: ObjectId(99),
-        source_id: ObjectId(99),
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(99),
+        ObjectId(99),
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(99),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let mut events = Vec::new();
     let result = handle_cast_spell(&mut state, PlayerId(0), obj_id, CardId(20), &mut events);
@@ -25269,17 +25271,17 @@ fn pay_and_push_emits_targeting_events_for_chained_spell_targets() {
     // until `finalize_cast` performs the Hand→Stack zone change itself.
     stack::push_to_stack(
         &mut state,
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        StackEntry::new(
+            object_id,
+            object_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(77),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        },
+        ),
         &mut events,
     );
 
@@ -28315,17 +28317,17 @@ fn test_of_talents_counters_spell_and_draws_for_its_controller() {
         .unwrap()
         .card_types
         .core_types = vec![CoreType::Instant];
-    runner.state_mut().stack.push_back(StackEntry {
-        id: stack_bolt,
-        source_id: stack_bolt,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        stack_bolt,
+        stack_bolt,
+        P1,
+        StackEntryKind::Spell {
             card_id: bolt_card,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 1,
         },
-    });
+    ));
     runner.state_mut().active_player = P0;
     runner.state_mut().priority_player = P0;
     let p1_lib_before = p1_library_len(&runner);
@@ -29520,11 +29522,11 @@ fn adventure_exile_on_resolve() {
         swap_to_alternative_spell_face(obj);
     }
 
-    state.stack.push_back(StackEntry {
-        id: obj_id,
-        source_id: obj_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        obj_id,
+        obj_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(70),
             ability: Some(Box::new(ResolvedAbility::new(
                 Effect::DealDamage {
@@ -29540,7 +29542,7 @@ fn adventure_exile_on_resolve() {
             casting_variant: CastingVariant::Adventure,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // The object should now have Adventure face active
     assert_eq!(state.objects[&obj_id].name, "Stomp");
@@ -29571,11 +29573,11 @@ fn adventure_countered_to_graveyard() {
 
     // Manually put an Adventure spell on the stack
     zones::move_to_zone(&mut state, obj_id, Zone::Stack, &mut Vec::new());
-    state.stack.push_back(StackEntry {
-        id: obj_id,
-        source_id: obj_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        obj_id,
+        obj_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(70),
             ability: Some(Box::new(ResolvedAbility::new(
                 Effect::DealDamage {
@@ -29591,7 +29593,7 @@ fn adventure_countered_to_graveyard() {
             casting_variant: CastingVariant::Adventure,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Counter the spell (remove from stack, move to graveyard)
     state.stack.pop_back();
@@ -31527,17 +31529,17 @@ fn counterspell_with_starting_town_mana_appears_in_legal_actions() {
         let obj = state.objects.get_mut(&creature_spell).unwrap();
         obj.card_types.core_types.push(CoreType::Creature);
     }
-    state.stack.push_back(StackEntry {
-        id: creature_spell,
-        source_id: creature_spell,
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        creature_spell,
+        creature_spell,
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(123),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     derive_display_state(&mut state);
 
@@ -44515,11 +44517,11 @@ fn bestow_illegal_target_at_resolution_reverts_to_creature() {
     }
     // Move from hand to stack zone collection.
     state.players[0].hand.retain(|&id| id != bestow_id);
-    state.stack.push_back(StackEntry {
-        id: bestow_id,
-        source_id: bestow_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        bestow_id,
+        bestow_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(707),
             ability: Some(Box::new(ResolvedAbility::new(
                 Effect::Unimplemented {
@@ -44533,7 +44535,7 @@ fn bestow_illegal_target_at_resolution_reverts_to_creature() {
             casting_variant: CastingVariant::Bestow,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Now make the target illegal: send it to the graveyard before resolution.
     state.battlefield.retain(|&id| id != target_creature);
@@ -44602,11 +44604,11 @@ fn bestow_legal_target_resolves_attached_as_aura() {
         obj.zone = Zone::Stack;
     }
     state.players[0].hand.retain(|&id| id != bestow_id);
-    state.stack.push_back(StackEntry {
-        id: bestow_id,
-        source_id: bestow_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        bestow_id,
+        bestow_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(709),
             ability: Some(Box::new(ResolvedAbility::new(
                 Effect::Unimplemented {
@@ -44620,7 +44622,7 @@ fn bestow_legal_target_resolves_attached_as_aura() {
             casting_variant: CastingVariant::Bestow,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let mut events = Vec::new();
     super::super::stack::resolve_top(&mut state, &mut events);
@@ -50750,17 +50752,19 @@ fn azula_exile_static_grants_flash_timing() {
 
     // Force a non-sorcery-speed window: P0 is active in PreCombatMain, so the
     // only missing precondition is the empty stack.
-    state.stack.push_back(crate::types::game_state::StackEntry {
-        id: ObjectId(9000),
-        source_id: ObjectId(9000),
-        controller: player,
-        kind: crate::types::game_state::StackEntryKind::Spell {
-            card_id: CardId(9000),
-            ability: None,
-            casting_variant: CastingVariant::Normal,
-            actual_mana_spent: 0,
-        },
-    });
+    state
+        .stack
+        .push_back(crate::types::game_state::StackEntry::new(
+            ObjectId(9000),
+            ObjectId(9000),
+            player,
+            crate::types::game_state::StackEntryKind::Spell {
+                card_id: CardId(9000),
+                ability: None,
+                casting_variant: CastingVariant::Normal,
+                actual_mana_spent: 0,
+            },
+        ));
     assert!(
         !restrictions::is_sorcery_speed_window(&state, player),
         "test setup must be outside the sorcery-speed window"
@@ -51077,17 +51081,17 @@ mod flash_timing_grant_seam {
         // Force a non-sorcery-speed window: an object on the stack. P0 is the
         // active player in PreCombatMain, so the only thing missing for a
         // sorcery-speed window is the empty stack.
-        state.stack.push_back(StackEntry {
-            id: ObjectId(9000),
-            source_id: ObjectId(9000),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(9000),
+            ObjectId(9000),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(9000),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         assert!(
             !restrictions::is_sorcery_speed_window(&state, PlayerId(0)),
             "test setup must be outside the sorcery-speed window"
@@ -53435,17 +53439,19 @@ fn plot_special_action_still_enforces_sorcery_speed_timing() {
     // C2 — non-empty stack: CR 702.170a requires an empty stack.
     {
         let (mut state, plot_card) = build_p0_plot_card_in_hand(1);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(0xDEAD),
-            source_id: ObjectId(0xDEAD),
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: crate::types::identifiers::CardId(99),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(0xDEAD),
+                ObjectId(0xDEAD),
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: crate::types::identifiers::CardId(99),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         expect_rejected(state, plot_card, "C2 non-empty stack");
     }
 
@@ -54644,17 +54650,17 @@ mod plot_from_library {
             "Stack Filler".to_string(),
             Zone::Stack,
         );
-        runner.state_mut().stack.push_back(StackEntry {
-            id: filler,
-            source_id: filler,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        runner.state_mut().stack.push_back(StackEntry::new(
+            filler,
+            filler,
+            P0,
+            StackEntryKind::Spell {
                 card_id: CardId(7777),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         derive_display_state(runner.state_mut());
         assert!(
             plot_action_for(runner.state(), top).is_none(),

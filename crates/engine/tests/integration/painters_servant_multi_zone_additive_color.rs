@@ -68,17 +68,17 @@ fn painters_servant_adds_chosen_color_across_oxford_zones() {
         obj.card_types.core_types.push(CoreType::Creature);
         obj.color = vec![ManaColor::Blue];
         obj.base_color = vec![ManaColor::Blue];
-        st.stack.push_back(StackEntry {
+        st.stack.push_back(StackEntry::new(
             id,
-            source_id: id,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+            id,
+            P0,
+            StackEntryKind::Spell {
                 card_id,
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         id
     };
 

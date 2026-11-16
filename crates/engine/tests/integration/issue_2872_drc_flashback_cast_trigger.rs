@@ -53,17 +53,17 @@ fn issue_2872_drc_surveil_with_hardened_academic_graveyard_trigger() {
 
     let practiced_card_id = runner.state().objects[&practiced].card_id;
 
-    runner.state_mut().resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(9999),
-        source_id: ObjectId(9999),
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(9999),
+        ObjectId(9999),
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(9999),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     runner
         .act(GameAction::CastSpell {

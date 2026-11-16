@@ -189,17 +189,17 @@ mod tests {
             ResolvedAbility::new(effect, vec![TargetRef::Object(target)], ObjectId(900), OPP);
         let entry_id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
-            id: entry_id,
-            source_id: ObjectId(900),
-            controller: OPP,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            entry_id,
+            ObjectId(900),
+            OPP,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ability)),
                 card_id: CardId(900),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     fn push_opp_nonartifact_creature_spell(state: &mut GameState, target: ObjectId) {
@@ -224,17 +224,17 @@ mod tests {
         let ability = ResolvedAbility::new(effect, targets, ObjectId(900), OPP);
         let entry_id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
-            id: entry_id,
-            source_id: ObjectId(900),
-            controller: OPP,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            entry_id,
+            ObjectId(900),
+            OPP,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ability)),
                 card_id: CardId(900),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     fn policy_verdict(state: &GameState, spellskite_id: ObjectId) -> PolicyVerdict {

@@ -64,11 +64,11 @@ fn make_draw_ability(num_cards: u32) -> AbilityDefinition {
 
 fn no_op_stack_entry(id: u64, controller: PlayerId) -> StackEntry {
     let object_id = ObjectId(id);
-    StackEntry {
-        id: object_id,
-        source_id: object_id,
+    StackEntry::new(
+        object_id,
+        object_id,
         controller,
-        kind: StackEntryKind::ActivatedAbility {
+        StackEntryKind::ActivatedAbility {
             source_id: object_id,
             ability: Box::new(ResolvedAbility::new(
                 Effect::NoOp,
@@ -77,7 +77,7 @@ fn no_op_stack_entry(id: u64, controller: PlayerId) -> StackEntry {
                 controller,
             )),
         },
-    }
+    )
 }
 
 fn restored_automation_log_entry(seq: u32) -> GameLogEntry {
@@ -350,11 +350,11 @@ fn pending_trigger_with_no_legal_target_at_choose_time_drops_not_errors() {
     };
     let entry_id = ObjectId(state.next_object_id);
     state.next_object_id += 1;
-    state.stack.push_back(StackEntry {
-        id: entry_id,
+    state.stack.push_back(StackEntry::new(
+        entry_id,
         source_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::TriggeredAbility {
+        PlayerId(0),
+        StackEntryKind::TriggeredAbility {
             source_id,
             ability: Box::new(ability),
             condition: None,
@@ -365,7 +365,7 @@ fn pending_trigger_with_no_legal_target_at_choose_time_drops_not_errors() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     state.pending_trigger = Some(Box::new(pending));
     state.pending_trigger_entry = Some(entry_id);
     state
@@ -416,17 +416,17 @@ fn choose_new_targets_all_allows_unchanged_illegal_target() {
         stack_id,
         PlayerId(1),
     );
-    state.stack.push_back(StackEntry {
-        id: stack_id,
-        source_id: stack_id,
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        stack_id,
+        stack_id,
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(1),
             ability: Some(Box::new(stack_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     state.waiting_for = WaitingFor::RetargetChoice {
         keep_is_distinct: Vec::new(),
         player: PlayerId(0),
@@ -4017,11 +4017,11 @@ fn push_token_trigger(
     }
     let entry_id = ObjectId(state.next_object_id);
     state.next_object_id += 1;
-    state.stack.push_back(StackEntry {
-        id: entry_id,
-        source_id: source,
+    state.stack.push_back(StackEntry::new(
+        entry_id,
+        source,
         controller,
-        kind: StackEntryKind::TriggeredAbility {
+        StackEntryKind::TriggeredAbility {
             source_id: source,
             ability: Box::new(ability),
             condition: None,
@@ -4032,7 +4032,7 @@ fn push_token_trigger(
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     entry_id
 }
 
@@ -5804,32 +5804,32 @@ fn stack_push_and_lifo_resolve() {
     // Push to stack (first pushed = bottom)
     stack::push_to_stack(
         &mut state,
-        StackEntry {
-            id: id1,
-            source_id: id1,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        StackEntry::new(
+            id1,
+            id1,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        },
+        ),
         &mut events,
     );
     stack::push_to_stack(
         &mut state,
-        StackEntry {
-            id: id2,
-            source_id: id2,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        StackEntry::new(
+            id2,
+            id2,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        },
+        ),
         &mut events,
     );
 
@@ -10477,17 +10477,19 @@ mod equip_tests {
 
         // Try with non-empty stack - should fail
         state.phase = Phase::PreCombatMain;
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(99),
-            source_id: ObjectId(99),
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(99),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(99),
+                ObjectId(99),
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(99),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         let result = apply_as_current(
             &mut state,
             GameAction::Equip {

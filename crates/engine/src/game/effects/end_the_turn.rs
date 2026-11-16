@@ -67,17 +67,17 @@ mod tests {
             "Bolt".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: other_spell,
-            source_id: other_spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            other_spell,
+            other_spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // CR 724.1d: an attacking creature must be removed from combat.
         let attacker = create_object(

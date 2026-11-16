@@ -556,15 +556,15 @@ fn complete_loyalty_activation(
     resolved_with_idx.ability_index = Some(ability_index);
     stack::push_to_stack(
         state,
-        StackEntry {
-            id: entry_id,
-            source_id: pw_id,
-            controller: player,
-            kind: StackEntryKind::ActivatedAbility {
+        StackEntry::new(
+            entry_id,
+            pw_id,
+            player,
+            StackEntryKind::ActivatedAbility {
                 source_id: pw_id,
                 ability: Box::new(resolved_with_idx),
             },
-        },
+        ),
         events,
     );
     super::casting::commit_crime_after_stack_placement(state, crime_candidate, player, events);
@@ -976,17 +976,19 @@ mod tests {
 
         // Stack not empty
         state.active_player = PlayerId(0);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(99),
-            source_id: ObjectId(99),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(99),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(99),
+                ObjectId(99),
+                PlayerId(1),
+                StackEntryKind::Spell {
+                    card_id: CardId(99),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         let result = handle_activate_loyalty(&mut state, PlayerId(0), pw, 0, &mut events);
         assert!(result.is_err());
     }
@@ -1048,17 +1050,19 @@ mod tests {
 
         // Leg 3: stack not empty.
         state.active_player = PlayerId(0);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(99),
-            source_id: ObjectId(99),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(99),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(99),
+                ObjectId(99),
+                PlayerId(1),
+                StackEntryKind::Spell {
+                    card_id: CardId(99),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         let result = handle_activate_loyalty(&mut state, PlayerId(0), pw, 0, &mut events);
         assert!(result.is_err(), "stack-nonempty activation must refuse");
         assert_eq!(state.objects[&pw].loyalty_activations_this_turn, 0);
@@ -1434,17 +1438,19 @@ mod tests {
 
         // Leg 3: stack not empty.
         state.active_player = PlayerId(0);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(99),
-            source_id: ObjectId(99),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(99),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(99),
+                ObjectId(99),
+                PlayerId(1),
+                StackEntryKind::Spell {
+                    card_id: CardId(99),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         let result = handle_activate_loyalty(
             &mut state,
             PlayerId(0),

@@ -1951,12 +1951,8 @@ mod tests {
                 actual_mana_spent: 0,
             },
         };
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind,
-        });
+        state.resolving_stack_entry =
+            Some(StackEntry::new(ObjectId(900), source, PlayerId(0), kind));
     }
 
     /// An activated ability of the source, characteristic of `set`, is resolving.

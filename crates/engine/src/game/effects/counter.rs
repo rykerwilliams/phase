@@ -673,17 +673,17 @@ mod tests {
             "Doomed Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Counter {
@@ -729,17 +729,17 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Counter {
@@ -772,11 +772,11 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::GraveyardPermission {
@@ -787,7 +787,7 @@ mod tests {
                 },
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Counter {
@@ -818,17 +818,17 @@ mod tests {
             "Countered Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let exile_rider = ResolvedAbility::new(
             Effect::ChangeZone {
@@ -887,17 +887,17 @@ mod tests {
             .unwrap()
             .static_definitions
             .push(StaticDefinition::new(StaticMode::CantBeCountered));
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Counter {
@@ -944,11 +944,11 @@ mod tests {
 
         // Triggered ability on the stack (from the source creature)
         let ability_on_stack = ObjectId(999);
-        state.stack.push_back(StackEntry {
-            id: ability_on_stack,
-            source_id: source_permanent,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_on_stack,
+            source_permanent,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: source_permanent,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -967,7 +967,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let source_static = StaticDefinition::continuous()
             .modifications(vec![ContinuousModification::RemoveAllAbilities]);
@@ -1052,11 +1052,11 @@ mod tests {
         );
 
         let ability_on_stack = ObjectId(999);
-        state.stack.push_back(StackEntry {
-            id: ability_on_stack,
-            source_id: source_permanent,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_on_stack,
+            source_permanent,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: source_permanent,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -1075,7 +1075,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let source_static = StaticDefinition::continuous()
             .modifications(vec![ContinuousModification::RemoveAllAbilities]);
@@ -1138,17 +1138,17 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let source_static = StaticDefinition::continuous()
             .modifications(vec![ContinuousModification::RemoveAllAbilities]);
@@ -1204,11 +1204,11 @@ mod tests {
         );
 
         let ability_on_stack = ObjectId(999);
-        state.stack.push_back(StackEntry {
-            id: ability_on_stack,
-            source_id: source_permanent,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_on_stack,
+            source_permanent,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: source_permanent,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -1227,7 +1227,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let counter_ability = ResolvedAbility::new(
             Effect::Counter {
@@ -1293,11 +1293,11 @@ mod tests {
             Zone::Battlefield,
         );
         let ability_on_stack = ObjectId(999);
-        state.stack.push_back(StackEntry {
-            id: ability_on_stack,
-            source_id: source_permanent,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_on_stack,
+            source_permanent,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: source_permanent,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -1316,7 +1316,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         let counter_ability = ResolvedAbility::new(
             Effect::Counter {
                 target: TargetFilter::StackAbility {
@@ -1381,17 +1381,17 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: decoy_permanent,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            decoy_permanent,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let counter_ability = ResolvedAbility::new(
             Effect::Counter {
@@ -1435,17 +1435,17 @@ mod tests {
             "Flashback Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Flashback,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let counter_ability = ResolvedAbility::new(
             Effect::Counter {
@@ -1479,17 +1479,17 @@ mod tests {
             "Jump-start Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::JumpStart,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let counter_ability = ResolvedAbility::new(
             Effect::Counter {
@@ -1532,17 +1532,17 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // Build a Counter ability — no unless_pay set on the ResolvedAbility,
         // mirroring what reaches `counter::resolve` after the unified
@@ -1615,23 +1615,23 @@ mod tests {
             (p1_spell_b, PlayerId(1)),
             (p0_spell, PlayerId(0)),
         ] {
-            state.stack.push_back(StackEntry {
+            state.stack.push_back(StackEntry::new(
                 id,
-                source_id: id,
+                id,
                 controller,
-                kind: StackEntryKind::Spell {
+                StackEntryKind::Spell {
                     card_id: CardId(0),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
-        state.stack.push_back(StackEntry {
-            id: p1_ability,
-            source_id: p1_spell_a,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            p1_ability,
+            p1_spell_a,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: p1_spell_a,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -1650,7 +1650,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let opponent_spell_filter = TargetFilter::And {
             filters: vec![
@@ -1736,17 +1736,17 @@ mod tests {
         }
 
         for id in [artifact_spell, instant_spell] {
-            state.stack.push_back(StackEntry {
+            state.stack.push_back(StackEntry::new(
                 id,
-                source_id: id,
-                controller: PlayerId(1),
-                kind: StackEntryKind::Spell {
+                id,
+                PlayerId(1),
+                StackEntryKind::Spell {
                     card_id: CardId(0),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
 
         let ability = ResolvedAbility::new(
@@ -1812,11 +1812,11 @@ mod tests {
             Zone::Stack,
         );
         for ab_id in [trig_a, trig_b] {
-            state.stack.push_back(StackEntry {
-                id: ab_id,
-                source_id: perm,
-                controller: PlayerId(1),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ab_id,
+                perm,
+                PlayerId(1),
+                StackEntryKind::TriggeredAbility {
                     source_id: perm,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::Unimplemented {
@@ -1835,13 +1835,13 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         }
-        state.stack.push_back(StackEntry {
-            id: act,
-            source_id: perm,
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            act,
+            perm,
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: perm,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -1853,29 +1853,29 @@ mod tests {
                     PlayerId(1),
                 )),
             },
-        });
-        state.stack.push_back(StackEntry {
-            id: keyword_action,
-            source_id: perm,
-            controller: PlayerId(1),
-            kind: StackEntryKind::KeywordAction {
+        ));
+        state.stack.push_back(StackEntry::new(
+            keyword_action,
+            perm,
+            PlayerId(1),
+            StackEntryKind::KeywordAction {
                 action: KeywordAction::Crew {
                     vehicle_id: perm,
                     paid_creature_ids: vec![],
                 },
             },
-        });
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        ));
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(20),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::CounterAll {
@@ -1931,11 +1931,11 @@ mod tests {
             (your_ability, your_perm, PlayerId(0)),
             (opponent_ability, opponent_perm, PlayerId(1)),
         ] {
-            state.stack.push_back(StackEntry {
-                id: entry_id,
+            state.stack.push_back(StackEntry::new(
+                entry_id,
                 source_id,
                 controller,
-                kind: StackEntryKind::TriggeredAbility {
+                StackEntryKind::TriggeredAbility {
                     source_id,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::Draw {
@@ -1954,7 +1954,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         }
 
         let ability = ResolvedAbility::new(

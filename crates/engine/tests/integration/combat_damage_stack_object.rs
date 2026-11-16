@@ -52,11 +52,11 @@ fn combat_damage_entry(
     recipient: ObjectId,
     amount: u32,
 ) -> StackEntry {
-    StackEntry {
-        id: entry_id,
-        source_id: entry_id,
-        controller: P0,
-        kind: StackEntryKind::CombatDamage {
+    StackEntry::new(
+        entry_id,
+        entry_id,
+        P0,
+        StackEntryKind::CombatDamage {
             sub_step,
             assignments: vec![AssignedCombatDamage {
                 source: ObjectIncarnationRef::of(source, 0),
@@ -64,7 +64,7 @@ fn combat_damage_entry(
                 amount,
             }],
         },
-    }
+    )
 }
 
 /// A triggered-ability entry, used throughout as the paired positive control:
@@ -80,11 +80,11 @@ fn triggered_entry(entry_id: ObjectId, source: ObjectId, controller: PlayerId) -
         source,
         controller,
     );
-    StackEntry {
-        id: entry_id,
-        source_id: source,
+    StackEntry::new(
+        entry_id,
+        source,
         controller,
-        kind: StackEntryKind::TriggeredAbility {
+        StackEntryKind::TriggeredAbility {
             source_id: source,
             ability: Box::new(ability),
             condition: None,
@@ -95,7 +95,7 @@ fn triggered_entry(entry_id: ObjectId, source: ObjectId, controller: PlayerId) -
             die_result: None,
             provenance: None,
         },
-    }
+    )
 }
 
 /// An activated-ability entry — the second ability kind, so the ability row's
@@ -110,15 +110,15 @@ fn activated_entry(entry_id: ObjectId, source: ObjectId, controller: PlayerId) -
         source,
         controller,
     );
-    StackEntry {
-        id: entry_id,
-        source_id: source,
+    StackEntry::new(
+        entry_id,
+        source,
         controller,
-        kind: StackEntryKind::ActivatedAbility {
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ability),
         },
-    }
+    )
 }
 
 /// Row 1a — no ABILITY-filter effect can target it.
@@ -233,17 +233,17 @@ fn spell_filters_cannot_target_a_combat_damage_entry() {
         let spell_card = runner.state().objects[&spell].card_id;
         runner.state_mut().objects.get_mut(&spell).unwrap().zone =
             engine::types::zones::Zone::Stack;
-        runner.state_mut().stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: P1,
-            kind: StackEntryKind::Spell {
+        runner.state_mut().stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            P1,
+            StackEntryKind::Spell {
                 card_id: spell_card,
                 ability: None,
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     let card_id = runner.state().objects[&counterspell].card_id;
@@ -291,11 +291,11 @@ fn legal_targets_of(state: &GameState) -> Vec<engine::types::ability::TargetRef>
 /// loads through the existing compat shim.
 #[test]
 fn combat_damage_entry_round_trips_and_accepts_legacy_incarnations() {
-    let entry = StackEntry {
-        id: ObjectId(11),
-        source_id: ObjectId(11),
-        controller: P0,
-        kind: StackEntryKind::CombatDamage {
+    let entry = StackEntry::new(
+        ObjectId(11),
+        ObjectId(11),
+        P0,
+        StackEntryKind::CombatDamage {
             sub_step: CombatDamageSubStep::FirstStrike,
             assignments: vec![
                 AssignedCombatDamage {
@@ -313,7 +313,7 @@ fn combat_damage_entry_round_trips_and_accepts_legacy_incarnations() {
                 },
             ],
         },
-    };
+    );
 
     let json = serde_json::to_string(&entry).expect("serializes");
     let back: StackEntry = serde_json::from_str(&json).expect("round-trips");

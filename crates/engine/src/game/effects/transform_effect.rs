@@ -473,15 +473,15 @@ mod tests {
         for entry_id in [ObjectId(100), ObjectId(101)] {
             push_to_stack(
                 &mut state,
-                StackEntry {
-                    id: entry_id,
+                StackEntry::new(
+                    entry_id,
                     source_id,
-                    controller: PlayerId(0),
-                    kind: StackEntryKind::ActivatedAbility {
+                    PlayerId(0),
+                    StackEntryKind::ActivatedAbility {
                         source_id,
                         ability: Box::new(transform()),
                     },
-                },
+                ),
                 &mut events,
             );
         }
@@ -552,12 +552,7 @@ mod tests {
             let mut events = Vec::new();
             push_to_stack(
                 &mut state,
-                StackEntry {
-                    id: ObjectId(100),
-                    source_id,
-                    controller: PlayerId(0),
-                    kind,
-                },
+                StackEntry::new(ObjectId(100), source_id, PlayerId(0), kind),
                 &mut events,
             );
             assert_eq!(
@@ -624,11 +619,11 @@ mod tests {
         let delayed = state.delayed_triggers.remove(0);
         push_to_stack(
             &mut state,
-            StackEntry {
-                id: ObjectId(100),
+            StackEntry::new(
+                ObjectId(100),
                 source_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id,
                     ability: delayed.ability,
                     condition: None,
@@ -639,7 +634,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            },
+            ),
             &mut events,
         );
         let entry = state.stack.pop_back().expect("delayed transform on stack");
@@ -697,11 +692,11 @@ mod tests {
         );
         push_to_stack(
             &mut state,
-            StackEntry {
-                id: ObjectId(100),
+            StackEntry::new(
+                ObjectId(100),
                 source_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id,
                     ability: delayed.ability,
                     condition: None,
@@ -712,7 +707,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            },
+            ),
             &mut events,
         );
         let entry = state.stack.pop_back().expect("delayed transform on stack");
@@ -1101,12 +1096,7 @@ mod tests {
                 let mut events = Vec::new();
                 push_to_stack(
                     &mut state,
-                    StackEntry {
-                        id: ObjectId(100),
-                        source_id,
-                        controller: PlayerId(0),
-                        kind,
-                    },
+                    StackEntry::new(ObjectId(100), source_id, PlayerId(0), kind),
                     &mut events,
                 );
                 if blinked {

@@ -481,15 +481,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: source,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            source,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         // The leaf's local (propagated) target is the planeswalker, but its
         // `ParentTargetSlot { index: 0 }` names root slot 0 = the player.
@@ -662,15 +662,15 @@ mod tests {
             PlayerId(0),
         );
         root.illegal_target_slots = vec![0];
-        state.resolving_stack_entry = Some(StackEntry {
-            id: source,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            source,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
         let slot_zero = TargetFilter::ParentTargetSlot { index: 0 };
         let leaf = ResolvedAbility::new(
             Effect::ForceAttack {
@@ -731,15 +731,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: source,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            source,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
         let leaf = ResolvedAbility::new(
             Effect::ForceAttack {
                 target: TargetFilter::SelfRef,

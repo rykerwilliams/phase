@@ -8380,15 +8380,15 @@ pub(super) fn push_ability_entry(
     resolved.ability_index = Some(ability_index);
     stack::push_to_stack(
         state,
-        StackEntry {
-            id: entry_id,
+        StackEntry::new(
+            entry_id,
             source_id,
-            controller: player,
-            kind: StackEntryKind::ActivatedAbility {
+            player,
+            StackEntryKind::ActivatedAbility {
                 source_id,
                 ability: Box::new(resolved),
             },
-        },
+        ),
         events,
     );
     super::casting::commit_crime_after_stack_placement(state, crime_candidate, player, events);
@@ -19830,11 +19830,11 @@ mod tests {
     }
 
     fn receipt_trigger_carrier(source_id: ObjectId) -> StackEntry {
-        StackEntry {
-            id: ObjectId(99_000),
+        StackEntry::new(
+            ObjectId(99_000),
             source_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(optional_sacrifice_payment(source_id)),
                 condition: None,
@@ -19845,7 +19845,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     fn install_receipt_eligible_sacrifice_cursor(
@@ -20021,17 +20021,17 @@ mod tests {
             "Stale suffix".to_string(),
             Zone::Battlefield,
         );
-        let carrier = StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        let carrier = StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(70_006),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        };
+        );
         install_receipt_eligible_sacrifice_cursor(
             &mut state,
             carrier,
@@ -20269,17 +20269,17 @@ mod tests {
             spell,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id,
                 ability: Some(Box::new(resolved)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         super::stack::resolve_top(&mut state, &mut events);
@@ -20357,17 +20357,17 @@ mod tests {
             spell,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id,
                 ability: Some(Box::new(resolved)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         super::stack::resolve_top(&mut state, &mut events);
@@ -20492,17 +20492,17 @@ mod tests {
             spell,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id,
                 ability: Some(Box::new(resolved)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // CR 608.2b: remove the target so every target is illegal at resolution.
         crate::game::zones::move_to_zone(&mut state, target, Zone::Graveyard, &mut Vec::new());
@@ -21061,17 +21061,17 @@ mod tests {
         // payment; `pay_and_push_with_lock` finalizes that existing entry rather than
         // pushing a new one. Mirror the announcement entry the real cast flow
         // leaves on the stack while costs are paid.
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // Park at the cost-sacrifice prompt for two creatures, then drive the
         // real `apply_action` resolution by selecting both.
@@ -21169,17 +21169,17 @@ mod tests {
 
         // CR 601.2a: the announcement entry the real cast flow leaves on the
         // stack while costs are paid.
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         state.waiting_for = WaitingFor::PayCost {
             player: PlayerId(0),
@@ -21366,17 +21366,17 @@ mod tests {
         ));
         pending.deferred_target_selection = true;
 
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         state.waiting_for = WaitingFor::PayCost {
             player: PlayerId(0),
@@ -21701,17 +21701,17 @@ mod tests {
         ));
         crate::game::stack::push_to_stack(
             &mut state,
-            StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: caster,
-                kind: StackEntryKind::Spell {
+            StackEntry::new(
+                spell,
+                spell,
+                caster,
+                StackEntryKind::Spell {
                     card_id: CardId(100),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut Vec::new(),
         );
 
@@ -21860,17 +21860,17 @@ mod tests {
         }
         crate::game::stack::push_to_stack(
             &mut state,
-            StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: caster,
-                kind: StackEntryKind::Spell {
+            StackEntry::new(
+                spell,
+                spell,
+                caster,
+                StackEntryKind::Spell {
                     card_id: CardId(100),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut Vec::new(),
         );
 
@@ -26340,17 +26340,17 @@ mod tests {
         }
 
         fn push_announcement_stack_entry(state: &mut GameState, object_id: ObjectId) {
-            state.stack.push_back(StackEntry {
-                id: object_id,
-                source_id: object_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                object_id,
+                object_id,
+                PlayerId(0),
+                StackEntryKind::Spell {
                     card_id: CardId(0),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
 
         /// CR 702.85a: A fixed-MV 3 hit with source MV 4 has resulting spell
@@ -27016,17 +27016,17 @@ mod tests {
         fn rejection_handler_pops_stack_and_bottom_shuffles_all() {
             let (mut state, hit, misses) = setup_fixed_mv_cascade_hit(4, 4);
 
-            state.stack.push_back(StackEntry {
-                id: hit,
-                source_id: hit,
-                controller: PlayerId(0),
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                hit,
+                hit,
+                PlayerId(0),
+                StackEntryKind::Spell {
                     card_id: CardId(0),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
             let stack_depth_before = state.stack.len();
 
             let mut events = Vec::new();
@@ -30501,17 +30501,17 @@ its replicate cost was paid.)\nDraw a card.";
         // real casting pipeline — needed by finalize_cast_to_stack).
         crate::game::stack::push_to_stack(
             &mut state,
-            crate::types::game_state::StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: caster,
-                kind: crate::types::game_state::StackEntryKind::Spell {
+            crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                caster,
+                crate::types::game_state::StackEntryKind::Spell {
                     card_id: CardId(25),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut events,
         );
 
@@ -30635,17 +30635,17 @@ its replicate cost was paid.)\nDraw a card.";
         let mut events = Vec::new();
         crate::game::stack::push_to_stack(
             &mut state,
-            crate::types::game_state::StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: caster,
-                kind: crate::types::game_state::StackEntryKind::Spell {
+            crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                caster,
+                crate::types::game_state::StackEntryKind::Spell {
                     card_id: CardId(27),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut events,
         );
 
@@ -30781,17 +30781,17 @@ its replicate cost was paid.)\nDraw a card.";
         // Pre-announce spell to the stack (normally done by announce_spell_on_stack).
         crate::game::stack::push_to_stack(
             &mut state,
-            crate::types::game_state::StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: caster,
-                kind: crate::types::game_state::StackEntryKind::Spell {
+            crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                caster,
+                crate::types::game_state::StackEntryKind::Spell {
                     card_id: CardId(31),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut events,
         );
 
@@ -32364,17 +32364,17 @@ its replicate cost was paid.)\nDraw a card.";
         let mut events = Vec::new();
         crate::game::stack::push_to_stack(
             &mut state,
-            StackEntry {
-                id: march,
-                source_id: march,
-                controller: caster,
-                kind: StackEntryKind::Spell {
+            StackEntry::new(
+                march,
+                march,
+                caster,
+                StackEntryKind::Spell {
                     card_id: CardId(9_000),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut events,
         );
         assert!(matches!(

@@ -1278,11 +1278,11 @@ mod tests {
         let mut events = Vec::new();
         crate::game::stack::begin_resolving_stack_entry(
             &mut state,
-            crate::types::game_state::StackEntry {
-                id: ObjectId(91_710),
-                source_id: source,
+            crate::types::game_state::StackEntry::new(
+                ObjectId(91_710),
+                source,
                 controller,
-                kind: crate::types::game_state::StackEntryKind::ActivatedAbility {
+                crate::types::game_state::StackEntryKind::ActivatedAbility {
                     source_id: source,
                     ability: Box::new(crate::types::ability::ResolvedAbility::new(
                         Effect::NoOp,
@@ -1291,7 +1291,7 @@ mod tests {
                         controller,
                     )),
                 },
-            },
+            ),
             None,
         )
         .expect("the vote resolves inside its own carrier");

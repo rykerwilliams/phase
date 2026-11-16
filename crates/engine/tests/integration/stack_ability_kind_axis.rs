@@ -149,12 +149,9 @@ fn push_ability_entry(
             },
         },
     };
-    state.stack.push_back(StackEntry {
-        id: entry_id,
-        source_id: source,
-        controller,
-        kind,
-    });
+    state
+        .stack
+        .push_back(StackEntry::new(entry_id, source, controller, kind));
     entry_id
 }
 

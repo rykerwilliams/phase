@@ -1700,11 +1700,11 @@ fn does_not_cast_redundant_removal() {
         state.priority_player = P0;
         state.waiting_for = WaitingFor::Priority { player: P0 };
         // Already have a Lightning Bolt targeting the same creature on the stack
-        state.stack.push_back(StackEntry {
-            id: ObjectId(301),
-            source_id: ObjectId(300),
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(301),
+            ObjectId(300),
+            P0,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::DealDamage {
                         amount: QuantityExpr::Fixed { value: 3 },
@@ -1720,7 +1720,7 @@ fn does_not_cast_redundant_removal() {
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     let action = ai_choose(runner.state(), AiDifficulty::VeryHard);

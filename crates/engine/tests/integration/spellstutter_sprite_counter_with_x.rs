@@ -103,17 +103,17 @@ fn push_instant_on_stack(
         obj.base_card_types = instant;
         obj.mana_cost = ManaCost::generic(mana_value);
     }
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     id
 }
 

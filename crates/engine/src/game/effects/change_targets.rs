@@ -825,17 +825,17 @@ mod tests {
             aura_id,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: aura_id,
-            source_id: aura_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            aura_id,
+            aura_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(3),
                 ability: Some(Box::new(aura_spell_ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // Bolt Bend: ChangeTargets targeting the Aura spell, no forced target.
         let bolt_bend = ResolvedAbility::new(
@@ -939,17 +939,17 @@ mod tests {
             &[TargetRef::Object(host_a)],
         )
         .expect("the Aura spell takes one target");
-        state.stack.push_back(StackEntry {
-            id: aura_id,
-            source_id: aura_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            aura_id,
+            aura_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(3),
                 ability: Some(Box::new(aura_spell_ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // Bolt Bend on top of the stack, targeting the Aura spell, with its real
         // filter: (StackSpell & HasSingleTarget) | (StackAbility & HasSingleTarget).
@@ -992,17 +992,17 @@ mod tests {
             bolt_bend,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: bolt_bend,
-            source_id: bolt_bend,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            bolt_bend,
+            bolt_bend,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(4),
                 ability: Some(Box::new(bb_ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         crate::game::stack::resolve_top(&mut state, &mut events);
@@ -1093,17 +1093,17 @@ mod tests {
             spell_id,
             PlayerId(1),
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(tap_ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // Deflecting Swat: ChangeTargets (scope All — "choose new targets")
         // targeting the spell, cast by PlayerId(0).
@@ -1174,17 +1174,17 @@ mod tests {
         );
         let targetless_ability =
             ResolvedAbility::new(Effect::NoOp, vec![], targetless_spell, PlayerId(1));
-        state.stack.push_back(StackEntry {
-            id: targetless_spell,
-            source_id: targetless_spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            targetless_spell,
+            targetless_spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(targetless_ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let deflecting_swat = ResolvedAbility::new(
             Effect::ChangeTargets {
@@ -1268,17 +1268,17 @@ mod tests {
             spell_id,
             PlayerId(1),
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(3),
                 ability: Some(Box::new(destroy_ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let spellskite_ability = ResolvedAbility::new(
             Effect::ChangeTargets {

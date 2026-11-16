@@ -5109,11 +5109,11 @@ mod announced_spell_residency_tests {
             Zone::Exile,
         );
         state.objects.get_mut(&object_id).unwrap().is_token = true;
-        state.stack.push_back(StackEntry {
-            id: object_id,
-            source_id: object_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            object_id,
+            object_id,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -5122,7 +5122,7 @@ mod announced_spell_residency_tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
         assert_eq!(state.objects[&object_id].zone, Zone::Exile);
         assert!(state.stack.iter().any(|entry| {
             entry.id == object_id && matches!(entry.kind, StackEntryKind::ActivatedAbility { .. })

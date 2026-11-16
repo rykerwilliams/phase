@@ -707,17 +707,17 @@ fn applied_sticker_name_text_projects_only_name_stickers() {
 }
 
 fn spell_entry(id: ObjectId, controller: PlayerId) -> StackEntry {
-    StackEntry {
+    StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(0),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    }
+    )
 }
 
 /// T2 + T4 - CR 613.7d + CR 613.7k + CR 123.5: every real public move draws

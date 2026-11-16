@@ -7601,11 +7601,11 @@ mod tests {
         let creature = scenario.add_creature(P1, "Target", 2, 2).id();
         let mut runner = scenario.build();
         let state = runner.state_mut();
-        state.stack.push_back(StackEntry {
-            id: ObjectId(200),
-            source_id: ObjectId(201),
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(200),
+            ObjectId(201),
+            P0,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::Destroy {
                         target: TargetFilter::Any,
@@ -7619,7 +7619,7 @@ mod tests {
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let decision = AiDecisionContext {
             waiting_for: WaitingFor::TargetSelection {
                 player: P0,
@@ -7865,17 +7865,17 @@ mod tests {
             .card_types
             .core_types
             .push(core_type);
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: id,
+            id,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 card_id,
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         id
     }
 
@@ -9853,15 +9853,15 @@ mod tests {
         );
         let ability = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
-            id: ability,
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ability,
+            source,
+            P0,
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(Effect::NoOp, Vec::new(), source, P0)),
             },
-        });
+        ));
 
         assert_ne!(
             counter_target_verdict(
@@ -10979,11 +10979,11 @@ mod tests {
         let mut runner = scenario.build();
         let state = runner.state_mut();
         set_priority_window(state, Phase::PostCombatMain, P1);
-        state.stack.push_back(StackEntry {
-            id: ObjectId(300),
-            source_id: ObjectId(301),
-            controller: P1,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(300),
+            ObjectId(301),
+            P1,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::DealDamage {
                         amount: engine::types::ability::QuantityExpr::Fixed { value: 3 },
@@ -10999,7 +10999,7 @@ mod tests {
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         assert_parses_as_temporary_pump(state, prowler);
         assert_ne!(gate_activation(state, prowler), GateDecision::Reject);
@@ -11281,15 +11281,15 @@ mod tests {
             );
             let id = ObjectId(state.next_object_id);
             state.next_object_id += 1;
-            state.stack.push_back(StackEntry {
+            state.stack.push_back(StackEntry::new(
                 id,
-                source_id: pinger,
-                controller: P0,
-                kind: StackEntryKind::ActivatedAbility {
+                pinger,
+                P0,
+                StackEntryKind::ActivatedAbility {
                     source_id: pinger,
                     ability: Box::new(ability),
                 },
-            });
+            ));
             assert_eq!(pump_can_save_from_hostile_stack(&state, P1, 1), !deathtouch);
         }
     }
@@ -11408,15 +11408,15 @@ mod tests {
         );
         let id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: source,
+            source,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability),
             },
-        });
+        ));
     }
 
     #[test]

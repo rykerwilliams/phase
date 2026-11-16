@@ -1096,11 +1096,11 @@ mod tests {
 
     fn no_op_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -1109,16 +1109,16 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     fn delayed_trigger_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::CreateDelayedTrigger {
@@ -1131,16 +1131,16 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     fn life_gain_entry(id: u64, controller: PlayerId, amount: u32) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::GainLife {
@@ -1154,7 +1154,7 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     fn life_batch_entries(amount: u32) -> Vec<StackEntry> {
@@ -1180,11 +1180,11 @@ mod tests {
 
     fn draw_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -1196,16 +1196,16 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     fn self_copy_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::CopySpell {
@@ -1220,7 +1220,7 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     fn priority_state(semantic_seat: PlayerId, stack: Vec<StackEntry>) -> GameState {

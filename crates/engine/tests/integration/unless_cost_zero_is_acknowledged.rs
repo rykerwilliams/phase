@@ -286,17 +286,17 @@ fn push_stack_spell(runner: &mut GameRunner, controller: PlayerId) -> ObjectId {
         .expect("spell")
         .card_types
         .core_types = vec![CoreType::Instant];
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(901),
             ability: None,
             casting_variant: engine::types::game_state::CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     spell
 }
 

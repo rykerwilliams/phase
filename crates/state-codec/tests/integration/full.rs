@@ -460,15 +460,15 @@ fn hostile_cleanup_offer_object_and_departed_stack() {
     };
     state.objects.get_mut(&object).unwrap().casting_permissions = vec![permission];
     let departed = DepartedStackSpell {
-        entry: StackEntry {
-            id: object,
-            source_id: object,
-            controller: P0,
-            kind: StackEntryKind::ActivatedAbility {
+        entry: StackEntry::new(
+            object,
+            object,
+            P0,
+            StackEntryKind::ActivatedAbility {
                 source_id: object,
                 ability: Box::new(ResolvedAbility::new(Effect::NoOp, vec![], object, P0)),
             },
-        },
+        ),
         object: Box::new(state.objects[&object].clone()),
     };
     state

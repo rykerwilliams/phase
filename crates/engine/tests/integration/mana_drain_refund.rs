@@ -151,17 +151,17 @@ fn mana_drain_refunds_colorless_equal_to_countered_spells_mana_value() {
     obj.mana_cost = ManaCost::generic(3);
 
     // Push a StackEntry so counter::resolve can find and remove the spell.
-    state.stack.push_back(StackEntry {
-        id: spell_id,
-        source_id: spell_id,
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell_id,
+        spell_id,
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(0),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Build Mana Drain's resolved-ability chain.
     let delayed_inner_def = AbilityDefinition::new(

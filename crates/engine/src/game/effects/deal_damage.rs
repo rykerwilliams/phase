@@ -9100,14 +9100,16 @@ mod tests {
             root.declares_chosen_group = Some(group);
             root
         };
-        let carrier = |root: &ResolvedAbility| StackEntry {
-            id: ObjectId(500),
-            source_id: ObjectId(99),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
-                source_id: ObjectId(99),
-                ability: Box::new(root.clone()),
-            },
+        let carrier = |root: &ResolvedAbility| {
+            StackEntry::new(
+                ObjectId(500),
+                ObjectId(99),
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
+                    source_id: ObjectId(99),
+                    ability: Box::new(root.clone()),
+                },
+            )
         };
         let player = vec![TargetRef::Player(PlayerId(1))];
         for (damage_source, legal_sources, illegal_sources) in [

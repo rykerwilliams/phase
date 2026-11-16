@@ -135,17 +135,17 @@ fn stale_target_stack() -> (
         P0,
     );
     target_ability.capture_target_incarnations_recursive(runner.state());
-    runner.state_mut().stack.push_back(StackEntry {
-        id: source,
-        source_id: source,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        source,
+        source,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(88),
             ability: Some(Box::new(target_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     let mut events = Vec::new();
     move_to_zone(runner.state_mut(), target, Zone::Graveyard, &mut events);
     move_to_zone(runner.state_mut(), target, Zone::Battlefield, &mut events);
@@ -230,17 +230,17 @@ fn forced_same_object_id_retarget_refreshes_selected_target_pin() {
         retarget_id,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: retarget_id,
-        source_id: retarget_id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        retarget_id,
+        retarget_id,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(99),
             ability: Some(Box::new(retarget_ability.clone())),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     assert!(
         engine::game::effects::change_targets::legal_new_targets_for_stack_entry(

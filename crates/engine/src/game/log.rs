@@ -2836,11 +2836,11 @@ mod tests {
         let entry = ObjectId(after.next_object_id);
         after.next_object_id += 1;
         let mut before = after.clone();
-        before.stack.push_back(StackEntry {
-            id: entry,
-            source_id: pinger,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        before.stack.push_back(StackEntry::new(
+            entry,
+            pinger,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: pinger,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -2849,7 +2849,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
         let events = [
             GameEvent::BecomesTarget {
                 target: TargetRef::Object(entry),
@@ -2912,11 +2912,11 @@ mod tests {
         let ability_entry = ObjectId(state.next_object_id);
         let damage_entry = ObjectId(state.next_object_id + 1);
         state.next_object_id += 2;
-        state.stack.push_back(StackEntry {
-            id: ability_entry,
-            source_id: pinger,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_entry,
+            pinger,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: pinger,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -2925,16 +2925,16 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
-        state.stack.push_back(StackEntry {
-            id: damage_entry,
-            source_id: attacker,
-            controller: PlayerId(0),
-            kind: StackEntryKind::CombatDamage {
+        ));
+        state.stack.push_back(StackEntry::new(
+            damage_entry,
+            attacker,
+            PlayerId(0),
+            StackEntryKind::CombatDamage {
                 sub_step: CombatDamageSubStep::Regular,
                 assignments: vec![],
             },
-        });
+        ));
         let mut segments = [
             LogSegment::CardName {
                 name: "ability entry".to_string(),

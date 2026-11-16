@@ -11512,17 +11512,17 @@ mod tests {
             controller,
         );
         ability.context.cast_from_zone = Some(origin);
-        state.stack.push_back(StackEntry {
-            id: object_id,
-            source_id: object_id,
+        state.stack.push_back(StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 card_id: CardId(100),
                 ability: Some(Box::new(ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     /// CR 601.2a + #538 — Ghostly Pilferer shape. Trigger has
@@ -13862,11 +13862,11 @@ mod tests {
                 .subtypes
                 .extend(subtypes.iter().map(|subtype| (*subtype).to_string()));
         }
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(100),
                 ability: Some(Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -13880,7 +13880,7 @@ mod tests {
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         (state, spell_id)
     }
 
@@ -13942,11 +13942,11 @@ mod tests {
     fn setup_with_ability_on_stack() -> (GameState, ObjectId) {
         let mut state = setup();
         let ability_id = ObjectId(60);
-        state.stack.push_back(StackEntry {
-            id: ability_id,
-            source_id: ObjectId(10),
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_id,
+            ObjectId(10),
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(10),
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -13958,7 +13958,7 @@ mod tests {
                     PlayerId(1),
                 )),
             },
-        });
+        ));
         (state, ability_id)
     }
 
@@ -14052,11 +14052,11 @@ mod tests {
             PlayerId(1),
         );
         ability.context.ability_tag = tag;
-        state.stack.push_back(StackEntry {
-            id: ability_id,
-            source_id: ObjectId(10),
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_id,
+            ObjectId(10),
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(10),
                 ability: Box::new(ability),
                 condition: None,
@@ -14067,7 +14067,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         (state, ability_id)
     }
 
@@ -14915,11 +14915,11 @@ mod tests {
 
         // Add a second stack entry with the same source_id but different controller
         let other_entry_id = ObjectId(61);
-        state.stack.push_back(StackEntry {
-            id: other_entry_id,
-            source_id: ObjectId(10), // Same source_id as the ability
-            controller: PlayerId(0), // Different controller
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            other_entry_id,
+            ObjectId(10), // Same source_id as the ability
+            PlayerId(0),  // Different controller
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(10),
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -14931,7 +14931,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
 
         let mut trigger = make_trigger(TriggerMode::BecomesTarget);
         trigger.valid_card = Some(TargetFilter::Typed(
@@ -14981,11 +14981,11 @@ mod tests {
 
         // Simulate the stack entry that will be pushed after emit_targeting_events
         let entry_id = ObjectId(60);
-        state.stack.push_back(StackEntry {
-            id: entry_id,
-            source_id: pw_id,        // The planeswalker object id
-            controller: PlayerId(0), // Same player as trigger owner
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            entry_id,
+            pw_id,       // The planeswalker object id
+            PlayerId(0), // Same player as trigger owner
+            StackEntryKind::ActivatedAbility {
                 source_id: pw_id,
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -14997,7 +14997,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
 
         let mut trigger = make_trigger(TriggerMode::BecomesTarget);
         trigger.valid_card = Some(TargetFilter::Typed(
@@ -15047,11 +15047,11 @@ mod tests {
 
         // Simulate a triggered ability currently resolving (like Innkeeper's Talent)
         let entry_id = ObjectId(60);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: entry_id,
-            source_id: innkeepers_talent_id,
-            controller: PlayerId(0), // Same player as trigger owner
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            entry_id,
+            innkeepers_talent_id,
+            PlayerId(0), // Same player as trigger owner
+            StackEntryKind::TriggeredAbility {
                 source_id: innkeepers_talent_id,
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::Draw {
@@ -15070,7 +15070,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let mut trigger = make_trigger(TriggerMode::BecomesTarget);
         trigger.valid_card = Some(TargetFilter::Typed(

@@ -3840,15 +3840,15 @@ mod tests {
             PlayerId(0),
         );
         ability.source_incarnation = Some(captured);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability.clone()),
             },
-        });
+        ));
         record_resolution_source_relatch(
             &mut state,
             foreign,
@@ -3930,15 +3930,15 @@ mod tests {
                 move_to_zone(&mut state, source, Zone::Graveyard, &mut Vec::new());
             }
             state.current_trigger_event = Some(dies_event);
-            state.resolving_stack_entry = Some(StackEntry {
-                id: ObjectId(900),
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            state.resolving_stack_entry = Some(StackEntry::new(
+                ObjectId(900),
+                source,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: source,
                     ability: Box::new(ability),
                 },
-            });
+            ));
 
             move_to_zone(&mut state, source, Zone::Battlefield, &mut Vec::new());
 
@@ -3977,15 +3977,15 @@ mod tests {
         );
         ability.set_test_trigger_source_recursive(captured, CardId(1));
         ability.source_incarnation = Some(captured + 50);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability),
             },
-        });
+        ));
         record_resolution_source_relatch(
             &mut state,
             source,

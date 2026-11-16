@@ -54,17 +54,17 @@ fn push_spell(runner: &mut GameRunner, controller: PlayerId, card: u64) -> Objec
     if let Some(obj) = runner.state_mut().objects.get_mut(&id) {
         obj.card_types.core_types = vec![CoreType::Instant];
     }
-    runner.state_mut().stack.push_back(StackEntry {
+    runner.state_mut().stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(card),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     id
 }
 
@@ -89,11 +89,11 @@ fn push_activated_ability(runner: &mut GameRunner, controller: PlayerId, card: u
         Zone::Battlefield,
     );
     let ability_id = ObjectId(90_000 + card);
-    runner.state_mut().stack.push_back(StackEntry {
-        id: ability_id,
-        source_id: source,
+    runner.state_mut().stack.push_back(StackEntry::new(
+        ability_id,
+        source,
         controller,
-        kind: StackEntryKind::ActivatedAbility {
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ResolvedAbility::new(
                 Effect::Unimplemented {
@@ -105,7 +105,7 @@ fn push_activated_ability(runner: &mut GameRunner, controller: PlayerId, card: u
                 controller,
             )),
         },
-    });
+    ));
     ability_id
 }
 

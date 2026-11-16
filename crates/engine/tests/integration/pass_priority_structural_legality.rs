@@ -466,17 +466,17 @@ fn push_resolvable_spell(state: &mut GameState) -> engine::types::identifiers::O
         .card_types
         .core_types
         .push(engine::types::card_type::CoreType::Instant);
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+        id,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(9100),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     id
 }
 

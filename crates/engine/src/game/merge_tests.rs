@@ -1297,11 +1297,11 @@ mod cast_pipeline {
             obj.mutate_form = Some(crate::game::game_object::MutateFormState);
         }
         state.players[0].hand.retain(|&id| id != spell);
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 card_id: CardId(card_id),
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -1315,7 +1315,7 @@ mod cast_pipeline {
                 casting_variant: CastingVariant::Mutate,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     /// CR 702.140b: an illegal-at-resolution target (target left the battlefield)

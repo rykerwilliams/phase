@@ -5072,18 +5072,18 @@ mod tests {
             Zone::Stack,
         );
         state.enduring_story.insert(PlayerId(0));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
+        state.stack.push_back(StackEntry::new(
+            ObjectId(900),
+            source,
             // Cast by its owner, then taken over — owner and controller differ.
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let prepared = prepare_snapshot(&state, PlayerId(0), "game-a").unwrap();
         let json = serde_json::to_value(build_state_update(&prepared, &lookup).unwrap()).unwrap();
@@ -5140,17 +5140,17 @@ mod tests {
             layout_kind: Some(LayoutKind::Adventure),
             ..Default::default()
         });
-        state.stack.push_back(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let prepared = prepare_snapshot(&state, PlayerId(0), "game-a").unwrap();
         let json = serde_json::to_value(build_state_update(&prepared, &lookup).unwrap()).unwrap();
@@ -5180,17 +5180,17 @@ mod tests {
             ..Default::default()
         });
         object.transformed = true;
-        state.stack.push_back(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let prepared = prepare_snapshot(&state, PlayerId(0), "game-a").unwrap();
         let json = serde_json::to_value(build_state_update(&prepared, &lookup).unwrap()).unwrap();

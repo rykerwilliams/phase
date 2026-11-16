@@ -319,17 +319,17 @@ fn push_test_spell(
     controller: engine::types::player::PlayerId,
 ) {
     let card_id = state.objects[&id].card_id;
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 }
 
 /// CR 108.2b + CR 109.2b + CR 400.1: Biotransference reaches each supported

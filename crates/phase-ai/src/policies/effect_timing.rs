@@ -2237,17 +2237,17 @@ mod tests {
         }
         let ability = ResolvedAbility::new(effect, targets, source_id, controller);
         let id = source_id;
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
             source_id,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ability)),
                 card_id: CardId(id.0),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         id
     }
 

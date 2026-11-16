@@ -400,17 +400,17 @@ mod tests {
             spell_id,
             opp,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: opp,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            opp,
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         match activate_verdict(&state, id) {
             PolicyVerdict::Score { delta, reason } => {

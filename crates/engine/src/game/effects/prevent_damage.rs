@@ -2849,15 +2849,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: source,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            source,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         // The leaf carries only the locally-propagated most-recent target.
         let leaf = ResolvedAbility::new(
@@ -3061,15 +3061,15 @@ mod tests {
             &state.objects[&creature],
         )]);
         let install = |state: &mut GameState, root: &ResolvedAbility| {
-            state.resolving_stack_entry = Some(StackEntry {
-                id: source,
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            state.resolving_stack_entry = Some(StackEntry::new(
+                source,
+                source,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: source,
                     ability: Box::new(root.clone()),
                 },
-            });
+            ));
         };
         let slot_zero = TargetFilter::ParentTargetSlot { index: 0 };
 

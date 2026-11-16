@@ -345,11 +345,11 @@ mod tests {
 
     fn no_op_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -358,7 +358,7 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     fn recheck_fixture_state() -> GameState {
@@ -371,11 +371,11 @@ mod tests {
         };
         // P0's own entry: P1 has no standing pass over it
         // (`priority::standing_priority_pass`), so the session is retained.
-        state.stack.push_back(StackEntry {
-            id: ObjectId(70_200),
-            source_id: ObjectId(70_200),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(70_200),
+            ObjectId(70_200),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(70_200),
                 ability: Box::new(crate::types::ability::ResolvedAbility::new(
                     Effect::NoOp,
@@ -384,7 +384,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
         let object_id = create_object(
             &mut state,
             CardId(70_201),

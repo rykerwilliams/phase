@@ -2218,17 +2218,17 @@ fn denied_reveals_target_spells_controllers_hand() {
     runner
         .state_mut()
         .stack
-        .push_back(engine::types::game_state::StackEntry {
-            id: opponent_spell,
-            source_id: opponent_spell,
-            controller: P1,
-            kind: StackEntryKind::Spell {
+        .push_back(engine::types::game_state::StackEntry::new(
+            opponent_spell,
+            opponent_spell,
+            P1,
+            StackEntryKind::Spell {
                 card_id: engine::types::identifiers::CardId(7701),
                 ability: None,
                 casting_variant: engine::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
     let outcome = runner
         .cast(denied)

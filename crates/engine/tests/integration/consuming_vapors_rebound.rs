@@ -113,17 +113,17 @@ fn push_to_stack_as_spell_from(
         obj.zone = Zone::Stack;
         obj.cast_from_zone = Some(origin);
     }
-    state.stack.push_back(StackEntry {
-        id: spell_id,
-        source_id: spell_id,
+    state.stack.push_back(StackEntry::new(
+        spell_id,
+        spell_id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: Some(Box::new(resolved)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 }
 
 /// Test 1 — CR 702.88a: When cast from hand, a Rebound spell resolves to

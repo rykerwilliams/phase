@@ -286,17 +286,17 @@ fn pending_stack_reach_reads_the_declared_player() {
         let later = ResolvedAbility::new(pick(), vec![TargetRef::Player(P0)], source, P0);
         let reader = ResolvedAbility::new(Effect::PhaseOut { target: filter }, vec![], source, P0);
         let root = declaring.sub_ability(later.sub_ability(reader));
-        let entry = StackEntry {
-            id: source,
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        let entry = StackEntry::new(
+            source,
+            source,
+            P0,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(root)),
                 card_id: CardId(900),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        };
+        );
         let mut state = state.clone();
         state.stack.push_back(entry.clone());
         stack_entry_node_reach(&state, &entry)[2].acted_on.clone()

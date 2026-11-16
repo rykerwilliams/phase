@@ -445,11 +445,11 @@ mod tests {
 
     fn no_op_stack_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -458,7 +458,7 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     #[test]

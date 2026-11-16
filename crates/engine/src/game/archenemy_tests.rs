@@ -390,11 +390,11 @@ fn nonongoing_scheme_turns_down_on_resolution() {
     let scheme_id = setup_active_scheme(&mut state, arch, "One-Shot Scheme", &scheme);
 
     // With a scheme trigger ON THE STACK, the SBA does nothing (CR 904.10).
-    state.stack.push_back(StackEntry {
-        id: ObjectId(99_999),
-        source_id: scheme_id,
-        controller: arch,
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(99_999),
+        scheme_id,
+        arch,
+        StackEntryKind::TriggeredAbility {
             source_id: scheme_id,
             ability: Box::new(ResolvedAbility::new(
                 Effect::Draw {
@@ -413,7 +413,7 @@ fn nonongoing_scheme_turns_down_on_resolution() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     let mut events = Vec::new();
     let mut any = false;
     check_scheme_abandon_sba(&mut state, &mut events, &mut any, &[]);
@@ -1061,11 +1061,11 @@ fn fate_of_the_flammable_self_choice_deals_six_to_targeted_opponent() {
         arch,
         vec![TargetRef::Player(p1)],
     );
-    state.stack.push_back(StackEntry {
-        id: ObjectId(99_999),
-        source_id: scheme_id,
-        controller: arch,
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(99_999),
+        scheme_id,
+        arch,
+        StackEntryKind::TriggeredAbility {
             source_id: scheme_id,
             ability: Box::new(ability),
             condition: None,
@@ -1076,7 +1076,7 @@ fn fate_of_the_flammable_self_choice_deals_six_to_targeted_opponent() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     let life_before = [
         state.players[0].life,
@@ -1187,11 +1187,11 @@ fn fate_of_the_flammable_others_choice_hits_other_opponents() {
         arch,
         vec![TargetRef::Player(p1)],
     );
-    state.stack.push_back(StackEntry {
-        id: ObjectId(99_999),
-        source_id: scheme_id,
-        controller: arch,
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(99_999),
+        scheme_id,
+        arch,
+        StackEntryKind::TriggeredAbility {
             source_id: scheme_id,
             ability: Box::new(ability),
             condition: None,
@@ -1202,7 +1202,7 @@ fn fate_of_the_flammable_others_choice_hits_other_opponents() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     let life_before = [
         state.players[0].life,
@@ -1298,11 +1298,11 @@ fn fate_of_the_flammable_recycled_scheme_follows_current_answer() {
             arch,
             vec![TargetRef::Player(p1)],
         );
-        state.stack.push_back(StackEntry {
-            id: ObjectId(entry_id),
-            source_id: scheme_id,
-            controller: arch,
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(entry_id),
+            scheme_id,
+            arch,
+            StackEntryKind::TriggeredAbility {
                 source_id: scheme_id,
                 ability: Box::new(ability),
                 condition: None,
@@ -1313,7 +1313,7 @@ fn fate_of_the_flammable_recycled_scheme_follows_current_answer() {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
     };
 
     // Resolution 1: P1 answers Self → 6 to P1.
@@ -1475,11 +1475,11 @@ fn surrender_your_thoughts_others_choice_discards_other_opponents_only() {
         arch,
         vec![TargetRef::Player(p1)],
     );
-    state.stack.push_back(StackEntry {
-        id: ObjectId(99_999),
-        source_id: scheme_id,
-        controller: arch,
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(99_999),
+        scheme_id,
+        arch,
+        StackEntryKind::TriggeredAbility {
             source_id: scheme_id,
             ability: Box::new(ability),
             condition: None,
@@ -1490,7 +1490,7 @@ fn surrender_your_thoughts_others_choice_discards_other_opponents_only() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     state.phase = Phase::PreCombatMain;
     state.priority_player = arch;

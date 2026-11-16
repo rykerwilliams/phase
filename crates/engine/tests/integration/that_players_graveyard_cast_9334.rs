@@ -326,17 +326,17 @@ fn counterpoint_pick_opens_but_its_ceiling_reads_zero() {
         Zone::Stack,
     );
     runner.state_mut().objects.get_mut(&foe).unwrap().mana_cost = ManaCost::generic(3);
-    runner.state_mut().stack.push_back(StackEntry {
-        id: foe,
-        source_id: foe,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        foe,
+        foe,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     let offered = cast_and_reach_pick(&mut runner, counterpoint, Some(TargetRef::Object(foe)))
         .expect("the resolution pick opens");
     assert_eq!(

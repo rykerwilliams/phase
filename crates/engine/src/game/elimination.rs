@@ -2274,11 +2274,11 @@ mod tests {
         let ability = ResolvedAbility::new(Effect::NoOp, Vec::new(), source_id, controller);
         crate::game::stack::begin_resolving_stack_entry(
             state,
-            StackEntry {
-                id: ObjectId(90_000),
+            StackEntry::new(
+                ObjectId(90_000),
                 source_id,
                 controller,
-                kind: StackEntryKind::TriggeredAbility {
+                StackEntryKind::TriggeredAbility {
                     source_id,
                     ability: Box::new(ability.clone()),
                     condition: None,
@@ -2289,7 +2289,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            },
+            ),
             Some(TriggerFiring::ReceiptEligible(origin)),
         )
         .expect("the fixture begins with no carrier installed");
@@ -3619,17 +3619,17 @@ mod tests {
             "Lightning Bolt".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         eliminate_player(&mut state, PlayerId(0), &mut events);
@@ -3807,17 +3807,17 @@ mod tests {
 
         let leaving_spell = stash_pending_cast(&mut state, PlayerId(1));
         let leaving_pending = state.pending_cast.take().expect("test cast exists");
-        state.stack.push_back(StackEntry {
-            id: leaving_spell,
-            source_id: leaving_spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            leaving_spell,
+            leaving_spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.pending_deferred_life_cost_resume =
             Some(crate::types::game_state::DeferredLifeCostResume::Cast {
                 player: PlayerId(1),

@@ -4063,11 +4063,11 @@ fn legacy_ready_state() -> GameState {
     let controller = PlayerId(1);
     state.waiting_for = WaitingFor::ResolveAllReady { epoch: EPOCH };
     state.priority_player = PlayerId(0);
-    state.stack.push_back(StackEntry {
-        id: source,
-        source_id: source,
+    state.stack.push_back(StackEntry::new(
+        source,
+        source,
         controller,
-        kind: StackEntryKind::ActivatedAbility {
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(engine::types::ability::ResolvedAbility::new(
                 engine::types::ability::Effect::NoOp,
@@ -4076,7 +4076,7 @@ fn legacy_ready_state() -> GameState {
                 controller,
             )),
         },
-    });
+    ));
     state.resolve_all_consent_run = Some(ResolveAllConsentRun {
         epoch: EPOCH,
         max_resolutions: StackResolutionBudget::default(),
@@ -6886,15 +6886,15 @@ mod tests {
             ObjectId(800),
             player,
         );
-        payment_state.stack.push_back(StackEntry {
-            id: ObjectId(801),
-            source_id: ObjectId(800),
-            controller: player,
-            kind: StackEntryKind::ActivatedAbility {
+        payment_state.stack.push_back(StackEntry::new(
+            ObjectId(801),
+            ObjectId(800),
+            player,
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(800),
                 ability: Box::new(payment_ability),
             },
-        });
+        ));
         engine::game::stack::resolve_top(&mut payment_state, &mut Vec::new());
         let payment_contract = install_issued_contract(payment_state.clone(), player);
         let issued_payment = payment_contract
@@ -8833,11 +8833,11 @@ mod ai_scoring_rng_bridge_tests {
                 "Opponent Shuffle Source".to_string(),
                 Zone::Battlefield,
             );
-            state.stack = vec![StackEntry {
-                id: source_id,
+            state.stack = vec![StackEntry::new(
                 source_id,
-                controller: PlayerId(1),
-                kind: StackEntryKind::ActivatedAbility {
+                source_id,
+                PlayerId(1),
+                StackEntryKind::ActivatedAbility {
                     source_id,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::Shuffle {
@@ -8848,7 +8848,7 @@ mod ai_scoring_rng_bridge_tests {
                         PlayerId(1),
                     )),
                 },
-            }]
+            )]
             .into_iter()
             .collect();
 

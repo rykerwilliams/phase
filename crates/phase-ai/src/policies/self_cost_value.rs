@@ -476,17 +476,17 @@ mod tests {
             spell_id,
             OPP,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: OPP,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            OPP,
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     /// Desolation Prowler's payoff: "This creature gets +2/+2 until end of

@@ -14448,11 +14448,11 @@ mod tests {
             PlayerId(0),
         );
         root.sub_ability = Some(Box::new(child.clone()));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(root),
                 condition: None,
@@ -14463,7 +14463,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let ctx = FilterContext::from_ability(&child);
         assert!(stack_entry_controller_matches(
@@ -15010,17 +15010,17 @@ mod tests {
             "Some Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_obj,
-            source_id: spell_obj,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_obj,
+            spell_obj,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: spell_card_id,
                 ability: None,
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         // An ability stack entry: a fresh entry id that is NOT inserted into
         // `state.objects` (mirrors the real trigger-push path, which allocates
@@ -15036,11 +15036,11 @@ mod tests {
             source,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: ability_entry_id,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_entry_id,
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ability),
                 condition: None,
@@ -15051,7 +15051,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         // The bare-spell leg as emitted by the combinator.
         let bare_spell_leg = TargetFilter::Typed(TypedFilter {
@@ -15171,12 +15171,9 @@ mod tests {
                     },
                 },
             };
-            state.stack.push_back(StackEntry {
-                id: entry_id,
-                source_id: source,
-                controller: PlayerId(0),
-                kind,
-            });
+            state
+                .stack
+                .push_back(StackEntry::new(entry_id, source, PlayerId(0), kind));
             entry_id
         };
 
@@ -21732,15 +21729,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: source,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            source,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         // The leaf carries only the locally-propagated most-recent target (B).
         let mut leaf = ResolvedAbility::new(
@@ -22156,15 +22153,15 @@ mod tests {
     /// chained node's `ParentTargetSlot` resolves against `root`'s flattened
     /// declared slots (`targeting::resolving_root_ability`).
     fn install_resolving_root(state: &mut GameState, source: ObjectId, root: ResolvedAbility) {
-        state.resolving_stack_entry = Some(StackEntry {
-            id: source,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            source,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
     }
 
     /// CR 608.2b: the `ParentTargetSlot` member predicate stops matching a

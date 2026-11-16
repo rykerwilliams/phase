@@ -128,11 +128,11 @@ fn stack_with_four_entries() -> (GameState, ObjectId, ObjectId, ObjectId, Object
 
     let activated = ObjectId(901);
     let triggered = ObjectId(902);
-    state.stack.push_back(StackEntry {
-        id: activated,
-        source_id: perm,
-        controller: PlayerId(1),
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        activated,
+        perm,
+        PlayerId(1),
+        StackEntryKind::ActivatedAbility {
             source_id: perm,
             ability: Box::new(ResolvedAbility::new(
                 Effect::Unimplemented {
@@ -144,12 +144,12 @@ fn stack_with_four_entries() -> (GameState, ObjectId, ObjectId, ObjectId, Object
                 PlayerId(1),
             )),
         },
-    });
-    state.stack.push_back(StackEntry {
-        id: triggered,
-        source_id: perm,
-        controller: PlayerId(1),
-        kind: StackEntryKind::TriggeredAbility {
+    ));
+    state.stack.push_back(StackEntry::new(
+        triggered,
+        perm,
+        PlayerId(1),
+        StackEntryKind::TriggeredAbility {
             source_id: perm,
             ability: Box::new(ResolvedAbility::new(
                 Effect::Unimplemented {
@@ -168,7 +168,7 @@ fn stack_with_four_entries() -> (GameState, ObjectId, ObjectId, ObjectId, Object
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     // Noncreature spell — an instant.
     let noncreature_spell = create_object(
@@ -208,17 +208,17 @@ fn stack_with_four_entries() -> (GameState, ObjectId, ObjectId, ObjectId, Object
         (noncreature_spell, CardId(20)),
         (creature_spell, CardId(21)),
     ] {
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+            id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id,
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     (

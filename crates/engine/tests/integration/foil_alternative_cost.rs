@@ -83,17 +83,17 @@ fn board(hand: &[Card], lands: bool) -> Board {
         .unwrap()
         .card_types
         .core_types = vec![CoreType::Instant];
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(9001),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     Board {
         runner,
         foil,

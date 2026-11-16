@@ -193,11 +193,11 @@ fn push_own_trigger(runner: &mut GameRunner, source: ObjectId, controller: Playe
         let state = runner.state_mut();
         let id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        StackEntry {
+        StackEntry::new(
             id,
-            source_id: source,
+            source,
             controller,
-            kind: StackEntryKind::TriggeredAbility {
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::unimplemented("battle trigger", "this battle's own trigger"),
@@ -213,7 +213,7 @@ fn push_own_trigger(runner: &mut GameRunner, source: ObjectId, controller: Playe
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     };
     stack::push_to_stack(runner.state_mut(), entry, &mut Vec::new());
 }

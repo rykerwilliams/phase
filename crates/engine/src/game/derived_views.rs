@@ -3315,11 +3315,11 @@ mod tests {
     ) -> StackEntry {
         let mut ability = ResolvedAbility::new(Effect::NoOp, vec![], id, PlayerId(0));
         ability.trigger_source = context;
-        StackEntry {
-            id: ObjectId(900),
-            source_id: id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(900),
+            id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: id,
                 ability: Box::new(ability),
                 source_name: name.into(),
@@ -3330,7 +3330,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     fn owner_identity_fixture() -> (GameState, ObjectId, PrintedCardRef) {
@@ -3719,12 +3719,7 @@ mod tests {
         ];
         // Non-ability emblem kinds are synthetic branch boundaries, not playable emblems.
         for kind in kinds {
-            let entry = StackEntry {
-                id: ObjectId(900),
-                source_id: id,
-                controller: PlayerId(0),
-                kind,
-            };
+            let entry = StackEntry::new(ObjectId(900), id, PlayerId(0), kind);
             assert_eq!(
                 stack_entry_detail(&state, &entry).printing.get(),
                 &Some(emblem_printing("A"))
@@ -5514,11 +5509,11 @@ mod tests {
             description: None,
         };
         for i in 0..2u64 {
-            state.stack.push_back(StackEntry {
-                id: ObjectId(9000 + i),
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(9000 + i),
+                source,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: source,
                     ability: Box::new(ResolvedAbility::new(
                         mk_effect(),
@@ -5534,7 +5529,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         }
 
         let views = derive_views(&state, None);
@@ -5882,17 +5877,17 @@ mod tests {
             PlayerId(0),
         );
         ability.chosen_x = Some(1);
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 2,
             },
-        });
+        ));
         state.stack_paid_facts.insert(
             spell,
             StackPaidSnapshot {
@@ -5931,11 +5926,11 @@ mod tests {
             Zone::Stack,
         );
         let trigger = ObjectId(2);
-        state.stack.push_back(StackEntry {
-            id: trigger,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            trigger,
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -5954,7 +5949,7 @@ mod tests {
                 die_result: None,
                 provenance: Some(SyntheticTriggerProvenance::Storm { copy_count: 2 }),
             },
-        });
+        ));
 
         let views = derive_views(&state, Some(PlayerId(0)));
         assert_eq!(
@@ -6040,11 +6035,11 @@ mod tests {
             "Trigger".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: trigger,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            trigger,
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(inert(source)),
                 condition: None,
@@ -6055,7 +6050,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         let unnumbered = create_object(
             state,
             CardId(92),
@@ -6063,15 +6058,15 @@ mod tests {
             "Unnumbered".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: unnumbered,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            unnumbered,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(inert(source)),
             },
-        });
+        ));
         let spell = create_object(
             state,
             CardId(93),
@@ -6079,17 +6074,17 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(93),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let equipment = create_object(
             state,
             CardId(94),
@@ -6104,17 +6099,17 @@ mod tests {
             "Equip".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: equip,
-            source_id: equipment,
-            controller: PlayerId(0),
-            kind: StackEntryKind::KeywordAction {
+        state.stack.push_back(StackEntry::new(
+            equip,
+            equipment,
+            PlayerId(0),
+            StackEntryKind::KeywordAction {
                 action: KeywordAction::Equip {
                     equipment_id: equipment,
                     target_creature_id: source,
                 },
             },
-        });
+        ));
 
         let views = derive_views(runner.state(), Some(P0));
         let details = &views.stack_entry_details;
@@ -6212,17 +6207,17 @@ mod tests {
             "Sol Ring".to_string(),
             Zone::Battlefield,
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let mut pending_ability = ResolvedAbility::new(
             Effect::Unimplemented {
                 name: "destroy".to_string(),
@@ -6393,11 +6388,11 @@ mod tests {
             trigger_source,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: ObjectId(900),
-            source_id: trigger_source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(900),
+            trigger_source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: trigger_source,
                 ability: Box::new(ability),
                 condition: None,
@@ -6408,7 +6403,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let filtered = crate::game::visibility::filter_state_for_viewer(&state, PlayerId(0));
         let mut views = derive_views(&filtered, None);
@@ -9262,11 +9257,11 @@ mod tests {
         const MARKER: &str = "WIRE-PRIVATE-STACK-SESSION-SENTINEL";
 
         let mut state = GameState::new(FormatConfig::standard(), 3, 42);
-        let entry = StackEntry {
-            id: ObjectId(70_701),
-            source_id: ObjectId(70_702),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        let entry = StackEntry::new(
+            ObjectId(70_701),
+            ObjectId(70_702),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(70_702),
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -9282,7 +9277,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        };
+        );
         state.stack_resolution_session = Some(StackResolutionSession {
             entries: vec![StackResolutionEntryFence::capture(&entry)],
             cursor: 0,
@@ -9713,17 +9708,17 @@ mod tests {
             Zone::Stack,
             vec![CoreType::Instant],
         );
-        state.stack.push_back(StackEntry {
-            id: bolt,
-            source_id: bolt,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            bolt,
+            bolt,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 1,
             },
-        });
+        ));
         state.waiting_for = offering(vec![TargetRef::Object(bolt)]);
 
         assert_eq!(
@@ -9754,15 +9749,15 @@ mod tests {
             source,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: ability_object,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_object,
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability),
             },
-        });
+        ));
         state.waiting_for = offering(vec![TargetRef::Object(ability_object)]);
 
         assert_eq!(

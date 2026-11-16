@@ -1730,11 +1730,11 @@ mod tests {
         use crate::types::ability::{Effect, QuantityExpr, ResolvedAbility, TargetFilter};
         use crate::types::game_state::{StackEntry, StackEntryKind};
         let src = ObjectId(500);
-        StackEntry {
-            id: ObjectId(entry_id),
-            source_id: src,
-            controller: pid(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(entry_id),
+            src,
+            pid(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::GainLife {
@@ -1753,7 +1753,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     fn n_player(n: u8) -> GameState {
@@ -1817,17 +1817,17 @@ mod tests {
 
     fn spell_entry(entry_id: u64) -> crate::types::game_state::StackEntry {
         use crate::types::game_state::{CastingVariant, StackEntry, StackEntryKind};
-        StackEntry {
-            id: ObjectId(entry_id),
-            source_id: ObjectId(500),
-            controller: pid(0),
-            kind: StackEntryKind::Spell {
+        StackEntry::new(
+            ObjectId(entry_id),
+            ObjectId(500),
+            pid(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        }
+        )
     }
 
     /// N2 HOSTILE: a 4-player table with a STATIC bystander (P3, no life delta) ⇒

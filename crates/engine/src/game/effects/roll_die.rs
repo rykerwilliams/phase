@@ -1849,15 +1849,15 @@ mod tests {
     fn install_activated_carrier(state: &mut GameState, source: ObjectId, incarnation: u64) {
         let mut carrier = self_return_roll(source);
         carrier.set_source_incarnation_recursive(Some(incarnation));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(carrier),
             },
-        });
+        ));
     }
 
     /// CR 706.3b + CR 400.7 + CR 113.7a: a die-result row is part of the ability
@@ -2059,11 +2059,11 @@ mod preroll_tests {
         };
         let mut carrier = ResolvedAbility::new(Effect::NoOp, vec![], source, P0);
         carrier.set_trigger_source_recursive(provenance);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(900),
+            source,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(carrier),
                 condition: None,
@@ -2074,7 +2074,7 @@ mod preroll_tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.resolving_trigger_firing = Some(crate::types::identifiers::TriggerFiring::Ordinary);
         install(&mut state, &owned);
         let ability = ResolvedAbility::new(

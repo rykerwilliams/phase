@@ -126,11 +126,11 @@ pub(crate) fn with_landfall_triggers(board: &GameState, controller: PlayerId) ->
         state.next_object_id += 1;
         state.stack.insert(
             index,
-            StackEntry {
+            StackEntry::new(
                 id,
-                source_id: source,
+                source,
                 controller,
-                kind: StackEntryKind::TriggeredAbility {
+                StackEntryKind::TriggeredAbility {
                     source_id: source,
                     ability: Box::new(build_resolved_from_def_with_targets(
                         &landfall,
@@ -146,7 +146,7 @@ pub(crate) fn with_landfall_triggers(board: &GameState, controller: PlayerId) ->
                     die_result: None,
                     provenance: None,
                 },
-            },
+            ),
         );
     }
     state

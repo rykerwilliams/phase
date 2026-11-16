@@ -3488,17 +3488,17 @@ pub(crate) mod tests {
         }
 
         // Put the creature on the stack
-        state.stack.push_back(StackEntry {
-            id: creature_id,
-            source_id: creature_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            creature_id,
+            creature_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(200),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         state
     }
@@ -3755,17 +3755,17 @@ pub(crate) mod tests {
         state_b.players[0].hand.retain(|&id| id != creature_in_hand);
         let obj = state_b.objects.get_mut(&creature_in_hand).unwrap();
         obj.zone = Zone::Stack;
-        state_b.stack.push_back(StackEntry {
-            id: creature_in_hand,
-            source_id: creature_in_hand,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state_b.stack.push_back(StackEntry::new(
+            creature_in_hand,
+            creature_in_hand,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(200),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let mut services_b = PlannerServices::new_default(PlayerId(0), &config, &policies);
         let eval_stack = services_b.evaluate_state_quiesced(&state_b);
@@ -6562,11 +6562,11 @@ pub(crate) mod tests {
         state.park_ability_continuation(continuation);
 
         let src = ObjectId(500);
-        state.stack.push_back(StackEntry {
-            id: src,
-            source_id: src,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            src,
+            src,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: src,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -6575,7 +6575,7 @@ pub(crate) mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
 
         state.commander_damage.push(CommanderDamageEntry {
             player: PlayerId(0),
@@ -6667,15 +6667,15 @@ pub(crate) mod tests {
         let src = ObjectId(500);
         let ctrl = PlayerId(0);
         let mut a = make_state();
-        a.stack.push_back(StackEntry {
-            id: src,
-            source_id: src,
-            controller: ctrl,
-            kind: StackEntryKind::ActivatedAbility {
+        a.stack.push_back(StackEntry::new(
+            src,
+            src,
+            ctrl,
+            StackEntryKind::ActivatedAbility {
                 source_id: src,
                 ability: Box::new(ResolvedAbility::new(Effect::NoOp, vec![], src, ctrl)),
             },
-        });
+        ));
         let mut b = a.clone();
         if let StackEntryKind::ActivatedAbility { ability, .. } = &mut b.stack[0].kind {
             ability.targets = vec![TargetRef::Object(ObjectId(999))];
@@ -6894,11 +6894,11 @@ pub(crate) mod tests {
             trigger_match_count: None,
             return_result_occurrence: None,
         });
-        state.stack.push_back(StackEntry {
-            id: ObjectId(600),
-            source_id: id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(600),
+            id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: id,
                 ability: Box::new(trigger_ability),
                 condition: None,
@@ -6909,7 +6909,7 @@ pub(crate) mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.waiting_for = WaitingFor::TriggerTargetSelection {
             player: PlayerId(0),
             trigger_controller: None,

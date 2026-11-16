@@ -36,17 +36,17 @@ fn bare_spell_resolution_rest_state() -> GameState {
     state.active_player = P3;
     state.priority_player = P2;
     state.waiting_for = WaitingFor::Priority { player: P2 };
-    state.resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(347),
-        source_id: ObjectId(347),
-        controller: P3,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(347),
+        ObjectId(347),
+        P3,
+        StackEntryKind::Spell {
             card_id: CardId(347),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 4,
         },
-    });
+    ));
     state.push_spell_resolution(PendingSpellResolution {
         object_id: ObjectId(347),
         controller: P3,
@@ -104,17 +104,17 @@ fn captured_devour_rest_shape_recovers_before_a_stale_pass_can_start_the_next_tu
     state.waiting_for = WaitingFor::Priority { player: P2 };
     state.priority_pass_count = 3;
     state.priority_passes.extend([P0, P1, P3]);
-    state.resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(347),
-        source_id: ObjectId(347),
-        controller: P3,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(347),
+        ObjectId(347),
+        P3,
+        StackEntryKind::Spell {
             card_id: CardId(347),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 4,
         },
-    });
+    ));
     state
         .resolution_stack
         .push_post_replacement(PostReplacementDrainStack::default());
@@ -156,17 +156,17 @@ fn unauthorized_pass_repairs_but_cannot_spend_devour_recovery() {
     state.active_player = P3;
     state.priority_player = P2;
     state.waiting_for = WaitingFor::Priority { player: P2 };
-    state.resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(347),
-        source_id: ObjectId(347),
-        controller: P3,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(347),
+        ObjectId(347),
+        P3,
+        StackEntryKind::Spell {
             card_id: CardId(347),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 4,
         },
-    });
+    ));
     state
         .resolution_stack
         .push_post_replacement(PostReplacementDrainStack::default());
@@ -240,17 +240,17 @@ fn persisted_bare_spell_rest_is_settled_before_rehydrated_publication() {
 fn persisted_unsettled_priority_resolution_fails_closed() {
     let mut state = GameState::new(FormatConfig::free_for_all(), 4, 0xB152_FCBF);
     state.waiting_for = WaitingFor::Priority { player: P2 };
-    state.resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(347),
-        source_id: ObjectId(347),
-        controller: P3,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(347),
+        ObjectId(347),
+        P3,
+        StackEntryKind::Spell {
             card_id: CardId(347),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 4,
         },
-    });
+    ));
 
     assert_eq!(
         PersistedGameState::Raw(Box::new(state))
@@ -291,17 +291,17 @@ fn forged_settled_priority_recipient_cannot_bypass_resolution_safe_restore() {
     state.active_player = P3;
     state.priority_player = P2;
     state.waiting_for = WaitingFor::Priority { player: P2 };
-    state.stack.push_back(StackEntry {
-        id: ObjectId(347),
-        source_id: ObjectId(347),
-        controller: P3,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(347),
+        ObjectId(347),
+        P3,
+        StackEntryKind::Spell {
             card_id: CardId(347),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 4,
         },
-    });
+    ));
     state.deferred_triggers.push(deferred_draw_trigger());
 
     let mut raw = serde_json::to_value(state).expect("raw state serializes");
@@ -337,17 +337,17 @@ fn forged_settled_priority_recipient_cannot_bypass_resolution_safe_restore() {
 fn persisted_coherent_stack_session_defers_queued_triggers_to_session_resume() {
     let mut state = GameState::new(FormatConfig::free_for_all(), 4, 9);
     state.waiting_for = WaitingFor::Priority { player: P0 };
-    state.stack.push_back(StackEntry {
-        id: ObjectId(77),
-        source_id: ObjectId(77),
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(77),
+        ObjectId(77),
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 1,
         },
-    });
+    ));
     let representatives = BTreeSet::from([P0, P1, P2, P3]);
     for representative in &representatives {
         state.auto_pass.insert(
@@ -411,11 +411,11 @@ fn owing_devour_rest() -> (serde_json::Value, ObjectId) {
         .card_types
         .core_types
         .push(CoreType::Sorcery);
-    state.resolving_stack_entry = Some(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P3,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        spell,
+        spell,
+        P3,
+        StackEntryKind::Spell {
             card_id: CardId(347),
             ability: Some(Box::new(ResolvedAbility::new(
                 Effect::Draw {
@@ -429,7 +429,7 @@ fn owing_devour_rest() -> (serde_json::Value, ObjectId) {
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 4,
         },
-    });
+    ));
     state
         .resolution_stack
         .push_post_replacement(PostReplacementDrainStack::default());

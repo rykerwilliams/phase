@@ -72,31 +72,31 @@ fn damage_ability() -> ResolvedAbility {
 /// `GameState::default()` fixture the pre-existing round-trip test uses.
 fn populated_state() -> GameState {
     let mut state = GameState::new_two_player(42);
-    state.stack.push_back(StackEntry {
-        id: ObjectId(701),
-        source_id: SOURCE,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(701),
+        SOURCE,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(1),
             ability: Some(Box::new(damage_ability())),
             casting_variant: Default::default(),
             actual_mana_spent: 2,
         },
-    });
-    state.stack.push_back(StackEntry {
-        id: ObjectId(702),
-        source_id: SOURCE,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    ));
+    state.stack.push_back(StackEntry::new(
+        ObjectId(702),
+        SOURCE,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: SOURCE,
             ability: Box::new(damage_ability()),
         },
-    });
-    state.stack.push_back(StackEntry {
-        id: ObjectId(703),
-        source_id: SOURCE,
-        controller: P0,
-        kind: StackEntryKind::TriggeredAbility {
+    ));
+    state.stack.push_back(StackEntry::new(
+        ObjectId(703),
+        SOURCE,
+        P0,
+        StackEntryKind::TriggeredAbility {
             source_id: SOURCE,
             ability: Box::new(damage_ability()),
             condition: None,
@@ -107,7 +107,7 @@ fn populated_state() -> GameState {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     state.pending_trigger = Some(Box::new(PendingTrigger::ordinary(
         SOURCE,
         P0,
@@ -269,17 +269,17 @@ fn state_with_resolving_stack_entry() -> GameState {
         may_trigger_key: None,
         same_card_may_trigger_choice_available: false,
     };
-    state.resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(704),
-        source_id: SOURCE,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(704),
+        SOURCE,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(1),
             ability: Some(Box::new(damage_ability())),
             casting_variant: Default::default(),
             actual_mana_spent: 2,
         },
-    });
+    ));
     state
 }
 

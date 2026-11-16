@@ -87,17 +87,17 @@ fn put_creature_spell_on_stack(
     }
     // `ability: None` — a vanilla permanent spell with no on-resolution effect;
     // it simply enters the battlefield when it resolves.
-    runner.state_mut().stack.push_back(StackEntry {
+    runner.state_mut().stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: mana_spent_to_cast,
         },
-    });
+    ));
     id
 }
 

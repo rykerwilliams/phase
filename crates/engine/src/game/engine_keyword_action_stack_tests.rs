@@ -913,11 +913,11 @@ fn issue_3660_finalize_copy_retarget_stashes_offers_on_deferred_pause() {
     let copy_id = ObjectId(50);
     let remaining = vec![ObjectId(101)];
 
-    state.stack.push_back(StackEntry {
-        id: copy_id,
-        source_id: copy_id,
-        controller: player,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        copy_id,
+        copy_id,
+        player,
+        StackEntryKind::Spell {
             card_id: CardId(1),
             ability: Some(Box::new(ResolvedAbility::new(
                 Effect::Draw {
@@ -931,7 +931,7 @@ fn issue_3660_finalize_copy_retarget_stashes_offers_on_deferred_pause() {
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     let slots = vec![CopyTargetSlot {
         current: Some(TargetRef::Player(PlayerId(1))),
         legal_alternatives: vec![TargetRef::Player(PlayerId(1))],
@@ -1019,17 +1019,17 @@ fn finalize_copy_retarget_refreshes_stale_same_id_object_pin() {
         PlayerId(0),
     );
     copy_ability.capture_target_incarnations_recursive(&state);
-    state.stack.push_back(StackEntry {
-        id: copy_id,
-        source_id: copy_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        copy_id,
+        copy_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(1502),
             ability: Some(Box::new(copy_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     let mut zone_events = Vec::new();
     move_to_zone(&mut state, target, Zone::Graveyard, &mut zone_events);
     move_to_zone(&mut state, target, Zone::Battlefield, &mut zone_events);

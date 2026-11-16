@@ -93,17 +93,17 @@ fn put_spell_on_stack_as(
         }
         obj.card_types.core_types = vec![core];
     }
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(701),
             ability: None,
             casting_variant: variant,
             actual_mana_spent: 0,
         },
-    });
+    ));
     spell
 }
 

@@ -967,11 +967,11 @@ fn phenomenon_stays_until_its_encounter_trigger_leaves_the_stack() {
         state.planar_controller = Some(P0);
         restamp_planar_objects_to_controller(state);
         let sentinel = planar_ability_sentinel_id(P0);
-        state.stack.push_back(StackEntry {
-            id: ObjectId(99_999),
-            source_id: sentinel,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(99_999),
+            sentinel,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: sentinel,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Planeswalk,
@@ -987,7 +987,7 @@ fn phenomenon_stays_until_its_encounter_trigger_leaves_the_stack() {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         let mut encounter_seen = false;
         for _ in 0..30 {
             let state = r.state();

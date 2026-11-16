@@ -146,17 +146,17 @@ fn push_opponent_spell(runner: &mut GameRunner) -> ObjectId {
         .unwrap()
         .card_types
         .core_types = vec![CoreType::Instant];
-    runner.state_mut().stack.push_back(StackEntry {
+    runner.state_mut().stack.push_back(StackEntry::new(
         id,
-        source_id: id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+        id,
+        P1,
+        StackEntryKind::Spell {
             card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     id
 }
 

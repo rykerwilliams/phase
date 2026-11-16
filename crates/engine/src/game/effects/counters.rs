@@ -5169,15 +5169,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         let put_counter = |index: usize| {
             ResolvedAbility::new(

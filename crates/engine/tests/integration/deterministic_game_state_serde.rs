@@ -2102,11 +2102,11 @@ fn build_all_direct_numeric_maps_state() -> GameState {
     ]);
     let departed_spell =
         |entry_id: ObjectId, controller: PlayerId, object: &GameObject| DepartedStackSpell {
-            entry: StackEntry {
-                id: entry_id,
-                source_id: entry_id,
+            entry: StackEntry::new(
+                entry_id,
+                entry_id,
                 controller,
-                kind: StackEntryKind::ActivatedAbility {
+                StackEntryKind::ActivatedAbility {
                     source_id: entry_id,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -2115,7 +2115,7 @@ fn build_all_direct_numeric_maps_state() -> GameState {
                         controller,
                     )),
                 },
-            },
+            ),
             object: Box::new(object.clone()),
         };
     state.departed_stack_spells = im::HashMap::from_iter([
@@ -2134,19 +2134,21 @@ fn build_all_direct_numeric_maps_state() -> GameState {
             ]),
         ),
     ]);
-    let departed_activation = |entry_id: ObjectId, controller: PlayerId| StackEntry {
-        id: entry_id,
-        source_id: entry_id,
-        controller,
-        kind: StackEntryKind::ActivatedAbility {
-            source_id: entry_id,
-            ability: Box::new(ResolvedAbility::new(
-                Effect::NoOp,
-                Vec::new(),
-                entry_id,
-                controller,
-            )),
-        },
+    let departed_activation = |entry_id: ObjectId, controller: PlayerId| {
+        StackEntry::new(
+            entry_id,
+            entry_id,
+            controller,
+            StackEntryKind::ActivatedAbility {
+                source_id: entry_id,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::NoOp,
+                    Vec::new(),
+                    entry_id,
+                    controller,
+                )),
+            },
+        )
     };
     state.departed_activated_abilities = im::HashMap::from_iter([
         (ObjectId(1), departed_activation(ObjectId(1), PlayerId(0))),
@@ -2877,11 +2879,11 @@ fn real_game_state_hash_owners_are_canonical_and_round_trip_across_all_persisten
 
 fn stack_resolution_session_fixture(budget: StackResolutionBudget) -> GameState {
     let mut state = GameState::new(FormatConfig::standard(), 3, 42);
-    let activated = StackEntry {
-        id: ObjectId(9_001),
-        source_id: ObjectId(9_002),
-        controller: PlayerId(0),
-        kind: StackEntryKind::ActivatedAbility {
+    let activated = StackEntry::new(
+        ObjectId(9_001),
+        ObjectId(9_002),
+        PlayerId(0),
+        StackEntryKind::ActivatedAbility {
             source_id: ObjectId(9_002),
             ability: Box::new(ResolvedAbility::new(
                 Effect::NoOp,
@@ -2890,18 +2892,18 @@ fn stack_resolution_session_fixture(budget: StackResolutionBudget) -> GameState 
                 PlayerId(0),
             )),
         },
-    };
-    let keyword = StackEntry {
-        id: ObjectId(9_003),
-        source_id: ObjectId(9_004),
-        controller: PlayerId(2),
-        kind: StackEntryKind::KeywordAction {
+    );
+    let keyword = StackEntry::new(
+        ObjectId(9_003),
+        ObjectId(9_004),
+        PlayerId(2),
+        StackEntryKind::KeywordAction {
             action: KeywordAction::Equip {
                 equipment_id: ObjectId(9_004),
                 target_creature_id: ObjectId(9_005),
             },
         },
-    };
+    );
     state.stack_resolution_session = Some(StackResolutionSession {
         entries: vec![
             StackResolutionEntryFence::capture(&activated),

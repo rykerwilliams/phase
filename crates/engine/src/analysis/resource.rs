@@ -10818,11 +10818,11 @@ mod tests {
         use crate::types::ability::{Effect, QuantityExpr, ResolvedAbility, TargetFilter};
         use crate::types::game_state::{StackEntry, StackEntryKind};
         let src = ObjectId(source);
-        StackEntry {
-            id: ObjectId(entry_id),
-            source_id: src,
-            controller: PlayerId(controller),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(entry_id),
+            src,
+            PlayerId(controller),
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::GainLife {
@@ -10841,7 +10841,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// CR 119.1 + CR 732.2a: two drain-cycle points whose stacks hold the same life-gain
@@ -10975,11 +10975,11 @@ mod tests {
         condition: Option<TriggerCondition>,
     ) -> StackEntry {
         let src = ObjectId(CHURN_SRC);
-        StackEntry {
-            id: ObjectId(entry_id),
-            source_id: src,
-            controller: PlayerId(controller),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(entry_id),
+            src,
+            PlayerId(controller),
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ability),
                 condition,
@@ -10996,7 +10996,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// Fixed-amount `GainLife` ability — reads NO projected resource; distinct
@@ -13484,16 +13484,18 @@ mod tests {
     /// item 3's `TriggeredAbility`-only requirement.
     #[test]
     fn n1_c_grown_entry_spell_false() {
-        let spell = |id| StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(CHURN_SRC),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(1),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
+        let spell = |id| {
+            StackEntry::new(
+                ObjectId(id),
+                ObjectId(CHURN_SRC),
+                PlayerId(0),
+                StackEntryKind::Spell {
+                    card_id: CardId(1),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            )
         };
         let mut prior = GameState::new_two_player(7);
         prior.stack.push_back(spell(10));
@@ -20754,11 +20756,11 @@ mod tests {
     ) -> StackEntry {
         let mut ability = lose_life_targeting(event_amount(), opp_typed(vec![]));
         ability.targets = vec![TargetRef::Player(PlayerId(1))];
-        StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(CHURN_SRC),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(id),
+            ObjectId(CHURN_SRC),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(CHURN_SRC),
                 ability: Box::new(ability),
                 condition,
@@ -20769,7 +20771,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// **THE PROBE RESOLVES ON `resolve_top`'s BOARD: SCOPE BOUND, ENTRY OFF THE
@@ -21113,11 +21115,11 @@ mod tests {
             crate::types::ability::ResolvedAbility::new(effect, vec![], src, PlayerId(0));
         ability.optional = true;
         mutate(&mut ability);
-        StackEntry {
-            id: ObjectId(id),
-            source_id: src,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(id),
+            src,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ability),
                 condition: None,
@@ -21128,7 +21130,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     fn u2_draw_effect() -> crate::types::ability::Effect {
@@ -22210,11 +22212,11 @@ mod tests {
             PlayerId(0),
         );
         ability.optional = true;
-        StackEntry {
-            id: ObjectId(id),
-            source_id: src,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(id),
+            src,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ability),
                 condition: None,
@@ -22225,7 +22227,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// R7 — THE FROZEN PREFIX IS AN `(index, id)` IDENTITY, NOT A PRESENCE COUNT.
@@ -22824,11 +22826,11 @@ mod tests {
                 ObjectId(9320),
                 PlayerId(0),
             );
-            StackEntry {
-                id: ObjectId(id),
-                source_id: ObjectId(9320),
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            StackEntry::new(
+                ObjectId(id),
+                ObjectId(9320),
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: ObjectId(9320),
                     ability: Box::new(ability),
                     condition: None,
@@ -22839,7 +22841,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            }
+            )
         };
 
         let two_ways = creature_entry(9330, vec![TargetRef::Object(leaves)]);
@@ -23500,11 +23502,11 @@ mod tests {
         ability: crate::types::ability::ResolvedAbility,
         condition: Option<crate::types::ability::TriggerCondition>,
     ) -> StackEntry {
-        StackEntry {
-            id: ObjectId(id),
-            source_id: src,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(id),
+            src,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ability),
                 condition,
@@ -23515,7 +23517,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// The ONE reach-guard every R27 `.live` arm runs before it asserts anything: the fixture
@@ -26964,11 +26966,11 @@ mod tests {
                 PlayerId(0),
             );
             ability.source_incarnation = Some(incarnation);
-            state.stack.push_back(StackEntry {
-                id: ObjectId(20),
-                source_id: member,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(20),
+                member,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: member,
                     ability: Box::new(ability),
                     condition: None,
@@ -26979,7 +26981,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         }
     }
 
@@ -27280,11 +27282,11 @@ mod tests {
             PlayerId(0),
         );
         let mut s = GameState::new_two_player(7);
-        s.stack.push_back(StackEntry {
-            id: ObjectId(20),
-            source_id: ObjectId(5),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        s.stack.push_back(StackEntry::new(
+            ObjectId(20),
+            ObjectId(5),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(5),
                 ability: Box::new(ability),
                 condition: None,
@@ -27296,7 +27298,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         match carrier {
             Some(LkiCarrier::PendingTriggerEventBatch) => {
                 s.pending_trigger_event_batch = vec![event];
@@ -27384,11 +27386,11 @@ mod tests {
                 ResolvedAbility::new(Effect::NoOp, vec![], trigger_source, PlayerId(0));
             ability.context.triggering_spell = Some(ObjectIncarnationRef::of(spell, 3));
             let mut s = GameState::new_two_player(7);
-            s.stack.push_back(StackEntry {
-                id: ObjectId(40),
-                source_id: trigger_source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            s.stack.push_back(StackEntry::new(
+                ObjectId(40),
+                trigger_source,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: trigger_source,
                     ability: Box::new(ability),
                     condition: None,
@@ -27404,7 +27406,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             let mut object = GameObject::new(
                 spell,
                 CardId(1),
@@ -27413,11 +27415,11 @@ mod tests {
                 Zone::Hand,
             );
             object.power = Some(power);
-            let entry = StackEntry {
-                id: ObjectId(41),
-                source_id: spell,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            let entry = StackEntry::new(
+                ObjectId(41),
+                spell,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: spell,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -27426,7 +27428,7 @@ mod tests {
                         PlayerId(0),
                     )),
                 },
-            };
+            );
             s.departed_stack_spells.insert(
                 spell,
                 im::HashMap::from_iter([(
@@ -27458,11 +27460,11 @@ mod tests {
         let activation = ObjectId(41);
         let frame = |x: u32| {
             let mut s = GameState::new_two_player(7);
-            s.stack.push_back(StackEntry {
-                id: ObjectId(40),
-                source_id: trigger_source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            s.stack.push_back(StackEntry::new(
+                ObjectId(40),
+                trigger_source,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: trigger_source,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -27486,21 +27488,21 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             let mut ability =
                 ResolvedAbility::new(Effect::NoOp, vec![], activation_source, PlayerId(0));
             ability.chosen_x = Some(x);
             s.departed_activated_abilities.insert(
                 activation,
-                StackEntry {
-                    id: activation,
-                    source_id: activation_source,
-                    controller: PlayerId(0),
-                    kind: StackEntryKind::ActivatedAbility {
+                StackEntry::new(
+                    activation,
+                    activation_source,
+                    PlayerId(0),
+                    StackEntryKind::ActivatedAbility {
                         source_id: activation_source,
                         ability: Box::new(ability),
                     },
-                },
+                ),
             );
             s.normalize_for_loop()
         };
@@ -28753,11 +28755,11 @@ mod tests {
 
     fn stack_entry_with(effect: crate::types::ability::Effect) -> StackEntry {
         use crate::types::ability::ResolvedAbility;
-        StackEntry {
-            id: ObjectId(700),
-            source_id: ObjectId(701),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(700),
+            ObjectId(701),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(701),
                 ability: Box::new(ResolvedAbility::new(
                     effect,
@@ -28773,7 +28775,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// CR 732.2a: a stack entry is asked the loop firewall's question, so a move of one
@@ -28935,16 +28937,18 @@ mod tests {
     #[test]
     fn the_spend_retry_sets_aside_the_entries_the_floors_named() {
         let x = ObjectId(1);
-        let spell_x = || StackEntry {
-            id: x,
-            source_id: x,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: crate::types::identifiers::CardId(9),
-                ability: None,
-                casting_variant: Default::default(),
-                actual_mana_spent: 0,
-            },
+        let spell_x = || {
+            StackEntry::new(
+                x,
+                x,
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: crate::types::identifiers::CardId(9),
+                    ability: None,
+                    casting_variant: Default::default(),
+                    actual_mana_spent: 0,
+                },
+            )
         };
         let with_x = |entries: Vec<StackEntry>, zone: Zone| {
             let mut state = stacked(entries);
@@ -28990,16 +28994,18 @@ mod tests {
         let current = stacked(vec![buried(1), buried(3), working(4)]);
         let taller = stacked(vec![buried(1), buried(3), working(4), working(5)]);
         let other_kind = stacked(vec![buried(1), buried(3), buried(4)]);
-        let spell = || StackEntry {
-            id: ObjectId(1),
-            source_id: ObjectId(1),
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: crate::types::identifiers::CardId(9),
-                ability: None,
-                casting_variant: Default::default(),
-                actual_mana_spent: 0,
-            },
+        let spell = || {
+            StackEntry::new(
+                ObjectId(1),
+                ObjectId(1),
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: crate::types::identifiers::CardId(9),
+                    ability: None,
+                    casting_variant: Default::default(),
+                    actual_mana_spent: 0,
+                },
+            )
         };
         let over_a_spell = |entries: Vec<StackEntry>| {
             let mut state = stacked(entries);

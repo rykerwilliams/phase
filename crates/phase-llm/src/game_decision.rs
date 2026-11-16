@@ -1558,17 +1558,17 @@ mod tests {
         let mut stack_changed = state.clone();
         stack_changed
             .stack
-            .push_back(engine::types::game_state::StackEntry {
-                id: ObjectId(100),
-                source_id: ObjectId(101),
-                controller: PlayerId(0),
-                kind: engine::types::game_state::StackEntryKind::Spell {
+            .push_back(engine::types::game_state::StackEntry::new(
+                ObjectId(100),
+                ObjectId(101),
+                PlayerId(0),
+                engine::types::game_state::StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: None,
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         assert_ne!(base_fp, information_fingerprint(&stack_changed, &c));
 
         // Graveyard change:
@@ -1708,17 +1708,17 @@ mod tests {
         let mut new_info_state = state.clone();
         new_info_state
             .stack
-            .push_back(engine::types::game_state::StackEntry {
-                id: ObjectId(100),
-                source_id: ObjectId(101),
-                controller: PlayerId(0),
-                kind: engine::types::game_state::StackEntryKind::Spell {
+            .push_back(engine::types::game_state::StackEntry::new(
+                ObjectId(100),
+                ObjectId(101),
+                PlayerId(0),
+                engine::types::game_state::StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: None,
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         assert!(!memory.standing_pass_available(player, &new_info_state, &c));
 
         // If non-pass action is chosen, memory is cleared:

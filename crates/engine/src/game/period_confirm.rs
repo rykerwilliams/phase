@@ -2108,29 +2108,31 @@ mod tests {
         use crate::types::ability::{Effect, QuantityExpr, ResolvedAbility, TargetFilter};
         use crate::types::game_state::{StackEntry, StackEntryKind};
         let mut state = GameState::new_two_player(7);
-        state.stack.extend(ids.iter().map(|&id| StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(500),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
-                source_id: ObjectId(500),
-                ability: Box::new(ResolvedAbility::new(
-                    Effect::GainLife {
-                        amount: QuantityExpr::Fixed { value: 1 },
-                        player: TargetFilter::Controller,
-                    },
-                    vec![],
-                    ObjectId(500),
-                    PlayerId(0),
-                )),
-                condition: None,
-                trigger_event: None,
-                description: None,
-                source_name: String::new(),
-                subject_match_count: None,
-                die_result: None,
-                provenance: None,
-            },
+        state.stack.extend(ids.iter().map(|&id| {
+            StackEntry::new(
+                ObjectId(id),
+                ObjectId(500),
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
+                    source_id: ObjectId(500),
+                    ability: Box::new(ResolvedAbility::new(
+                        Effect::GainLife {
+                            amount: QuantityExpr::Fixed { value: 1 },
+                            player: TargetFilter::Controller,
+                        },
+                        vec![],
+                        ObjectId(500),
+                        PlayerId(0),
+                    )),
+                    condition: None,
+                    trigger_event: None,
+                    description: None,
+                    source_name: String::new(),
+                    subject_match_count: None,
+                    die_result: None,
+                    provenance: None,
+                },
+            )
         }));
         state
     }

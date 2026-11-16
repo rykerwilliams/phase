@@ -16088,17 +16088,17 @@ mod tests {
             .push(CoreType::Creature);
         sc.state
             .stack
-            .push_back(crate::types::game_state::StackEntry {
-                id: stack_spell,
-                source_id: stack_spell,
-                controller: P0,
-                kind: crate::types::game_state::StackEntryKind::Spell {
+            .push_back(crate::types::game_state::StackEntry::new(
+                stack_spell,
+                stack_spell,
+                P0,
+                crate::types::game_state::StackEntryKind::Spell {
                     card_id: stack_card_id,
                     ability: None,
                     casting_variant: crate::types::game_state::CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
 
         evaluate_layers(&mut sc.state);
 
@@ -34386,17 +34386,17 @@ mod declared_zone_self_static_tests {
     const PAINTER_ORACLE: &str = "As this creature enters, choose a color.\nAll cards that aren't on the battlefield, spells, and permanents are the chosen color in addition to their other colors.";
 
     fn push_stack_entry(state: &mut GameState, id: ObjectId) {
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: id,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+            id,
+            P0,
+            StackEntryKind::Spell {
                 card_id: CardId(0),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     fn full_pass(state: &mut GameState) {

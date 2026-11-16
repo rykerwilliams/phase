@@ -408,17 +408,17 @@ fn impulse_force_of_will_pays_its_composite_printed_alternative() {
         .unwrap()
         .card_types
         .core_types = vec![CoreType::Instant];
-    runner.state_mut().stack.push_back(StackEntry {
-        id: target,
-        source_id: target,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        target,
+        target,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(900_196),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     assert!(can_cast_object_now(runner.state(), P0, force));
     let life_before = runner.state().players[0].life;
@@ -470,17 +470,17 @@ fn force_of_will_without_a_blue_pitch_card_keeps_the_ordinary_cast() {
         .unwrap()
         .card_types
         .core_types = vec![CoreType::Instant];
-    runner.state_mut().stack.push_back(StackEntry {
-        id: target,
-        source_id: target,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        target,
+        target,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(900_197),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     assert!(can_cast_object_now(runner.state(), P0, force));
     let commit = runner.cast(force).target_objects(&[target]).commit();

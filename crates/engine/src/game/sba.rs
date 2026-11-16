@@ -2887,15 +2887,15 @@ mod tests {
         let ability = ResolvedAbility::new(Effect::NoOp, Vec::new(), source, PlayerId(0));
         crate::game::stack::begin_resolving_stack_entry(
             &mut state,
-            StackEntry {
-                id: ObjectId(394),
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            StackEntry::new(
+                ObjectId(394),
+                source,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: source,
                     ability: Box::new(ability.clone()),
                 },
-            },
+            ),
             None,
         )
         .expect("the fixture begins with no carrier installed");
@@ -5426,11 +5426,11 @@ mod tests {
             .insert(CounterType::Lore, 3);
 
         // Put a chapter trigger from this saga on the stack
-        state.stack.push_back(StackEntry {
-            id: ObjectId(999),
-            source_id: id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(999),
+            id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Unimplemented {
@@ -5449,7 +5449,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         check_state_based_actions(&mut state, &mut events);
@@ -6032,17 +6032,17 @@ mod tests {
         }
 
         fn push_spell_placeholder(state: &mut GameState, id: ObjectId, card_id: u64) {
-            state.stack.push_back(StackEntry {
+            state.stack.push_back(StackEntry::new(
                 id,
-                source_id: id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::Spell {
+                id,
+                PlayerId(0),
+                StackEntryKind::Spell {
                     card_id: CardId(card_id),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
 
         let mut state = setup();

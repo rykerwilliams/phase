@@ -730,17 +730,17 @@ fn chimera_retarget_subject_binds_to_the_triggering_spell() {
         spell,
         P1,
     );
-    state.stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(3),
             ability: Some(Box::new(spell_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let retarget_ability = ResolvedAbility::new(
         Effect::ChangeTargets {

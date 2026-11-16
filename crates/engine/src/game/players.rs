@@ -665,11 +665,11 @@ mod tests {
         // An activated ability of P1's (no object row): its controller is P1.
         let ability_id = ObjectId(900);
         assert!(!state.objects.contains_key(&ability_id));
-        let ability = StackEntry {
-            id: ability_id,
-            source_id: ability_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        let ability = StackEntry::new(
+            ability_id,
+            ability_id,
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: ability_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -681,7 +681,7 @@ mod tests {
                     PlayerId(1),
                 )),
             },
-        };
+        );
 
         // A spell P0 cast, controlled on the stack by P2 (CR 613.1b).
         let stolen = create_object(
@@ -692,17 +692,17 @@ mod tests {
             Zone::Stack,
         );
         state.objects.get_mut(&stolen).unwrap().controller = PlayerId(2);
-        let spell = StackEntry {
-            id: stolen,
-            source_id: stolen,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        let spell = StackEntry::new(
+            stolen,
+            stolen,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        };
+        );
         assert_eq!(
             substitute_chooser_election(&state, &spell).elector,
             PlayerId(2),
@@ -1360,15 +1360,15 @@ mod tests {
             PlayerId(0),
         );
         ability.source_incarnation = Some(stamp);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(900),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability),
             },
-        });
+        ));
     }
 
     fn linked_ids(state: &GameState, source: ObjectId) -> Vec<ObjectId> {

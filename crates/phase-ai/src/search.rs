@@ -7564,17 +7564,17 @@ mod tests {
                     "Countered Spell".to_string(),
                     Zone::Stack,
                 );
-                state.stack.push_back(StackEntry {
-                    id: spell,
-                    source_id: spell,
+                state.stack.push_back(StackEntry::new(
+                    spell,
+                    spell,
                     controller,
-                    kind: StackEntryKind::Spell {
+                    StackEntryKind::Spell {
                         card_id: CardId(901),
                         ability: None,
                         casting_variant: engine::types::game_state::CastingVariant::Normal,
                         actual_mana_spent: 0,
                     },
-                });
+                ));
                 vec![TargetRef::Object(spell)]
             })
             .unwrap_or_default();
@@ -8829,11 +8829,11 @@ mod tests {
 
     fn no_op_stack_entry(id: u64, controller: PlayerId) -> StackEntry {
         let object_id = ObjectId(id);
-        StackEntry {
-            id: object_id,
-            source_id: object_id,
+        StackEntry::new(
+            object_id,
+            object_id,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: object_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -8842,7 +8842,7 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
     fn add_cycler_to_hand(
         state: &mut GameState,
@@ -10884,17 +10884,17 @@ mod tests {
             engine::types::mana::ManaCost::NoCost,
         );
 
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(spell_id.0),
                 ability: None,
                 casting_variant: engine::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.waiting_for = WaitingFor::TargetSelection {
             player: PlayerId(0),
             pending_cast: Box::new(pending_cast),
@@ -12200,17 +12200,17 @@ mod tests {
             "Opponent spell".to_string(),
             Zone::Stack,
         );
-        opposing_subtlety.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        opposing_subtlety.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(702),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         assert_eq!(
             score_candidates(&opposing_subtlety, P0, &config),
             vec![(
@@ -12242,17 +12242,17 @@ mod tests {
             .expect("stack spell exists")
             .static_definitions
             .push(StaticDefinition::new(StaticMode::CantBeCountered));
-        uncounterable_spell.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        uncounterable_spell.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(704),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         assert_eq!(
             deterministic_choice(&uncounterable_spell, P0, &config, &[], None),
             Some(GameAction::ChooseAlternativeCast {
@@ -12327,17 +12327,17 @@ mod tests {
             .core_types
             .push(CoreType::Creature);
         opposing_object.base_card_types = opposing_object.card_types.clone();
-        runner.state_mut().stack.push_back(StackEntry {
-            id: opposing_spell,
-            source_id: opposing_spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        runner.state_mut().stack.push_back(StackEntry::new(
+            opposing_spell,
+            opposing_spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(705),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let config = create_config(AiDifficulty::Medium, Platform::Native);
         let WaitingFor::AlternativeCastChoice {
@@ -14604,17 +14604,17 @@ mod tests {
             })
             .expect("one node");
         ability.capture_target_incarnations_recursive(state);
-        state.stack.push_back(StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            copy_id,
+            copy_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(20),
                 ability: Some(Box::new(ability)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         copy_id
     }
 

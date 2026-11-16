@@ -634,11 +634,11 @@ fn phenomenon_encounter_then_sba_planeswalk() {
     let next_id = deck_ids[0];
 
     // Put a triggered ability sourced from the phenomenon onto the stack.
-    state.stack.push_back(StackEntry {
-        id: ObjectId(99_999),
-        source_id: phenom_id,
-        controller: p0,
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(99_999),
+        phenom_id,
+        p0,
+        StackEntryKind::TriggeredAbility {
             source_id: phenom_id,
             ability: Box::new(ResolvedAbility::new(
                 Effect::Draw {
@@ -657,7 +657,7 @@ fn phenomenon_encounter_then_sba_planeswalk() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     // SBA should NOT planeswalk while the phenomenon's ability is on the stack.
     let mut events = Vec::new();

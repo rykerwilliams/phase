@@ -116,17 +116,17 @@ fn push_spell_entry(
     casting_variant: CastingVariant,
 ) {
     let card_id = state.objects[&id].card_id;
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: ability.map(Box::new),
             casting_variant,
             actual_mana_spent: 0,
         },
-    });
+    ));
 }
 
 /// CR 613.1b: install an `UntilEndOfTurn` `ChangeController` continuous effect
@@ -239,11 +239,11 @@ fn ability_stack_entry_with_no_object_row_is_safe_to_reset() {
     let mut state = new_state();
     let source = creature_on_battlefield(&mut state, P0, "Ability Source", 1);
     let ability_id = ObjectId(9999); // no matching `state.objects` row
-    state.stack.push_back(StackEntry {
-        id: ability_id,
-        source_id: source,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        ability_id,
+        source,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ResolvedAbility::new(
                 Effect::unimplemented("test", "ability entry"),
@@ -252,7 +252,7 @@ fn ability_stack_entry_with_no_object_row_is_safe_to_reset() {
                 P0,
             )),
         },
-    });
+    ));
     evaluate_layers(&mut state); // must not panic
     let entry = state.stack.back().unwrap().clone();
     assert_eq!(
@@ -305,17 +305,17 @@ fn resolving_stack_entry_is_reset_by_the_stack_seed() {
     let caster = P1;
     let thief = P0;
     let spell = spell_object(&mut state, caster, "Resolving Spell", 1, Zone::Stack);
-    let entry = StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: caster,
-        kind: StackEntryKind::Spell {
+    let entry = StackEntry::new(
+        spell,
+        spell,
+        caster,
+        StackEntryKind::Spell {
             card_id: state.objects[&spell].card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    };
+    );
     // Popped: NOT in state.stack, but recorded as the resolving entry.
     state.resolving_stack_entry = Some(entry);
     state.objects.get_mut(&spell).unwrap().controller = thief; // stale value
@@ -343,17 +343,17 @@ fn resolving_stack_entry_is_reset_by_the_stack_seed() {
 fn resolving_stack_entry_in_graveyard_is_excluded() {
     let mut state = new_state();
     let spell = spell_object(&mut state, P1, "Graveyard Resolving", 1, Zone::Graveyard);
-    state.resolving_stack_entry = Some(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        spell,
+        spell,
+        P1,
+        StackEntryKind::Spell {
             card_id: state.objects[&spell].card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     state.objects.get_mut(&spell).unwrap().controller = P0;
     evaluate_layers(&mut state);
     assert_eq!(
@@ -368,17 +368,17 @@ fn resolving_stack_entry_in_graveyard_is_excluded() {
 fn resolving_stack_entry_also_live_is_not_double_visited() {
     let mut state = new_state();
     let spell = spell_object(&mut state, P1, "Double Entry", 1, Zone::Stack);
-    let entry = StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    let entry = StackEntry::new(
+        spell,
+        spell,
+        P1,
+        StackEntryKind::Spell {
             card_id: state.objects[&spell].card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    };
+    );
     state.stack.push_back(entry.clone());
     state.resolving_stack_entry = Some(entry);
     evaluate_layers(&mut state); // must not panic
@@ -788,15 +788,15 @@ fn activated_ability_entry_is_not_restamped() {
     seed_libraries(&mut state, 2000);
     let source = creature_on_battlefield(&mut state, caster, "Ability Source", 1);
     let ability = draw_ability(caster, source);
-    state.stack.push_back(StackEntry {
-        id: ObjectId(9998),
-        source_id: source,
-        controller: caster,
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(9998),
+        source,
+        caster,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ability),
         },
-    });
+    ));
     // A "steal" effect naming the ABILITY id — has no object row, so this
     // installs harmlessly and never applies (no recipient to seed).
     install_steal(&mut state, source, thief, ObjectId(9998));
@@ -1105,11 +1105,11 @@ mod resolution_choices_route_to_the_live_controller {
         let source = creature_on_battlefield(&mut state, P1, "Trigger Source", 1);
         let ability_id = ObjectId(9997);
         let ability = draw_ability(P1, source);
-        state.stack.push_back(StackEntry {
-            id: ability_id,
-            source_id: source,
-            controller: P1,
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ability_id,
+            source,
+            P1,
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ability),
                 condition: None,
@@ -1120,7 +1120,7 @@ mod resolution_choices_route_to_the_live_controller {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         install_steal(&mut state, source, P0, ability_id);
         evaluate_layers(&mut state);
         let entry = state.stack.back().unwrap().clone();
@@ -2273,13 +2273,13 @@ fn parent_target_controller_ignores_an_ability_entry_sharing_the_source_id() {
     let mut state = new_state();
     let source = creature_on_battlefield(&mut state, P1, "Ability Source", 1);
     let ability_stack_id = ObjectId(9996);
-    state.stack.push_back(StackEntry {
-        id: ability_stack_id,
-        source_id: source,
+    state.stack.push_back(StackEntry::new(
+        ability_stack_id,
+        source,
         // Distinct from the source's controller: a source-id match on the stack
         // rung would answer P0.
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ResolvedAbility::new(
                 Effect::unimplemented("test", "V10 ability rung"),
@@ -2288,7 +2288,7 @@ fn parent_target_controller_ignores_an_ability_entry_sharing_the_source_id() {
                 P0,
             )),
         },
-    });
+    ));
     let ability = ResolvedAbility::new(
         Effect::unimplemented("test", "V10 ability rung"),
         vec![TargetRef::Object(source)],

@@ -4388,16 +4388,18 @@ mod tests {
                 .insert(PlayerId(0), vec![SpellCastRecord::default()].into());
             state
         };
-        let spell_entry = || StackEntry {
-            id: ObjectId(6865),
-            source_id: ObjectId(6865),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(6865),
-                ability: Some(Box::new(stamped_ability())),
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
+        let spell_entry = || {
+            StackEntry::new(
+                ObjectId(6865),
+                ObjectId(6865),
+                PlayerId(0),
+                StackEntryKind::Spell {
+                    card_id: CardId(6865),
+                    ability: Some(Box::new(stamped_ability())),
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            )
         };
         let assert_rejected_without_mutation = |mut state: GameState| {
             let before = serde_json::to_vec(&state).expect("serialize hostile state");
@@ -5450,17 +5452,17 @@ card into your hand at the beginning of your next end step.";
         state.phase = Phase::Cleanup;
         state.active_player = P0;
         state.priority_player = P0;
-        state.resolving_stack_entry = Some(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            spell,
+            spell,
+            P0,
+            StackEntryKind::Spell {
                 card_id: CardId(spell.0),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.resolving_spell_final_part = Some(OwedSpellFinalPart { spell });
         state.waiting_for = WaitingFor::Priority { player: P0 };
         // P0 controls Khârn through an until-end-of-turn effect that ends in
@@ -10366,11 +10368,11 @@ card into your hand at the beginning of your next end step.";
         )];
         let sequence = advance_recording(&mut state, 4);
         assert_eq!(sequence, COMBAT[..4].to_vec());
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: ObjectId(500),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            ObjectId(500),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(500),
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -10379,7 +10381,7 @@ card into your hand at the beginning of your next end step.";
                     PlayerId(0),
                 )),
             },
-        });
+        ));
         assert!(phase_transition_requires_settlement(&state));
 
         // Reach guard: combat damage -> end of combat stays in the turn, so the
@@ -10783,11 +10785,11 @@ card into your hand at the beginning of your next end step.";
         let obj = state.objects.get_mut(&stunned).unwrap();
         obj.tapped = true;
         obj.counters.insert(CounterType::Stun, 5);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: ObjectId(500),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            ObjectId(500),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(500),
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -10796,7 +10798,7 @@ card into your hand at the beginning of your next end step.";
                     PlayerId(0),
                 )),
             },
-        });
+        ));
         assert!(
             phase_transition_requires_settlement(&state),
             "reach guard: the carrier holds the turn boundary"

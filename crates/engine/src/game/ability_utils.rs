@@ -12360,14 +12360,8 @@ mod tests {
             die_result: None,
             provenance: None,
         };
-        let entry = |source_id, kind| {
-            Some(StackEntry {
-                id: ObjectId(900),
-                source_id,
-                controller: PlayerId(0),
-                kind,
-            })
-        };
+        let entry =
+            |source_id, kind| Some(StackEntry::new(ObjectId(900), source_id, PlayerId(0), kind));
         let cases = [
             (
                 "activated",
@@ -24771,22 +24765,24 @@ mod tests {
         let mut state = GameState::new_two_player(42);
         let stack_id = ObjectId(77);
         let source_id = ObjectId(12);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: stack_id,
-            source_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                stack_id,
                 source_id,
-                ability: Box::new(make_simple_ability(vec![], source_id)),
-                condition: None,
-                trigger_event: None,
-                description: None,
-                source_name: "Stack Source".to_string(),
-                subject_match_count: None,
-                die_result: None,
-                provenance: None,
-            },
-        });
+                PlayerId(1),
+                StackEntryKind::TriggeredAbility {
+                    source_id,
+                    ability: Box::new(make_simple_ability(vec![], source_id)),
+                    condition: None,
+                    trigger_event: None,
+                    description: None,
+                    source_name: "Stack Source".to_string(),
+                    subject_match_count: None,
+                    die_result: None,
+                    provenance: None,
+                },
+            ));
         let by_entry_id = make_simple_ability(vec![TargetRef::Object(stack_id)], ObjectId(0));
         let by_source_id = make_simple_ability(vec![TargetRef::Object(source_id)], ObjectId(0));
 
@@ -24824,22 +24820,24 @@ mod tests {
             obj.zone = Zone::Hand;
             obj.controller = PlayerId(1);
         }
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(77),
-            source_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(77),
                 source_id,
-                ability: Box::new(make_simple_ability(vec![], source_id)),
-                condition: None,
-                trigger_event: None,
-                description: None,
-                source_name: "Departed Source".to_string(),
-                subject_match_count: None,
-                die_result: None,
-                provenance: None,
-            },
-        });
+                PlayerId(1),
+                StackEntryKind::TriggeredAbility {
+                    source_id,
+                    ability: Box::new(make_simple_ability(vec![], source_id)),
+                    condition: None,
+                    trigger_event: None,
+                    description: None,
+                    source_name: "Departed Source".to_string(),
+                    subject_match_count: None,
+                    die_result: None,
+                    provenance: None,
+                },
+            ));
         let by_source_id = make_simple_ability(vec![TargetRef::Object(source_id)], ObjectId(0));
         assert_eq!(
             parent_target_controller(&by_source_id, &state),
@@ -24861,22 +24859,24 @@ mod tests {
         let mut state = GameState::new_two_player(42);
         let stack_id = ObjectId(77);
         let source_id = ObjectId(12);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: stack_id,
-            source_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                stack_id,
                 source_id,
-                ability: Box::new(make_simple_ability(vec![], source_id)),
-                condition: None,
-                trigger_event: None,
-                description: None,
-                source_name: "Stacked Spell".to_string(),
-                subject_match_count: None,
-                die_result: None,
-                provenance: None,
-            },
-        });
+                PlayerId(1),
+                StackEntryKind::TriggeredAbility {
+                    source_id,
+                    ability: Box::new(make_simple_ability(vec![], source_id)),
+                    condition: None,
+                    trigger_event: None,
+                    description: None,
+                    source_name: "Stacked Spell".to_string(),
+                    subject_match_count: None,
+                    die_result: None,
+                    provenance: None,
+                },
+            ));
 
         // Corrupted Resolve cast by P0 (controller), targeting P1's stacked spell.
         let corrupted_resolve = make_simple_ability(vec![TargetRef::Object(stack_id)], ObjectId(0));
@@ -24928,22 +24928,24 @@ mod tests {
         let mut state = GameState::new(FormatConfig::two_headed_giant(), 4, 42);
         let stack_id = ObjectId(77);
         let source_id = ObjectId(12);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: stack_id,
-            source_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                stack_id,
                 source_id,
-                ability: Box::new(make_simple_ability(vec![], source_id)),
-                condition: None,
-                trigger_event: None,
-                description: None,
-                source_name: "Stacked Spell".to_string(),
-                subject_match_count: None,
-                die_result: None,
-                provenance: None,
-            },
-        });
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
+                    source_id,
+                    ability: Box::new(make_simple_ability(vec![], source_id)),
+                    condition: None,
+                    trigger_event: None,
+                    description: None,
+                    source_name: "Stacked Spell".to_string(),
+                    subject_match_count: None,
+                    die_result: None,
+                    provenance: None,
+                },
+            ));
 
         // The target's controller (P0) has 0 individual poison; the team's
         // poison lives entirely on teammate P1.
@@ -26150,17 +26152,19 @@ mod tests {
             "Lightning Bolt".into(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(2),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                PlayerId(1),
+                StackEntryKind::Spell {
+                    card_id: CardId(2),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
         state.objects.get_mut(&spell).unwrap().card_types.core_types = vec![CoreType::Instant];
 
         let source_filter = TargetFilter::And {
@@ -27258,15 +27262,17 @@ mod tests {
             PlayerId(0),
         );
         resident.declares_chosen_group = Some(group);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(50),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::ActivatedAbility {
-                source_id: source,
-                ability: Box::new(resident),
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(50),
+                source,
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(resident),
+                },
+            ));
         let payload = |carried: Option<PlayerId>| {
             let mut ability = ResolvedAbility::new(
                 Effect::Destroy {

@@ -98,17 +98,17 @@ fn epic_spell_on_stack(state: &mut GameState, card: u64, is_token: bool) -> Obje
     let obj = state.objects.get_mut(&id).unwrap();
     obj.is_token = is_token;
     obj.keywords.push(Keyword::Epic);
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+        id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(card),
             ability: Some(Box::new(snapshot(id))),
             casting_variant: CastingVariant::default(),
             actual_mana_spent: 0,
         },
-    });
+    ));
     id
 }
 

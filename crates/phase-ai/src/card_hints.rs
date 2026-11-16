@@ -381,11 +381,11 @@ mod tests {
         let mut state = make_state();
         state.active_player = PlayerId(1); // Opponent's turn
                                            // Put something on the stack so the counterspell has a target
-        state.stack.push_back(StackEntry {
-            id: ObjectId(999),
-            source_id: ObjectId(998),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(999),
+            ObjectId(998),
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(500),
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -399,7 +399,7 @@ mod tests {
                 casting_variant: engine::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let card_id = add_spell_to_hand(
             &mut state,
             PlayerId(0),
@@ -823,11 +823,11 @@ mod tests {
             .clone();
         state
             .stack
-            .push_back(engine::types::game_state::StackEntry {
-                id: murder,
-                source_id: murder,
-                controller: PlayerId(1),
-                kind: engine::types::game_state::StackEntryKind::Spell {
+            .push_back(engine::types::game_state::StackEntry::new(
+                murder,
+                murder,
+                PlayerId(1),
+                engine::types::game_state::StackEntryKind::Spell {
                     ability: Some(Box::new(engine::types::ability::ResolvedAbility::new(
                         effect,
                         vec![engine::types::ability::TargetRef::Object(victim)],
@@ -838,7 +838,7 @@ mod tests {
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         let action = oracle_instant(&mut state, name, oracle_text);
         should_play_now(&state, &action, PlayerId(0))
     }

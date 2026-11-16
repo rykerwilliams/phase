@@ -88,17 +88,17 @@ fn fallback_retarget_action_is_legal() {
         bolt_id,
         P1,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: bolt_id,
-        source_id: bolt_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        bolt_id,
+        bolt_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: Some(Box::new(bolt_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // phase-rs/phase#8355 round-8 review finding H2 (second pass):
     // production-shaped `slots`/`slot_pools`, not the outer-empty compat
@@ -245,15 +245,15 @@ fn fallback_multi_role_retarget_action_is_slot_legal() {
         source,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: entry_id,
-        source_id: source,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        entry_id,
+        source,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ability),
         },
-    });
+    ));
 
     // Both structural reach-guards. (phase-rs/phase#8355 round-8 review LOW
     // finding: corrects a justification naming `retarget_actions`' `is_none_or`
@@ -394,15 +394,15 @@ fn park_multi_role_retarget(
         source,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: entry_id,
-        source_id: source,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        entry_id,
+        source,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(ability),
         },
-    });
+    ));
 
     // The same two structural reach-guards row 2f carries (see its corrected
     // justification above, phase-rs/phase#8355 round-8 review LOW finding):

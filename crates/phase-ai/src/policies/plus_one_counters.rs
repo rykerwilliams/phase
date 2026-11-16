@@ -844,17 +844,17 @@ mod tests {
             }
             let stack_id = ObjectId(state.next_object_id);
             state.next_object_id += 1;
-            state.stack.push_back(StackEntry {
-                id: stack_id,
-                source_id: stack_id,
-                controller: AI,
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                stack_id,
+                stack_id,
+                AI,
+                StackEntryKind::Spell {
                     ability: Some(Box::new(build_resolved_from_def(&stacked, stack_id, AI))),
                     card_id: CardId(stack_id.0),
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
             (state, candidate_source)
         };
 

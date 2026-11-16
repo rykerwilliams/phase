@@ -42,17 +42,17 @@ fn put_spell_on_stack(runner: &mut GameRunner, controller: PlayerId) -> ObjectId
     if let Some(obj) = runner.state_mut().objects.get_mut(&spell) {
         obj.card_types.core_types = vec![CoreType::Instant];
     }
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(701),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     spell
 }
 
@@ -132,17 +132,17 @@ fn put_spell_on_stack_owner_controller(
         // owner. create_object initialized controller == owner; override it.
         obj.controller = controller;
     }
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(702),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     spell
 }
 

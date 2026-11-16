@@ -737,17 +737,17 @@ mod tests {
         let ability = ResolvedAbility::new(Effect::NoOp, Vec::new(), source, AI);
         engine::game::stack::push_to_stack(
             state,
-            StackEntry {
-                id: source,
-                source_id: source,
-                controller: AI,
-                kind: StackEntryKind::Spell {
+            StackEntry::new(
+                source,
+                source,
+                AI,
+                StackEntryKind::Spell {
                     card_id: CardId(900),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             &mut Vec::new(),
         );
         let pending = Box::new(PendingCast::new(

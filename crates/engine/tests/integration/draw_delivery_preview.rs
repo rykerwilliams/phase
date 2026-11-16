@@ -100,17 +100,17 @@ fn resolve_stacked_draw(runner: &mut GameRunner, requested: i32) {
         source_id,
         P0,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: source_id,
+    runner.state_mut().stack.push_back(StackEntry::new(
         source_id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+        source_id,
+        P0,
+        StackEntryKind::Spell {
             card_id,
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     runner
         .act(GameAction::PassPriority)
         .expect("active player passes priority");

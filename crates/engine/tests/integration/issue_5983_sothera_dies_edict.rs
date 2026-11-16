@@ -91,11 +91,7 @@ fn push_sothera_dies_trigger(
     let ability = build_resolved_from_def(execute, sothera_id, P0);
     let entry_id = engine::types::identifiers::ObjectId(runner.state().next_object_id);
     runner.state_mut().next_object_id += 1;
-    let entry = StackEntry {
-        id: entry_id,
-        source_id: sothera_id,
-        controller: P0,
-        kind: StackEntryKind::TriggeredAbility {
+    let entry = StackEntry::new(entry_id, sothera_id, P0, StackEntryKind::TriggeredAbility {
             source_id: sothera_id,
             ability: Box::new(ability),
             condition: None,
@@ -107,8 +103,7 @@ fn push_sothera_dies_trigger(
             subject_match_count: None,
             die_result: None,
         provenance: None,
-        },
-    };
+        });
     stack::push_to_stack(runner.state_mut(), entry, &mut vec![]);
     sothera_id
 }

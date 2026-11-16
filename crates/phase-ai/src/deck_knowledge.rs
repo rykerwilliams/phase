@@ -326,11 +326,11 @@ mod tests {
         );
         state.objects.get_mut(&token).unwrap().is_token = true;
 
-        state.stack.push_back(StackEntry {
-            id: ObjectId(50),
-            source_id: token,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(50),
+            token,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: token,
                 ability: Box::new(engine::types::ability::ResolvedAbility::new(
                     engine::types::ability::Effect::Draw {
@@ -342,7 +342,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        });
+        ));
 
         let counts = known_remaining_deck_counts(&state, PlayerId(0));
         assert_eq!(counts[&DeckCardKey::FaceName("Alpha".to_string())], 1);
@@ -364,11 +364,11 @@ mod tests {
             "Alpha".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: ObjectId(60),
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(60),
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(30),
                 ability: Some(Box::new(engine::types::ability::ResolvedAbility::new(
                     engine::types::ability::Effect::Draw {
@@ -382,7 +382,7 @@ mod tests {
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let counts = known_remaining_deck_counts(&state, PlayerId(0));
         assert!(!counts.contains_key(&DeckCardKey::FaceName("Alpha".to_string())));

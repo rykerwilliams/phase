@@ -3756,17 +3756,19 @@ mod tests {
             object.zone = Zone::Stack;
             object.name = "stale display".to_string();
             object.static_definitions.push(canonical.clone());
-            state.stack.push_back(crate::types::game_state::StackEntry {
-                id,
-                source_id: id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::Spell {
-                    card_id: object.card_id,
-                    ability: None,
-                    casting_variant: crate::types::game_state::CastingVariant::Normal,
-                    actual_mana_spent: 0,
-                },
-            });
+            state
+                .stack
+                .push_back(crate::types::game_state::StackEntry::new(
+                    id,
+                    id,
+                    PlayerId(0),
+                    StackEntryKind::Spell {
+                        card_id: object.card_id,
+                        ability: None,
+                        casting_variant: crate::types::game_state::CastingVariant::Normal,
+                        actual_mana_spent: 0,
+                    },
+                ));
             ids.push(id);
         }
         let parked = state.stack.pop_back().unwrap();

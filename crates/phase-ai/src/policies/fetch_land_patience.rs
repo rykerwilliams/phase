@@ -613,17 +613,17 @@ mod tests {
         let pending = ai_land_with_ability(&mut state, fetch_land_ability(EtbTapState::Untapped));
         state
             .stack
-            .push_back(engine::types::game_state::StackEntry {
-                id: pending,
-                source_id: pending,
-                controller: AI,
-                kind: engine::types::game_state::StackEntryKind::Spell {
+            .push_back(engine::types::game_state::StackEntry::new(
+                pending,
+                pending,
+                AI,
+                engine::types::game_state::StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: None,
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         match verdict_for(&state, id) {
             PolicyVerdict::Score { delta, reason } => {
                 assert_eq!(reason.kind, "fetch_patience_na");

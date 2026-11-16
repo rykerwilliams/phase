@@ -521,17 +521,17 @@ fn pending_chain(tag: Option<ChosenGroupId>) -> (GameState, StackEntry) {
         source,
         PlayerId(0),
     ));
-    let entry = StackEntry {
-        id: source,
-        source_id: source,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    let entry = StackEntry::new(
+        source,
+        source,
+        PlayerId(0),
+        StackEntryKind::Spell {
             ability: Some(Box::new(root)),
             card_id: CardId(900),
             casting_variant: Default::default(),
             actual_mana_spent: 0,
         },
-    };
+    );
     state.stack.push_back(entry.clone());
     (state, entry)
 }

@@ -5663,11 +5663,11 @@ mod tests {
             sacrificed: paid,
             record: Box::new(record.clone()),
         };
-        let trigger_entry = StackEntry {
-            id: ObjectId(800),
-            source_id: paid,
-            controller: owner,
-            kind: StackEntryKind::TriggeredAbility {
+        let trigger_entry = StackEntry::new(
+            ObjectId(800),
+            paid,
+            owner,
+            StackEntryKind::TriggeredAbility {
                 source_id: paid,
                 ability: Box::new(ability.clone()),
                 condition: None,
@@ -5678,7 +5678,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        };
+        );
         // The opponent controls the waiting triggers, so their own projection keeps the
         // trigger-collection event carriers that a non-controller has cleared.
         let pending = || {
@@ -5707,19 +5707,16 @@ mod tests {
             (ObjectId(802), &saga_event),
             (ObjectId(803), &exploit_event),
         ] {
-            let mut entry = StackEntry {
-                id,
-                ..trigger_entry.clone()
-            };
+            let mut entry = trigger_entry.clone();
+            entry.id = id;
             if let StackEntryKind::TriggeredAbility { trigger_event, .. } = &mut entry.kind {
                 *trigger_event = Some(other_event.clone());
             }
             state.stack.push_back(entry);
         }
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(801),
-            ..trigger_entry.clone()
-        });
+        let mut resolving = trigger_entry.clone();
+        resolving.id = ObjectId(801);
+        state.resolving_stack_entry = Some(resolving);
         state.stack_trigger_event_batches.insert(
             ObjectId(800),
             vec![event.clone(), saga_event.clone(), exploit_event.clone()],
@@ -5807,17 +5804,17 @@ mod tests {
         );
         let departed_object = state.objects[&departed].clone();
         let departed_spell = |ability: ResolvedAbility, object: GameObject| DepartedStackSpell {
-            entry: StackEntry {
-                id: departed,
-                source_id: departed,
-                controller: owner,
-                kind: StackEntryKind::Spell {
+            entry: StackEntry::new(
+                departed,
+                departed,
+                owner,
+                StackEntryKind::Spell {
                     card_id: CardId(14),
                     ability: Some(Box::new(ability)),
                     casting_variant: CastingVariant::default(),
                     actual_mana_spent: 2,
                 },
-            },
+            ),
             object: Box::new(object),
         };
         // Incarnation 2 names the hidden source only in its entry ability's sub-ability, so
@@ -5852,15 +5849,15 @@ mod tests {
         ));
         state.departed_activated_abilities.insert(
             departed_activation,
-            StackEntry {
-                id: departed_activation,
-                source_id: paid,
-                controller: owner,
-                kind: StackEntryKind::ActivatedAbility {
+            StackEntry::new(
+                departed_activation,
+                paid,
+                owner,
+                StackEntryKind::ActivatedAbility {
                     source_id: paid,
                     ability: Box::new(departed_ability),
                 },
-            },
+            ),
         );
         let departed_activation_record = |state: &GameState| {
             state.departed_activated_abilities[&departed_activation]
@@ -6520,17 +6517,17 @@ mod tests {
             im::HashMap::from(vec![(
                 1u64,
                 DepartedStackSpell {
-                    entry: StackEntry {
-                        id: departed,
-                        source_id: departed,
-                        controller: owner,
-                        kind: StackEntryKind::Spell {
+                    entry: StackEntry::new(
+                        departed,
+                        departed,
+                        owner,
+                        StackEntryKind::Spell {
                             card_id: CardId(14),
                             ability: Some(Box::new(sub_only)),
                             casting_variant: CastingVariant::default(),
                             actual_mana_spent: 2,
                         },
-                    },
+                    ),
                     object: Box::new(state.objects[&departed].clone()),
                 },
             )]),
@@ -8111,17 +8108,17 @@ mod tests {
         };
 
         let mut state = GameState::new_two_player(42);
-        let entry = StackEntry {
-            id: ObjectId(71),
-            source_id: ObjectId(72),
-            controller: PlayerId(0),
-            kind: StackEntryKind::KeywordAction {
+        let entry = StackEntry::new(
+            ObjectId(71),
+            ObjectId(72),
+            PlayerId(0),
+            StackEntryKind::KeywordAction {
                 action: KeywordAction::Equip {
                     equipment_id: ObjectId(72),
                     target_creature_id: ObjectId(73),
                 },
             },
-        };
+        );
         state.stack_resolution_session = Some(StackResolutionSession {
             entries: vec![StackResolutionEntryFence::capture(&entry)],
             cursor: 0,
@@ -14986,11 +14983,11 @@ mod tests {
             (ObjectId(800), library_card, library_event.clone()),
             (ObjectId(801), permanent, permanent_event.clone()),
         ] {
-            state.stack.push_back(StackEntry {
+            state.stack.push_back(StackEntry::new(
                 id,
-                source_id: ObjectId(900),
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+                ObjectId(900),
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: ObjectId(900),
                     ability: Box::new(with_context(object, &state)),
                     condition: None,
@@ -15001,7 +14998,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             state.current_trigger_events.push(event);
         }
         // A departed activation record of a public source gets the per-entry
@@ -15009,15 +15006,15 @@ mod tests {
         for (id, object) in [(ObjectId(810), library_card), (ObjectId(811), permanent)] {
             state.departed_activated_abilities.insert(
                 id,
-                StackEntry {
+                StackEntry::new(
                     id,
-                    source_id: permanent,
-                    controller: PlayerId(0),
-                    kind: StackEntryKind::ActivatedAbility {
+                    permanent,
+                    PlayerId(0),
+                    StackEntryKind::ActivatedAbility {
                         source_id: permanent,
                         ability: Box::new(with_context(object, &state)),
                     },
-                },
+                ),
             );
         }
         let departed_context = |state: &GameState, id: ObjectId| {
@@ -15153,15 +15150,15 @@ mod tests {
         let id = object.id;
         let controller = object.controller;
         DepartedStackSpell {
-            entry: StackEntry {
+            entry: StackEntry::new(
                 id,
-                source_id: id,
+                id,
                 controller,
-                kind: StackEntryKind::ActivatedAbility {
+                StackEntryKind::ActivatedAbility {
                     source_id: id,
                     ability: Box::new(ResolvedAbility::new(Effect::NoOp, vec![], id, controller)),
                 },
-            },
+            ),
             object: Box::new(object),
         }
     }

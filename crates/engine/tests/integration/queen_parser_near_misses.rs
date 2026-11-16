@@ -82,17 +82,17 @@ fn put_creature_spell_on_stack(
     let target = runner.state_mut().objects.get_mut(&spell).unwrap();
     target.card_types.core_types = vec![CoreType::Creature];
     target.base_card_types = target.card_types.clone();
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(9_101),
             ability: None,
             casting_variant: engine::types::game_state::CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     spell
 }
 

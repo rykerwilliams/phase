@@ -1190,15 +1190,15 @@ fn setup_direct_graveyard_free_cast(optional: bool) -> (GameRunner, ObjectId, Ob
     runner
         .state_mut()
         .stack
-        .push_back(engine::types::game_state::StackEntry {
-            id: stack_id,
-            source_id: source,
-            controller: P0,
-            kind: engine::types::game_state::StackEntryKind::ActivatedAbility {
+        .push_back(engine::types::game_state::StackEntry::new(
+            stack_id,
+            source,
+            P0,
+            engine::types::game_state::StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability),
             },
-        });
+        ));
     (runner, spell, victim)
 }
 

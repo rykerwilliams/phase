@@ -16,17 +16,17 @@ use engine::types::player::PlayerId;
 use engine::types::zones::Zone;
 
 fn spell_entry(id: ObjectId, controller: PlayerId, card_id: CardId) -> StackEntry {
-    StackEntry {
+    StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    }
+    )
 }
 
 fn resolved(emitted: &[GameEvent]) -> bool {
@@ -123,17 +123,17 @@ fn end_combat_phase_spell_exiles_resolving_object_during_combat() {
         Zone::Stack,
     );
     let ability = ResolvedAbility::new(Effect::EndCombatPhase, vec![], spell_id, PlayerId(0));
-    state.stack.push_back(StackEntry {
-        id: spell_id,
-        source_id: spell_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell_id,
+        spell_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(7242),
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let mut events = Vec::new();
     resolve_top(&mut state, &mut events);
@@ -205,17 +205,17 @@ fn end_combat_phase_spell_goes_to_graveyard_outside_combat() {
         Zone::Stack,
     );
     let ability = ResolvedAbility::new(Effect::EndCombatPhase, vec![], spell_id, PlayerId(0));
-    state.stack.push_back(StackEntry {
-        id: spell_id,
-        source_id: spell_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell_id,
+        spell_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(7243),
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let mut events = Vec::new();
     resolve_top(&mut state, &mut events);

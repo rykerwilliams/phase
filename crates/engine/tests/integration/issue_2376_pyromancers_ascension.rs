@@ -94,17 +94,17 @@ fn push_instant_spell(state: &mut GameState, name: &str) -> ObjectId {
     );
     ability.context.cast_from_zone = Some(Zone::Hand);
 
-    state.stack.push_back(StackEntry {
-        id: spell_id,
-        source_id: spell_id,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell_id,
+        spell_id,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(spell_id.0),
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     spell_id
 }
 

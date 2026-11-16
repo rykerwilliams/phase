@@ -1094,11 +1094,11 @@ fn triggered_stack_rows_follow_their_latched_authority() {
     let triggered = |entry: u64, source_id: ObjectId, name: &str, context| {
         let mut ability = ResolvedAbility::new(Effect::NoOp, vec![], source_id, P0);
         ability.trigger_source = context;
-        StackEntry {
-            id: ObjectId(entry),
+        StackEntry::new(
+            ObjectId(entry),
             source_id,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(ability),
                 condition: None,
@@ -1109,7 +1109,7 @@ fn triggered_stack_rows_follow_their_latched_authority() {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     };
     board
         .state_mut()
@@ -1331,15 +1331,15 @@ fn stack_row_of_an_absent_source_discloses_no_printing() {
         state.battlefield.retain(|id| *id != source);
         state.objects.remove(&source);
         let ability = ResolvedAbility::new(draw_effect(), vec![], source, P0);
-        state.stack.push_back(StackEntry {
-            id: ObjectId(950),
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(950),
+            source,
+            P0,
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ability),
             },
-        });
+        ));
     }
     for viewer in VIEWERS {
         let row = stack_row(&board, viewer, ObjectId(950));
@@ -1505,15 +1505,15 @@ fn stack_row_of_a_nameless_public_room_has_no_printing() {
     );
     {
         let ability = ResolvedAbility::new(draw_effect(), vec![], room, P0);
-        board.state_mut().stack.push_back(StackEntry {
-            id: ObjectId(960),
-            source_id: room,
-            controller: P0,
-            kind: StackEntryKind::ActivatedAbility {
+        board.state_mut().stack.push_back(StackEntry::new(
+            ObjectId(960),
+            room,
+            P0,
+            StackEntryKind::ActivatedAbility {
                 source_id: room,
                 ability: Box::new(ability),
             },
-        });
+        ));
     }
     for viewer in VIEWERS {
         let row = stack_row(&board, viewer, ObjectId(960));

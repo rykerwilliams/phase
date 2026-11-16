@@ -13461,11 +13461,11 @@ mod state_transport_derived_tests {
             // The AI has already passed in this priority cycle, so the requesting
             // human's pass deterministically resolves the stack entry.
             session.state.priority_passes.insert(ai_player);
-            session.state.stack.push_back(StackEntry {
-                id: stack_object,
-                source_id: stack_object,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            session.state.stack.push_back(StackEntry::new(
+                stack_object,
+                stack_object,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: stack_object,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -13474,7 +13474,7 @@ mod state_transport_derived_tests {
                         PlayerId(0),
                     )),
                 },
-            });
+            ));
             apply(
                 &mut session.state,
                 PlayerId(0),

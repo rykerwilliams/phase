@@ -6578,28 +6578,28 @@ mod tests {
     #[test]
     fn v1_restore_clears_completed_carrier_before_a_new_stack_object() {
         let mut state = GameState::new_two_player(81);
-        let completed = StackEntry {
-            id: ObjectId(81),
-            source_id: ObjectId(81),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        let completed = StackEntry::new(
+            ObjectId(81),
+            ObjectId(81),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(81),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        };
-        let next = StackEntry {
-            id: ObjectId(82),
-            source_id: ObjectId(82),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        );
+        let next = StackEntry::new(
+            ObjectId(82),
+            ObjectId(82),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(82),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        };
+        );
         state.resolving_stack_entry = Some(completed);
         state.stack.push_back(next);
 

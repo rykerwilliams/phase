@@ -746,11 +746,11 @@ mod tests {
         };
         state.priority_passes.insert(PlayerId(0));
         state.priority_pass_count = 1;
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(1),
-            source_id: ObjectId(1),
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(1),
+            ObjectId(1),
+            PlayerId(0),
+            crate::types::game_state::StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(1),
                 ability: Box::new(ResolvedAbility::new(
                     crate::types::ability::Effect::NoOp,
@@ -766,7 +766,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.resolving_trigger_firing = Some(TriggerFiring::Ordinary);
 
         let outcome =
@@ -799,17 +799,17 @@ mod tests {
             Zone::Stack,
         );
 
-        state.stack.push_back(StackEntry {
-            id: created_id,
-            source_id: created_id,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            created_id,
+            created_id,
+            PlayerId(0),
+            crate::types::game_state::StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         state
             .objects
@@ -1174,11 +1174,11 @@ mod tests {
             PlayerId(0),
         );
 
-        state.stack.push_back(StackEntry {
-            id: source_id,
+        state.stack.push_back(StackEntry::new(
             source_id,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
+            source_id,
+            PlayerId(0),
+            crate::types::game_state::StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(ability),
                 condition: None,
@@ -1189,7 +1189,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         let result = handle_priority_pass(state.priority_player, &mut state, &mut events);
@@ -1203,17 +1203,17 @@ mod tests {
     }
 
     fn spell_entry(id: u64, controller: PlayerId, card_id: CardId) -> StackEntry {
-        StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(id),
+        StackEntry::new(
+            ObjectId(id),
+            ObjectId(id),
             controller,
-            kind: crate::types::game_state::StackEntryKind::Spell {
+            crate::types::game_state::StackEntryKind::Spell {
                 card_id,
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        }
+        )
     }
 
     /// A triggered ability whose latched source card is `card_id`.
@@ -1226,11 +1226,11 @@ mod tests {
             controller,
         );
         ability.set_test_trigger_source_recursive(2, card_id);
-        StackEntry {
-            id: source_id,
+        StackEntry::new(
+            source_id,
             source_id,
             controller,
-            kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
+            crate::types::game_state::StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(ability),
                 condition: None,
@@ -1241,7 +1241,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     fn yield_all_copies(state: &mut GameState, card_id: CardId) {
@@ -1344,11 +1344,11 @@ mod tests {
         }
 
         fn top(controller: PlayerId, source: ObjectId, ability: ResolvedAbility) -> StackEntry {
-            StackEntry {
-                id: ObjectId(901),
-                source_id: source,
+            StackEntry::new(
+                ObjectId(901),
+                source,
                 controller,
-                kind: StackEntryKind::TriggeredAbility {
+                StackEntryKind::TriggeredAbility {
                     source_id: source,
                     ability: Box::new(ability),
                     condition: None,
@@ -1359,7 +1359,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            }
+            )
         }
 
         fn with_trigger_event(mut entry: StackEntry, event: GameEvent) -> StackEntry {

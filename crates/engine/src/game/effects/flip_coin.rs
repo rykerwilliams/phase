@@ -1349,17 +1349,17 @@ mod tests {
                 Zone::Library,
             );
         }
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.current_trigger_event = Some(GameEvent::SpellCast {
             controller: PlayerId(0),
             object_id: spell_id,
@@ -1431,17 +1431,17 @@ mod tests {
             let spell = state.objects.get_mut(&spell_id).unwrap();
             spell.card_types.core_types.push(CoreType::Instant);
         }
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.current_trigger_event = Some(GameEvent::SpellCast {
             controller: PlayerId(0),
             object_id: spell_id,

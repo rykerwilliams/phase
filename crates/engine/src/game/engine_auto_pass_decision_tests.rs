@@ -22,17 +22,17 @@ use crate::types::statics::StaticMode;
 use crate::types::zones::Zone;
 
 fn stack_entry(controller: PlayerId) -> StackEntry {
-    StackEntry {
-        id: ObjectId(0),
-        source_id: ObjectId(0),
+    StackEntry::new(
+        ObjectId(0),
+        ObjectId(0),
         controller,
-        kind: StackEntryKind::KeywordAction {
+        StackEntryKind::KeywordAction {
             action: KeywordAction::Equip {
                 equipment_id: ObjectId(0),
                 target_creature_id: ObjectId(0),
             },
         },
-    }
+    )
 }
 
 fn stop(phase: Phase, scope: PhaseStopScope) -> PhaseStop {
@@ -548,17 +548,17 @@ fn turn_boundary_auto_pass_does_not_bypass_must_block() {
 }
 
 fn push_simple_stack_entry(state: &mut GameState, id: u64, controller: PlayerId) {
-    state.stack.push_back(StackEntry {
-        id: ObjectId(id),
-        source_id: ObjectId(id),
+    state.stack.push_back(StackEntry::new(
+        ObjectId(id),
+        ObjectId(id),
         controller,
-        kind: StackEntryKind::KeywordAction {
+        StackEntryKind::KeywordAction {
             action: KeywordAction::Crew {
                 vehicle_id: ObjectId(id),
                 paid_creature_ids: Vec::new(),
             },
         },
-    });
+    ));
 }
 
 fn draw_ability(source_id: ObjectId, controller: PlayerId) -> ResolvedAbility {
@@ -608,17 +608,17 @@ fn add_basic_mana_land(state: &mut GameState, controller: PlayerId) -> ObjectId 
 }
 
 fn push_spell(state: &mut GameState, id: ObjectId, controller: PlayerId, ability: ResolvedAbility) {
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id: CardId(id.0),
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 }
 
 fn insect_token_effect() -> Effect {
@@ -648,11 +648,11 @@ fn push_natural_token_batch(
     count: u64,
 ) {
     for entry_id in first_entry_id..first_entry_id + count {
-        state.stack.push_back(StackEntry {
-            id: ObjectId(entry_id),
+        state.stack.push_back(StackEntry::new(
+            ObjectId(entry_id),
             source_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(ResolvedAbility::new(
                     insect_token_effect(),
@@ -668,7 +668,7 @@ fn push_natural_token_batch(
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
     }
 }
 
@@ -1909,11 +1909,11 @@ fn fenced_session_uses_the_captured_entry_when_its_source_id_is_reused() {
         "Original source".to_string(),
         Zone::Battlefield,
     );
-    state.stack.push_back(StackEntry {
-        id: ObjectId(19_910),
+    state.stack.push_back(StackEntry::new(
+        ObjectId(19_910),
         source_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::ActivatedAbility {
+        PlayerId(0),
+        StackEntryKind::ActivatedAbility {
             source_id,
             ability: Box::new(ResolvedAbility::new(
                 Effect::NoOp,
@@ -1922,7 +1922,7 @@ fn fenced_session_uses_the_captured_entry_when_its_source_id_is_reused() {
                 PlayerId(0),
             )),
         },
-    });
+    ));
     let priority_action = add_non_mana_activated_artifact(&mut state, PlayerId(1));
 
     apply(
@@ -1966,11 +1966,11 @@ fn fenced_session_tears_down_when_resolution_ends_the_game() {
         ObjectId(19_916),
         PlayerId(0),
     );
-    state.stack.push_back(StackEntry {
-        id: ObjectId(19_916),
-        source_id: ObjectId(19_916),
-        controller: PlayerId(0),
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(19_916),
+        ObjectId(19_916),
+        PlayerId(0),
+        StackEntryKind::TriggeredAbility {
             source_id: ObjectId(19_916),
             ability: Box::new(ability),
             condition: None,
@@ -1981,7 +1981,7 @@ fn fenced_session_tears_down_when_resolution_ends_the_game() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     let result = apply(
         &mut state,
@@ -2503,11 +2503,11 @@ fn opponent_trigger_under_recheck(yield_target: Option<YieldTarget>) -> GameStat
     let source = ObjectId(30_301);
     let mut ability = draw_ability(source, PlayerId(1));
     ability.set_test_trigger_source_recursive(2, CardId(77));
-    state.stack.push_back(StackEntry {
-        id: ObjectId(30_302),
-        source_id: source,
-        controller: PlayerId(1),
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(30_302),
+        source,
+        PlayerId(1),
+        StackEntryKind::TriggeredAbility {
             source_id: source,
             ability: Box::new(ability),
             condition: None,
@@ -2518,7 +2518,7 @@ fn opponent_trigger_under_recheck(yield_target: Option<YieldTarget>) -> GameStat
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     if let Some(target) = yield_target {
         state.add_priority_yield(PlayerId(0), target);
     }
@@ -2802,17 +2802,17 @@ fn emit_resolution_halt_settles_priority_and_emits_event() {
     state.priority_passes.insert(PlayerId(1));
     // Two entries share source 7 (must dedup to one), one distinct source 3.
     for (entry_id, source) in [(1u64, 7u64), (2, 7), (3, 3)] {
-        state.stack.push_back(StackEntry {
-            id: ObjectId(entry_id),
-            source_id: ObjectId(source),
-            controller: PlayerId(0),
-            kind: StackEntryKind::KeywordAction {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(entry_id),
+            ObjectId(source),
+            PlayerId(0),
+            StackEntryKind::KeywordAction {
                 action: KeywordAction::Crew {
                     vehicle_id: ObjectId(entry_id),
                     paid_creature_ids: Vec::new(),
                 },
             },
-        });
+        ));
     }
 
     let mut result = ActionResult::applied(Vec::new(), state.waiting_for.clone());

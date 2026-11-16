@@ -3614,17 +3614,17 @@ fn bare_spell_resolution_frame(core_type: CoreType, zone: Zone) -> (GameState, O
         object.card_types.core_types.push(core_type);
         object.base_card_types = object.card_types.clone();
     }
-    state.resolving_stack_entry = Some(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        spell,
+        spell,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     state.push_spell_resolution(PendingSpellResolution {
         object_id: spell,
         controller: P0,
@@ -3778,17 +3778,17 @@ fn markerless_rest(rest: TerminalRest, core_type: CoreType, zone: Zone) -> (Game
         object.card_types.core_types.push(core_type);
         object.base_card_types = object.card_types.clone();
     }
-    state.resolving_stack_entry = Some(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        spell,
+        spell,
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     let mut drains = PostReplacementDrainStack::default();
     if matches!(rest, TerminalRest::OwnerlessSweep) {
         drains.install(

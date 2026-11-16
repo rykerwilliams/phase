@@ -504,17 +504,17 @@ fn creature(state: &mut GameState, owner: PlayerId) -> ObjectId {
 
 fn push_spell(state: &mut GameState, controller: PlayerId, root: ResolvedAbility) -> ObjectId {
     let id = root.source_id;
-    state.stack.push_back(StackEntry {
+    state.stack.push_back(StackEntry::new(
         id,
-        source_id: id,
+        id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             ability: Some(Box::new(root)),
             card_id: CardId(id.0),
             casting_variant: Default::default(),
             actual_mana_spent: 0,
         },
-    });
+    ));
     id
 }
 
@@ -1186,11 +1186,11 @@ fn push_trigger(
     effect: Effect,
     trigger_event: Option<GameEvent>,
 ) -> ObjectId {
-    state.stack.push_back(StackEntry {
-        id: ObjectId(id),
-        source_id: source,
-        controller: PlayerId(1),
-        kind: StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(id),
+        source,
+        PlayerId(1),
+        StackEntryKind::TriggeredAbility {
             source_id: source,
             ability: Box::new(node(effect, Vec::new(), source)),
             condition: None,
@@ -1201,7 +1201,7 @@ fn push_trigger(
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     ObjectId(id)
 }
 
@@ -1442,15 +1442,15 @@ fn a_slot_reads_the_root_of_its_own_entry() {
             Vec::new(),
             source,
         )));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(id),
-            source_id: source,
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(id),
+            source,
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
     }
     assert_eq!(
         reach(&state, ObjectId(900))[1].2,
@@ -2709,15 +2709,15 @@ fn a_ward_counter_never_reports_the_targeting_abilitys_source_as_acted_on() {
             (spell, spell)
         } else {
             let pinger = creature(&mut state, PlayerId(0));
-            state.stack.push_back(StackEntry {
-                id: ObjectId(800),
-                source_id: pinger,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(800),
+                pinger,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: pinger,
                     ability: Box::new(node(Effect::NoOp, vec![TargetRef::Object(warded)], pinger)),
                 },
-            });
+            ));
             (pinger, ObjectId(800))
         };
         let ward = push_trigger(
@@ -3246,15 +3246,15 @@ fn a_root_condition_counts_its_own_resolution_as_the_resolver_does() {
     root.condition = Some(condition(
         serde_json::json!({"type": "AbilityUseCountThisTurn", "n": 1}),
     ));
-    state.stack.push_back(StackEntry {
-        id: ObjectId(500),
-        source_id: source,
-        controller: PlayerId(1),
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(500),
+        source,
+        PlayerId(1),
+        StackEntryKind::ActivatedAbility {
             source_id: source,
             ability: Box::new(root),
         },
-    });
+    ));
     assert_eq!(
         reach(&state, ObjectId(500))[0].2,
         vec![TargetRef::Object(aimed)]
@@ -3592,15 +3592,15 @@ fn a_node_that_chooses_from_the_board_below_a_pump_acts_on_nothing() {
         phase_out.optional_targeting = true;
         let mut root = node(first, Vec::new(), source);
         root.sub_ability = Some(Box::new(phase_out));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(950),
-            source_id: source,
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(950),
+            source,
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
         let nodes = reach(&state, ObjectId(950));
         assert!(
             matches!(nodes[1].0, Effect::PhaseOut { .. }) && nodes[1].1.is_empty(),

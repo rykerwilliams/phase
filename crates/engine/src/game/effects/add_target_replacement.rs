@@ -2154,24 +2154,24 @@ mod tests {
         );
         ability.context.triggering_spell =
             Some(ObjectIncarnationRef::from_object(&state.objects[&entering]));
-        state.stack.push_back(StackEntry {
-            id: entering,
-            source_id: entering,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            entering,
+            entering,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(6),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let trigger_id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.resolving_stack_entry = Some(StackEntry {
-            id: trigger_id,
-            source_id: source,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            trigger_id,
+            source,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ability.clone()),
                 condition: None,
@@ -2182,7 +2182,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         let mut events = Vec::new();
         resolve(state, &ability, &mut events).unwrap();
         state.resolving_stack_entry = None;

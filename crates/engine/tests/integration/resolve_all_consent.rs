@@ -90,11 +90,11 @@ fn ability_entry(
     effect: Effect,
     targets: Vec<TargetRef>,
 ) -> StackEntry {
-    StackEntry {
-        id: ObjectId(id),
-        source_id: ObjectId(id),
+    StackEntry::new(
+        ObjectId(id),
+        ObjectId(id),
         controller,
-        kind: StackEntryKind::ActivatedAbility {
+        StackEntryKind::ActivatedAbility {
             source_id: ObjectId(id),
             ability: Box::new(ResolvedAbility::new(
                 effect,
@@ -103,7 +103,7 @@ fn ability_entry(
                 controller,
             )),
         },
-    }
+    )
 }
 
 /// Mirrors the live browser failure: P2 has already passed, P0 holds priority,
@@ -150,11 +150,11 @@ fn browser_partial_priority_equip_state() -> (GameState, ObjectId, ObjectId) {
         creature_object.card_types.core_types = vec![CoreType::Creature];
         creature_object.base_card_types = creature_object.card_types.clone();
     }
-    state.stack.push_back(StackEntry {
-        id: ObjectId(461),
-        source_id: equipment,
-        controller: P2,
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(461),
+        equipment,
+        P2,
+        StackEntryKind::ActivatedAbility {
             source_id: equipment,
             ability: Box::new(ResolvedAbility::new(
                 Effect::Attach {
@@ -169,7 +169,7 @@ fn browser_partial_priority_equip_state() -> (GameState, ObjectId, ObjectId) {
                 P2,
             )),
         },
-    });
+    ));
     (state, equipment, creature)
 }
 
@@ -1425,15 +1425,15 @@ fn queued_response_and_candidate_keep_the_frozen_submitter_after_control_changes
 #[test]
 fn rotated_three_player_consent_runs_through_the_shared_session() {
     let mut state = GameState::new(FormatConfig::free_for_all(), 3, 49);
-    let entry = StackEntry {
-        id: ObjectId(1),
-        source_id: ObjectId(1),
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    let entry = StackEntry::new(
+        ObjectId(1),
+        ObjectId(1),
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: ObjectId(1),
             ability: Box::new(ResolvedAbility::new(Effect::NoOp, vec![], ObjectId(1), P0)),
         },
-    };
+    );
     state.stack.push_back(entry);
     let epoch = begin(&mut state);
 
@@ -1628,14 +1628,16 @@ fn ready_state_transport_materializes_each_grantors_frozen_revoke() {
 
 #[test]
 fn ready_consent_collapses_the_safe_prefix_before_a_stack_growing_resolution() {
-    let entry = |id, effect| StackEntry {
-        id: ObjectId(id),
-        source_id: ObjectId(id),
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
-            source_id: ObjectId(id),
-            ability: Box::new(ResolvedAbility::new(effect, vec![], ObjectId(id), P0)),
-        },
+    let entry = |id, effect| {
+        StackEntry::new(
+            ObjectId(id),
+            ObjectId(id),
+            P0,
+            StackEntryKind::ActivatedAbility {
+                source_id: ObjectId(id),
+                ability: Box::new(ResolvedAbility::new(effect, vec![], ObjectId(id), P0)),
+            },
+        )
     };
     let mut state = GameState::new_two_player(48);
     state.waiting_for = WaitingFor::Priority { player: P0 };
@@ -2429,14 +2431,16 @@ fn recovery_of_an_incoherent_latch_re_derives_the_ready_era_slots() {
 /// the stack when it resolves, which is exactly what stops the proof — see
 /// `ready_consent_collapses_the_safe_prefix_before_a_stack_growing_resolution`.
 fn proof_stopping_ready_state() -> GameState {
-    let entry = |id, effect| StackEntry {
-        id: ObjectId(id),
-        source_id: ObjectId(id),
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
-            source_id: ObjectId(id),
-            ability: Box::new(ResolvedAbility::new(effect, vec![], ObjectId(id), P0)),
-        },
+    let entry = |id, effect| {
+        StackEntry::new(
+            ObjectId(id),
+            ObjectId(id),
+            P0,
+            StackEntryKind::ActivatedAbility {
+                source_id: ObjectId(id),
+                ability: Box::new(ResolvedAbility::new(effect, vec![], ObjectId(id), P0)),
+            },
+        )
     };
     let mut state = GameState::new_two_player(48);
     state.waiting_for = WaitingFor::Priority { player: P0 };

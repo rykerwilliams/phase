@@ -165,11 +165,11 @@ fn debug_row_with(printing: &Option<SharedPrinting>) -> DebugLibraryCardView {
 fn triggered_entry(source: ObjectId, context: TriggerSourceContext) -> StackEntry {
     let mut ability = ResolvedAbility::new(Effect::NoOp, vec![], source, PlayerId(0));
     ability.trigger_source = Some(context);
-    StackEntry {
-        id: ObjectId(600),
-        source_id: source,
-        controller: PlayerId(0),
-        kind: StackEntryKind::TriggeredAbility {
+    StackEntry::new(
+        ObjectId(600),
+        source,
+        PlayerId(0),
+        StackEntryKind::TriggeredAbility {
             source_id: source,
             ability: Box::new(ability),
             condition: None,
@@ -180,7 +180,7 @@ fn triggered_entry(source: ObjectId, context: TriggerSourceContext) -> StackEntr
             die_result: None,
             provenance: None,
         },
-    }
+    )
 }
 
 /// A state with one stack trigger whose context carries `printing` and `power`.
@@ -500,15 +500,15 @@ fn persisted_state_keeps_every_printing() {
     let context = context_with(&state, id, &Some(s2()), 2);
     let mut ability = ResolvedAbility::new(Effect::NoOp, vec![], id, PlayerId(0));
     ability.trigger_source = Some(context);
-    state.stack.push_back(StackEntry {
-        id: ObjectId(600),
-        source_id: id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::ActivatedAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(600),
+        id,
+        PlayerId(0),
+        StackEntryKind::ActivatedAbility {
             source_id: id,
             ability: Box::new(ability),
         },
-    });
+    ));
 
     let wire = serde_json::to_value(&state).unwrap();
     let text = wire.to_string();

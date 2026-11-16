@@ -3481,17 +3481,17 @@ mod tests {
             empty_effect(source_id),
             ManaCost::generic(1),
         )));
-        state.stack.push_back(StackEntry {
-            id: source_id,
+        state.stack.push_back(StackEntry::new(
             source_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+            source_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(0),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     #[test]
@@ -4826,17 +4826,17 @@ mod tests {
         );
 
         use crate::types::ability::KeywordAction;
-        state.stack.push_back(StackEntry {
-            id: ObjectId(100),
-            source_id: land,
-            controller: PlayerId(0),
-            kind: StackEntryKind::KeywordAction {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(100),
+            land,
+            PlayerId(0),
+            StackEntryKind::KeywordAction {
                 action: KeywordAction::Crew {
                     vehicle_id: land,
                     paid_creature_ids: Vec::new(),
                 },
             },
-        });
+        ));
         assert!(
             super::auto_pass_recommended(&state, &actions),
             "Existing frontend recommendation keeps the own-stack shortcut"
@@ -5707,17 +5707,17 @@ mod tests {
             "Opponent Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: opp_spell,
-            source_id: opp_spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            opp_spell,
+            opp_spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(900),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let flat = super::flat_priority_actions(&state);
 
@@ -7859,11 +7859,11 @@ mod tests {
             PlayerId(1),
         );
         ability.set_test_trigger_source_recursive(2, CardId(77));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(600),
-            source_id: source,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(600),
+            source,
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ability),
                 condition: None,
@@ -7874,7 +7874,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         // A meaningful action keeps auto-pass OFF absent a yield (reach-guard:
         // proves the yield is what flips the result).
         let actions = vec![GameAction::PlayLand {
@@ -7918,11 +7918,11 @@ mod tests {
                 controller,
             );
             ability.set_test_trigger_source_recursive(2, CardId(77));
-            state.stack.push_back(StackEntry {
-                id: ObjectId(600),
-                source_id: source,
+            state.stack.push_back(StackEntry::new(
+                ObjectId(600),
+                source,
                 controller,
-                kind: StackEntryKind::TriggeredAbility {
+                StackEntryKind::TriggeredAbility {
                     source_id: source,
                     ability: Box::new(ability),
                     condition: None,
@@ -7933,7 +7933,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             state
         };
         let own_top = trigger_top(PlayerId(0));
@@ -8053,17 +8053,17 @@ mod tests {
         // gate is empty-stack-only (disjoint from the CR 117.3d yield short-circuit
         // below), so it must not fire here. Reverting the `is_empty()` guard flips
         // this to `false`.
-        state.stack.push_back(StackEntry {
-            id: ObjectId(600),
-            source_id: ObjectId(600),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(600),
+            ObjectId(600),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.phase_stops.insert(
             PlayerId(0),
             vec![PhaseStop {
@@ -8147,17 +8147,17 @@ mod tests {
             state.active_player = P0;
             state.priority_player = P0;
             state.waiting_for = WaitingFor::Priority { player: P0 };
-            state.stack.push_back(StackEntry {
-                id: ObjectId(900),
-                source_id: ObjectId(901),
-                controller: P0,
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(900),
+                ObjectId(901),
+                P0,
+                StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
 
         // Reach-guard: the {G} instant is genuinely castable, so absent the hoist
@@ -8203,17 +8203,17 @@ mod tests {
             state.priority_player = P0;
             state.waiting_for = WaitingFor::Priority { player: P0 };
             // Your own instant already on the stack (controller P0).
-            state.stack.push_back(StackEntry {
-                id: ObjectId(900),
-                source_id: ObjectId(901),
-                controller: P0,
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(900),
+                ObjectId(901),
+                P0,
+                StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
 
         // Reach-guard: another castable instant remains in hand, so rung-7
@@ -8257,17 +8257,17 @@ mod tests {
             state.priority_player = P0;
             state.waiting_for = WaitingFor::Priority { player: P0 };
             // OPPONENT's spell on top (controller P1).
-            state.stack.push_back(StackEntry {
-                id: ObjectId(900),
-                source_id: ObjectId(901),
-                controller: P1,
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(900),
+                ObjectId(901),
+                P1,
+                StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
 
         // Reach-guard: the instant is feasibly castable, so the `false` below is
@@ -8294,17 +8294,17 @@ mod tests {
     fn auto_pass_false_for_opponent_spell_on_top_with_meaningful_action() {
         let mut state = setup_priority();
         state.phase = Phase::PreCombatMain;
-        state.stack.push_back(StackEntry {
-            id: ObjectId(600),
-            source_id: ObjectId(601),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(600),
+            ObjectId(601),
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let src = create_nonmana_activated_source(&mut state);
         let actions = vec![
             GameAction::PassPriority,
@@ -8366,17 +8366,17 @@ mod tests {
         // Own spell on top of the stack: the own-top standing pass
         // (`priority::standing_priority_pass`) flips that hold to a PASS,
         // outranking the meaningful-action hold below.
-        state.stack.push_back(StackEntry {
-            id: ObjectId(900),
-            source_id: ObjectId(901),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(900),
+            ObjectId(901),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         assert!(
             super::auto_pass_recommended(&state, &actions),
             "G3 hoist: own spell on top outranks the meaningful-action hold → auto-pass fires"

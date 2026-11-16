@@ -265,15 +265,15 @@ mod tests {
         let mut events = Vec::new();
         push_to_stack(
             &mut state,
-            StackEntry {
-                id: ObjectId(100),
+            StackEntry::new(
+                ObjectId(100),
                 source_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id,
                     ability: Box::new(ability),
                 },
-            },
+            ),
             &mut events,
         );
 

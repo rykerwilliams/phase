@@ -137,17 +137,17 @@ fn deflecting_swat_retargets_opponent_spell_on_stack() {
         let bolt_obj = runner.state_mut().objects.get_mut(&bolt_id).unwrap();
         bolt_obj.card_types.core_types = vec![CoreType::Instant];
     }
-    runner.state_mut().stack.push_back(StackEntry {
-        id: bolt_id,
-        source_id: bolt_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        bolt_id,
+        bolt_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: Some(Box::new(bolt_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     runner.cast(swat).target_objects(&[bolt_id]).commit();
 

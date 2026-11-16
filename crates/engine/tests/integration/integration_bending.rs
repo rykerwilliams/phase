@@ -398,17 +398,17 @@ fn test_mana_payment_finalization() {
     runner
         .state_mut()
         .stack
-        .push_back(engine::types::game_state::StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: P0,
-            kind: engine::types::game_state::StackEntryKind::Spell {
+        .push_back(engine::types::game_state::StackEntry::new(
+            spell_id,
+            spell_id,
+            P0,
+            engine::types::game_state::StackEntryKind::Spell {
                 card_id: CardId(100),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     runner.enter_mana_payment(P0, None);
 
     // Finalize payment with PassPriority
@@ -1068,11 +1068,11 @@ fn test_search_changezone_shuffle_continuation_completes() {
     // Push as triggered ability on the stack
     let entry_id = ObjectId(state.next_object_id);
     state.next_object_id += 1;
-    let entry = engine::types::game_state::StackEntry {
-        id: entry_id,
+    let entry = engine::types::game_state::StackEntry::new(
+        entry_id,
         source_id,
-        controller: P0,
-        kind: engine::types::game_state::StackEntryKind::TriggeredAbility {
+        P0,
+        engine::types::game_state::StackEntryKind::TriggeredAbility {
             source_id,
             ability: Box::new(search_ability),
             condition: None,
@@ -1083,7 +1083,7 @@ fn test_search_changezone_shuffle_continuation_completes() {
             die_result: None,
             provenance: None,
         },
-    };
+    );
     stack::push_to_stack(&mut state, entry, &mut vec![]);
 
     assert_eq!(state.stack.len(), 1, "trigger should be on the stack");
@@ -1443,11 +1443,11 @@ fn test_earthbender_ascension_etb_completes_with_landfall() {
     // Push ETB trigger on the stack
     let entry_id = ObjectId(state.next_object_id);
     state.next_object_id += 1;
-    let entry = engine::types::game_state::StackEntry {
-        id: entry_id,
-        source_id: enchantment_id,
-        controller: P0,
-        kind: engine::types::game_state::StackEntryKind::TriggeredAbility {
+    let entry = engine::types::game_state::StackEntry::new(
+        entry_id,
+        enchantment_id,
+        P0,
+        engine::types::game_state::StackEntryKind::TriggeredAbility {
             source_id: enchantment_id,
             ability: Box::new(animate_ability),
             condition: None,
@@ -1458,7 +1458,7 @@ fn test_earthbender_ascension_etb_completes_with_landfall() {
             die_result: None,
             provenance: None,
         },
-    };
+    );
     stack::push_to_stack(&mut state, entry, &mut vec![]);
 
     // Both players pass → ETB trigger resolves
@@ -2263,11 +2263,11 @@ fn cast_synthetic_earthbend(
 
     let entry_id = ObjectId(state.next_object_id);
     state.next_object_id += 1;
-    let entry = StackEntry {
-        id: entry_id,
+    let entry = StackEntry::new(
+        entry_id,
         source_id,
         controller,
-        kind: StackEntryKind::TriggeredAbility {
+        StackEntryKind::TriggeredAbility {
             source_id,
             ability: Box::new(earthbend_ability),
             condition: None,
@@ -2278,7 +2278,7 @@ fn cast_synthetic_earthbend(
             die_result: None,
             provenance: None,
         },
-    };
+    );
     stack::push_to_stack(state, entry, &mut vec![]);
 
     // Both players pass — trigger resolves: Animate + PutCounter + CreateDelayedTrigger.
@@ -2579,11 +2579,11 @@ fn earthbended_land_returns_tapped_after_exile() {
     );
     let entry_id = ObjectId(runner.state().next_object_id);
     runner.state_mut().next_object_id += 1;
-    let entry = StackEntry {
-        id: entry_id,
-        source_id: exile_source,
-        controller: P0,
-        kind: StackEntryKind::TriggeredAbility {
+    let entry = StackEntry::new(
+        entry_id,
+        exile_source,
+        P0,
+        StackEntryKind::TriggeredAbility {
             source_id: exile_source,
             ability: Box::new(exile_ability),
             condition: None,
@@ -2594,7 +2594,7 @@ fn earthbended_land_returns_tapped_after_exile() {
             die_result: None,
             provenance: None,
         },
-    };
+    );
     stack::push_to_stack(runner.state_mut(), entry, &mut vec![]);
 
     let mut safety = 0;

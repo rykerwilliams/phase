@@ -12394,15 +12394,15 @@ mod tests {
             source,
             PlayerId(0),
         ));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(500),
+            source,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(root),
             },
-        });
+        ));
 
         let local_tail = |index| {
             ResolvedAbility::new(
@@ -22055,27 +22055,29 @@ mod tests {
             ObjectId(5),
             PlayerId(0),
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: ObjectId(20),
-            source_id: ObjectId(5),
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
-                source_id: ObjectId(5),
-                ability: Box::new(ability),
-                condition: None,
-                trigger_event: Some(crate::types::events::GameEvent::ZoneChanged {
-                    object_id: oak,
-                    from: Some(Zone::Exile),
-                    to: Zone::Battlefield,
-                    record: Box::new(record),
-                }),
-                description: None,
-                source_name: String::new(),
-                subject_match_count: None,
-                die_result: None,
-                provenance: None,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(20),
+                ObjectId(5),
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::TriggeredAbility {
+                    source_id: ObjectId(5),
+                    ability: Box::new(ability),
+                    condition: None,
+                    trigger_event: Some(crate::types::events::GameEvent::ZoneChanged {
+                        object_id: oak,
+                        from: Some(Zone::Exile),
+                        to: Zone::Battlefield,
+                        record: Box::new(record),
+                    }),
+                    description: None,
+                    source_name: String::new(),
+                    subject_match_count: None,
+                    die_result: None,
+                    provenance: None,
+                },
+            ));
         state
             .tracked_set_member_origins
             .entry(set)

@@ -637,11 +637,11 @@ mod tests {
         state.waiting_for = WaitingFor::Priority {
             player: PlayerId(0),
         };
-        state.stack.push_back(StackEntry {
-            id: ObjectId(70_001),
-            source_id: ObjectId(70_001),
-            controller: top_controller,
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(70_001),
+            ObjectId(70_001),
+            top_controller,
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(70_001),
                 ability: Box::new(engine::types::ability::ResolvedAbility::new(
                     Effect::NoOp,
@@ -650,7 +650,7 @@ mod tests {
                     top_controller,
                 )),
             },
-        });
+        ));
         let ability_source = create_object(
             &mut state,
             CardId(70_002),
@@ -674,11 +674,11 @@ mod tests {
     }
 
     fn push_no_op_stack_entry(state: &mut GameState, id: u64) {
-        state.stack.push_back(StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(id),
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(id),
+            ObjectId(id),
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(id),
                 ability: Box::new(engine::types::ability::ResolvedAbility::new(
                     Effect::NoOp,
@@ -687,7 +687,7 @@ mod tests {
                     PlayerId(1),
                 )),
             },
-        });
+        ));
     }
 
     /// An optional "you may" NoOp trigger controlled by P1 whose auto-choice
@@ -697,11 +697,11 @@ mod tests {
         let mut ability = ResolvedAbility::new(Effect::NoOp, Vec::new(), ObjectId(id), PlayerId(1));
         ability.optional = true;
         ability.may_trigger_origin = Some(origin.clone());
-        state.stack.push_back(StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(id),
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(id),
+            ObjectId(id),
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(id),
                 ability: Box::new(ability),
                 condition: None,
@@ -712,7 +712,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.set_may_trigger_auto_choice(
             MayTriggerAutoChoiceKey {
                 player: PlayerId(1),

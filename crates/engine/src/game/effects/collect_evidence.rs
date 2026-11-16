@@ -499,17 +499,19 @@ mod tests {
         // StackEntry only; the object's zone remains at its origin (Hand)
         // until `finalize_cast` commits the Hand→Stack transition.
         let mut events = Vec::new();
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: source_id,
-            source_id,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(100),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                source_id,
+                source_id,
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(100),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let next = handle_choice(
             &mut state,

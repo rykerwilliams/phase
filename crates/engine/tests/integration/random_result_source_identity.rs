@@ -2512,11 +2512,11 @@ fn synthetic_scoped_actor_survives_identity_transfer_without_borrowing_foreign_h
             let carrier_source = context.identity.reference.object_id;
             let mut carrier = ResolvedAbility::new(Effect::NoOp, vec![], carrier_source, P0);
             carrier.set_trigger_source_recursive(context);
-            run.runner.state_mut().resolving_stack_entry = Some(StackEntry {
-                id: ObjectId(900),
-                source_id: carrier_source,
-                controller: P0,
-                kind: StackEntryKind::TriggeredAbility {
+            run.runner.state_mut().resolving_stack_entry = Some(StackEntry::new(
+                ObjectId(900),
+                carrier_source,
+                P0,
+                StackEntryKind::TriggeredAbility {
                     source_id: carrier_source,
                     ability: Box::new(carrier),
                     condition: None,
@@ -2527,7 +2527,7 @@ fn synthetic_scoped_actor_survives_identity_transfer_without_borrowing_foreign_h
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         }
         let mut branch = AbilityDefinition::new(
             AbilityKind::Spell,

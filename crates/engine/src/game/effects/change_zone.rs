@@ -5428,11 +5428,11 @@ mod tests {
             PlayerId(0),
         )
         .sub_ability(move_ability.clone());
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(1000),
-            controller: PlayerId(0),
-            source_id: ObjectId(100),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(1000),
+            ObjectId(100),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(100),
                 ability: Box::new(root),
                 condition: None,
@@ -5443,7 +5443,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let mut events = Vec::new();
         resolve(state, &move_ability, &mut events).unwrap();
@@ -5619,11 +5619,11 @@ mod tests {
             PlayerId(0),
         )
         .sub_ability(move_ability.clone());
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(1000),
-            controller: PlayerId(0),
-            source_id: ObjectId(100),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(1000),
+            ObjectId(100),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(100),
                 ability: Box::new(root),
                 condition: None,
@@ -5634,7 +5634,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
     }
 
     /// CR 603.6a + CR 614.12 (targeted loop): one event puts every target onto
@@ -7731,11 +7731,11 @@ mod tests {
             ObjectId(100),
             PlayerId(0),
         );
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(101),
-            controller: PlayerId(0),
-            source_id: ObjectId(100),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(101),
+            ObjectId(100),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(100),
                 ability: Box::new(ability.clone()),
                 condition: None,
@@ -7746,7 +7746,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         let mut events = Vec::new();
 
         resolve_all(&mut state, &ability, &mut events).unwrap();
@@ -9502,15 +9502,15 @@ mod tests {
             cards.try_into().expect("six library cards");
         state.players[1].library = im::vector![p1_deep, p1_a, p1_b];
         state.players[2].library = im::vector![p2_deep, p2_a, p2_b];
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(950),
-            source_id: ObjectId(903),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(950),
+            ObjectId(903),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(903),
                 ability: Box::new(library_bottom_change_zone_all(ObjectId(903))),
             },
-        });
+        ));
         (state, [p1_a, p1_b, p1_deep, p2_a, p2_b, p2_deep])
     }
 
@@ -10060,11 +10060,11 @@ mod tests {
         // Production resolution pops the stack entry into resolving_stack_entry
         // before EffectZoneChoice pauses; conditional counter evaluation must
         // read the ability from there, not the live stack.
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(101),
-            controller: PlayerId(0),
-            source_id: ObjectId(100),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(101),
+            ObjectId(100),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(100),
                 ability: Box::new(ability.clone()),
                 condition: None,
@@ -10075,7 +10075,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         apply_as_current(
             &mut state,

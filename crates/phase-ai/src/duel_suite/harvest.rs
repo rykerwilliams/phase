@@ -311,17 +311,17 @@ mod tests {
     /// A minimal non-empty stack: contents are irrelevant to `observe`, which only
     /// reads `stack.is_empty()`.
     fn push_stack(state: &mut GameState) {
-        state.stack.push_back(StackEntry {
-            id: ObjectId(9_999),
-            source_id: ObjectId(9_999),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(9_999),
+            ObjectId(9_999),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(9_999),
                 ability: None,
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     /// Row "Snapshots are quiescent" + "Turn-flush semantics": a non-empty-stack

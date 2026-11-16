@@ -585,17 +585,19 @@ fn exile_return_after_destroy_resolution_via_apply() {
         Zone::Stack,
     );
 
-    state.stack.push_back(crate::types::game_state::StackEntry {
-        id: spell_obj,
-        source_id: spell_obj,
-        controller: PlayerId(1),
-        kind: crate::types::game_state::StackEntryKind::Spell {
-            ability: Some(Box::new(destroy_ability)),
-            card_id: CardId(99),
-            casting_variant: crate::types::game_state::CastingVariant::Normal,
-            actual_mana_spent: 0,
-        },
-    });
+    state
+        .stack
+        .push_back(crate::types::game_state::StackEntry::new(
+            spell_obj,
+            spell_obj,
+            PlayerId(1),
+            crate::types::game_state::StackEntryKind::Spell {
+                ability: Some(Box::new(destroy_ability)),
+                card_id: CardId(99),
+                casting_variant: crate::types::game_state::CastingVariant::Normal,
+                actual_mana_spent: 0,
+            },
+        ));
 
     // Resolve the top stack entry
     let mut events = Vec::new();
@@ -826,11 +828,11 @@ fn white_auracite_real_oracle_text_returns_exiled_card() {
     // Push a TriggeredAbility stack entry that mirrors what
     // push_pending_trigger_to_stack would create.
     let stack_id = ObjectId(9_000_000);
-    state.stack.push_back(StackEntry {
-        id: stack_id,
-        source_id: wa_id,
-        controller: PlayerId(0),
-        kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        stack_id,
+        wa_id,
+        PlayerId(0),
+        crate::types::game_state::StackEntryKind::TriggeredAbility {
             source_id: wa_id,
             ability: Box::new(resolved),
             description: Some("When WA enters...".to_string()),
@@ -841,7 +843,7 @@ fn white_auracite_real_oracle_text_returns_exiled_card() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     // Resolve the trigger: WA's target enchantment moves to exile and the
     // ExileLink for UntilSourceLeaves must be created.
@@ -979,22 +981,24 @@ fn haytham_kenway_per_opponent_exile_returns_when_source_leaves() {
 
     // Push and resolve the trigger.
     let stack_id = ObjectId(9_000_001);
-    state.stack.push_back(crate::types::game_state::StackEntry {
-        id: stack_id,
-        source_id: haytham_id,
-        controller: PlayerId(0),
-        kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
-            source_id: haytham_id,
-            ability: Box::new(resolved),
-            description: Some("When Haytham enters...".to_string()),
-            condition: None,
-            trigger_event: None,
-            source_name: String::new(),
-            subject_match_count: None,
-            die_result: None,
-            provenance: None,
-        },
-    });
+    state
+        .stack
+        .push_back(crate::types::game_state::StackEntry::new(
+            stack_id,
+            haytham_id,
+            PlayerId(0),
+            crate::types::game_state::StackEntryKind::TriggeredAbility {
+                source_id: haytham_id,
+                ability: Box::new(resolved),
+                description: Some("When Haytham enters...".to_string()),
+                condition: None,
+                trigger_event: None,
+                source_name: String::new(),
+                subject_match_count: None,
+                die_result: None,
+                provenance: None,
+            },
+        ));
 
     let mut events = Vec::new();
     crate::game::stack::resolve_top(state, &mut events);
@@ -1096,11 +1100,11 @@ fn journey_to_nowhere_two_trigger_oracle_returns_exiled_creature() {
     let mut resolved = build_resolved_from_def(execute_def, journey_id, PlayerId(0));
     resolved.targets = vec![TargetRef::Object(creature_id)];
 
-    state.stack.push_back(StackEntry {
-        id: ObjectId(9_000_001),
-        source_id: journey_id,
-        controller: PlayerId(0),
-        kind: crate::types::game_state::StackEntryKind::TriggeredAbility {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(9_000_001),
+        journey_id,
+        PlayerId(0),
+        crate::types::game_state::StackEntryKind::TriggeredAbility {
             source_id: journey_id,
             ability: Box::new(resolved),
             description: Some("When Journey to Nowhere enters...".to_string()),
@@ -1111,7 +1115,7 @@ fn journey_to_nowhere_two_trigger_oracle_returns_exiled_creature() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
 
     let mut events = Vec::new();
     crate::game::stack::resolve_top(state, &mut events);
@@ -1938,11 +1942,11 @@ mod latch_window {
         ability: ResolvedAbility,
         trigger_event: Option<GameEvent>,
     ) -> StackEntry {
-        StackEntry {
+        StackEntry::new(
             id,
-            source_id: fixture.source,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+            fixture.source,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: fixture.source,
                 ability: Box::new(ability),
                 description: None,
@@ -1953,19 +1957,19 @@ mod latch_window {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     fn activated_entry(fixture: &Fixture, id: ObjectId) -> StackEntry {
-        StackEntry {
+        StackEntry::new(
             id,
-            source_id: fixture.source,
-            controller: P0,
-            kind: StackEntryKind::ActivatedAbility {
+            fixture.source,
+            P0,
+            StackEntryKind::ActivatedAbility {
                 source_id: fixture.source,
                 ability: Box::new(fixture.ability.clone()),
             },
-        }
+        )
     }
 
     fn pending_context(

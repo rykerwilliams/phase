@@ -4739,17 +4739,17 @@ mod tests {
             Zone::Stack,
         );
         state.objects.get_mut(&copy_id).unwrap().is_copy = true;
-        state.stack.push_back(StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            copy_id,
+            copy_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(68_655),
                 ability: None,
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.spells_cast_this_game.insert(PlayerId(0), u32::MAX);
         let cast = ResolvedAbility::new(
             Effect::CastFromZone {
@@ -4865,15 +4865,15 @@ mod tests {
         // stashed in `state.resolving_stack_entry`, and the self-move re-latch reads
         // it to record that the resolving ability moved its OWN source. Without this
         // (as in production) the relatch cannot fire.
-        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry {
-            id: siege_id,
-            source_id: siege_id,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry::new(
+            siege_id,
+            siege_id,
+            PlayerId(0),
+            crate::types::game_state::StackEntryKind::ActivatedAbility {
                 source_id: siege_id,
                 ability: Box::new(ability.clone()),
             },
-        });
+        ));
 
         let mut events = Vec::new();
         zones::move_to_zone(&mut state, siege_id, Zone::Exile, &mut events);

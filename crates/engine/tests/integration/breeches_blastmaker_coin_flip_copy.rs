@@ -283,17 +283,17 @@ fn setup_breeches_runtime(seed: u64) -> (GameState, ObjectId, ObjectId) {
         obj.card_types.core_types.push(CoreType::Instant);
         obj.mana_cost = ManaCost::generic(3);
     }
-    state.stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(3),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 3,
         },
-    });
+    ));
     state.current_trigger_event = Some(GameEvent::SpellCast {
         controller: PlayerId(0),
         object_id: spell,

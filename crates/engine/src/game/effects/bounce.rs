@@ -748,17 +748,17 @@ mod tests {
             "Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Bounce {
@@ -798,17 +798,17 @@ mod tests {
             "Flashback Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Flashback,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Bounce {
@@ -856,11 +856,11 @@ mod tests {
             "Stack Ability".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: stack_id,
+        state.stack.push_back(StackEntry::new(
+            stack_id,
             source_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -879,7 +879,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::Bounce {

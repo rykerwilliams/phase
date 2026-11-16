@@ -1124,11 +1124,11 @@ fn scenario_very_hard_wasm_passes_on_redundant_removal() {
         state.active_player = P0;
         state.priority_player = P0;
         state.waiting_for = WaitingFor::Priority { player: P0 };
-        state.stack.push_back(StackEntry {
-            id: ObjectId(301),
-            source_id: ObjectId(300),
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(301),
+            ObjectId(300),
+            P0,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::DealDamage {
                         amount: QuantityExpr::Fixed { value: 3 },
@@ -1144,7 +1144,7 @@ fn scenario_very_hard_wasm_passes_on_redundant_removal() {
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     let config = create_config(AiDifficulty::VeryHard, Platform::Wasm);

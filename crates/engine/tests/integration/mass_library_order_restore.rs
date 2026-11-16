@@ -98,15 +98,15 @@ fn real_single_owner_mass_library_order_state(
         ObjectId(900),
         PlayerId(0),
     );
-    state.resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(901),
-        source_id: ability.source_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::ActivatedAbility {
+    state.resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(901),
+        ability.source_id,
+        PlayerId(0),
+        StackEntryKind::ActivatedAbility {
             source_id: ability.source_id,
             ability: Box::new(ability.clone()),
         },
-    });
+    ));
 
     resolve_all(&mut state, &ability, &mut Vec::new())
         .expect("production ChangeZoneAll opens a mass ordering prompt");

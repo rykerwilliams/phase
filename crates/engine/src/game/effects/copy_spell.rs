@@ -222,12 +222,7 @@ pub fn resolve(
     // CR 707.10 / CR 707.10b: spell copies source themselves; ability copies
     // have the same source as the original ability.
     let copy_source_id = stack_entry_source_id_for_copy(&copy_kind, copy_id);
-    let copy_entry = StackEntry {
-        id: copy_id,
-        source_id: copy_source_id,
-        controller: copy_controller,
-        kind: copy_kind,
-    };
+    let copy_entry = StackEntry::new(copy_id, copy_source_id, copy_controller, copy_kind);
 
     // CR 707.10: Capture the copied spell's card id before the entry is moved
     // onto the stack. Only spell copies emit `SpellCopied` — copying an
@@ -907,17 +902,17 @@ fn stack_entry_from_exiled_spell_object(
     let mut resolved = build_resolved_from_def(&ability_def, object_id, controller);
     // CR 707.12: a copy of a card declares only the targets chosen for it.
     resolved.start_target_record_recursive();
-    Some(StackEntry {
-        id: object_id,
-        source_id: object_id,
+    Some(StackEntry::new(
+        object_id,
+        object_id,
         controller,
-        kind: StackEntryKind::Spell {
+        StackEntryKind::Spell {
             card_id,
             ability: Some(Box::new(resolved)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    })
+    ))
 }
 
 fn spell_ability_definition(abilities: &[AbilityDefinition]) -> Option<AbilityDefinition> {
@@ -1128,17 +1123,17 @@ mod tests {
     ) {
         let obj = GameObject::new(obj_id, card_id, owner, name.to_string(), Zone::Stack);
         state.objects.insert(obj_id, obj);
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: owner,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            owner,
+            StackEntryKind::Spell {
                 card_id,
                 ability: Some(Box::new(ability)),
                 casting_variant: variant,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     #[test]
@@ -1270,11 +1265,11 @@ mod tests {
             });
             // A hostile sibling stack entry whose `source_id` equals the
             // departed spell's id — must not be mistaken for it.
-            state.stack.push_back(StackEntry {
-                id: sibling_entry_id,
-                source_id: spell_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                sibling_entry_id,
+                spell_id,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: krark_id,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -1290,7 +1285,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
 
             let ability = ResolvedAbility::new(
                 Effect::CopySpell {
@@ -1484,11 +1479,11 @@ mod tests {
             im::HashMap::from_iter([(
                 1,
                 DepartedStackSpell {
-                    entry: StackEntry {
-                        id: ObjectId(99),
-                        source_id: spell_id,
-                        controller: PlayerId(0),
-                        kind: StackEntryKind::Spell {
+                    entry: StackEntry::new(
+                        ObjectId(99),
+                        spell_id,
+                        PlayerId(0),
+                        StackEntryKind::Spell {
                             card_id: CardId(1),
                             ability: Some(Box::new(ResolvedAbility {
                                 targets: vec![TargetRef::Player(PlayerId(1))],
@@ -1497,7 +1492,7 @@ mod tests {
                             casting_variant: CastingVariant::Normal,
                             actual_mana_spent: 0,
                         },
-                    },
+                    ),
                     object: Box::new(GameObject::new(
                         spell_id,
                         CardId(1),
@@ -1517,11 +1512,11 @@ mod tests {
         let mut resolving_ability =
             ResolvedAbility::new(Effect::NoOp, vec![], krark_id, PlayerId(0));
         resolving_ability.context.triggering_spell = Some(ObjectIncarnationRef::of(spell_id, 1));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(98),
-            source_id: krark_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(98),
+            krark_id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: krark_id,
                 ability: Box::new(resolving_ability),
                 condition: None,
@@ -1532,7 +1527,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::CopySpell {
@@ -1594,11 +1589,11 @@ mod tests {
         let mut resolving_ability =
             ResolvedAbility::new(Effect::NoOp, vec![], krark_id, PlayerId(0));
         resolving_ability.context.triggering_spell = Some(ObjectIncarnationRef::of(spell_id, 3));
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(98),
-            source_id: krark_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(98),
+            krark_id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: krark_id,
                 ability: Box::new(resolving_ability),
                 condition: None,
@@ -1609,7 +1604,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let ability = ResolvedAbility::new(
             Effect::CopySpell {
@@ -1657,11 +1652,11 @@ mod tests {
         );
         state.objects.insert(spell_id, obj);
         let record = |target: PlayerId| DepartedStackSpell {
-            entry: StackEntry {
-                id: ObjectId(99),
-                source_id: spell_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::Spell {
+            entry: StackEntry::new(
+                ObjectId(99),
+                spell_id,
+                PlayerId(0),
+                StackEntryKind::Spell {
                     card_id: CardId(1),
                     ability: Some(Box::new(ResolvedAbility {
                         targets: vec![TargetRef::Player(target)],
@@ -1670,7 +1665,7 @@ mod tests {
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            },
+            ),
             object: Box::new(GameObject::new(
                 spell_id,
                 CardId(1),
@@ -2558,11 +2553,11 @@ mod tests {
             Zone::Stack,
         );
         state.objects.insert(obj_id, obj);
-        state.stack.push_back(StackEntry {
-            id: obj_id,
-            source_id: obj_id,
-            controller: owner,
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            obj_id,
+            obj_id,
+            owner,
+            StackEntryKind::TriggeredAbility {
                 source_id: obj_id,
                 ability: Box::new(ability),
                 condition: None,
@@ -2573,7 +2568,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
     }
 
     /// CR 702.153a (Casualty): When another trigger sits between the original
@@ -3003,15 +2998,15 @@ mod tests {
         );
         draw_resolved.chosen_x = Some(2);
 
-        state.stack.push_back(StackEntry {
-            id: ObjectId(100),
-            source_id: source_creature,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(100),
+            source_creature,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source_creature,
                 ability: Box::new(draw_resolved),
             },
-        });
+        ));
 
         state.current_trigger_event = Some(GameEvent::AbilityActivated {
             player_id: PlayerId(0),
@@ -3091,15 +3086,15 @@ mod tests {
             .clone();
         push_to_stack(
             &mut state,
-            StackEntry {
-                id: ObjectId(100),
+            StackEntry::new(
+                ObjectId(100),
                 source_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id,
                     ability: Box::new(build_resolved_from_def(&definition, source_id, PlayerId(0))),
                 },
-            },
+            ),
             &mut events,
         );
         transform_permanent(&mut state, source_id, &mut events)
@@ -3160,15 +3155,15 @@ mod tests {
             basalt,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: ObjectId(100),
-            source_id: basalt,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(100),
+            basalt,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: basalt,
                 ability: Box::new(untap_basalt),
             },
-        });
+        ));
         state.current_trigger_event = Some(GameEvent::AbilityActivated {
             player_id: PlayerId(0),
             source_id: basalt,
@@ -3236,15 +3231,15 @@ mod tests {
         );
         draw_resolved.chosen_x = Some(2);
 
-        state.stack.push_back(StackEntry {
-            id: ObjectId(100),
-            source_id: source_creature,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(100),
+            source_creature,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: source_creature,
                 ability: Box::new(draw_resolved),
             },
-        });
+        ));
 
         state.current_trigger_event = Some(GameEvent::AbilityActivated {
             player_id: PlayerId(0),
@@ -3289,26 +3284,28 @@ mod tests {
     fn triggering_activation_names_the_activations_own_entry() {
         let mut state = GameState::new_two_player(42);
         let source = ObjectId(10);
-        let activated = |id| StackEntry {
-            id: ObjectId(id),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
-                source_id: source,
-                ability: Box::new(ResolvedAbility::new(
-                    Effect::NoOp,
-                    vec![],
-                    source,
-                    PlayerId(0),
-                )),
-            },
+        let activated = |id| {
+            StackEntry::new(
+                ObjectId(id),
+                source,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(ResolvedAbility::new(
+                        Effect::NoOp,
+                        vec![],
+                        source,
+                        PlayerId(0),
+                    )),
+                },
+            )
         };
         state.stack.push_back(activated(100));
-        state.stack.push_back(StackEntry {
-            id: ObjectId(101),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(101),
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -3324,7 +3321,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.stack.push_back(activated(102));
         let activation = |stack_entry| GameEvent::AbilityActivated {
             player_id: PlayerId(0),
@@ -3423,15 +3420,15 @@ mod tests {
         );
         gogo_ability.cant_be_copied = true;
 
-        state.stack.push_back(StackEntry {
-            id: ObjectId(40),
-            source_id: gogo_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(40),
+            gogo_id,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: gogo_id,
                 ability: Box::new(gogo_ability),
             },
-        });
+        ));
 
         let copy_gogo = ResolvedAbility::new(
             Effect::CopySpell {
@@ -3449,15 +3446,15 @@ mod tests {
             other_id,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: ObjectId(41),
-            source_id: other_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(41),
+            other_id,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: other_id,
                 ability: Box::new(copy_gogo),
             },
-        });
+        ));
 
         let mut events = Vec::new();
         crate::game::stack::resolve_top(&mut state, &mut events);
@@ -3698,11 +3695,11 @@ mod tests {
             hope_id,
             PlayerId(0),
         );
-        state.stack.push_back(StackEntry {
-            id: hope_trigger_entry,
-            source_id: hope_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            hope_trigger_entry,
+            hope_id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: hope_id,
                 ability: Box::new(hope_trigger),
                 condition: None,
@@ -3713,12 +3710,12 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
-        state.stack.push_back(StackEntry {
-            id: ObjectId(31),
-            source_id: ObjectId(31),
-            controller: PlayerId(1),
-            kind: StackEntryKind::TriggeredAbility {
+        ));
+        state.stack.push_back(StackEntry::new(
+            ObjectId(31),
+            ObjectId(31),
+            PlayerId(1),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(31),
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -3737,7 +3734,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         let gogo_entry = ObjectId(40);
         let gogo_target_filter = TargetFilter::StackAbility {
@@ -3768,15 +3765,15 @@ mod tests {
             PlayerId(0),
         );
         gogo_copy.repeat_for = Some(QuantityExpr::Fixed { value: 2 });
-        state.stack.push_back(StackEntry {
-            id: gogo_entry,
-            source_id: gogo_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            gogo_entry,
+            gogo_id,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: gogo_id,
                 ability: Box::new(gogo_copy),
             },
-        });
+        ));
 
         let mut events = Vec::new();
         crate::game::stack::resolve_top(&mut state, &mut events);
@@ -4530,17 +4527,17 @@ mod tests {
         obj.base_loyalty = Some(3);
         obj.loyalty = Some(3);
         state.objects.insert(ObjectId(10), obj);
-        state.stack.push_back(StackEntry {
-            id: ObjectId(10),
-            source_id: ObjectId(10),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(10),
+            ObjectId(10),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(original)),
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let copy_ability = ResolvedAbility::new(
             Effect::CopySpell {

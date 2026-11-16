@@ -10370,17 +10370,17 @@ mod tests {
         if let Some(obj) = state.objects.get_mut(&ss_id) {
             obj.keywords.push(Keyword::SplitSecond);
         }
-        state.stack.push_back(StackEntry {
-            id: ss_id,
-            source_id: ss_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ss_id,
+            ss_id,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(3),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 3,
             },
-        });
+        ));
 
         state.waiting_for = WaitingFor::Priority { player: p0 };
         state.priority_player = p0;

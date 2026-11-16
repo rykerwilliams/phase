@@ -6365,11 +6365,11 @@ mod tests {
     use crate::types::game_state::{PendingContinuation, StackEntry, StackEntryKind};
 
     fn carrier_entry(id: ObjectId, source: ObjectId, controller: PlayerId) -> StackEntry {
-        StackEntry {
+        StackEntry::new(
             id,
-            source_id: source,
+            source,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -6378,7 +6378,7 @@ mod tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     /// Install a resolution carrier for `source`'s occurrence, as

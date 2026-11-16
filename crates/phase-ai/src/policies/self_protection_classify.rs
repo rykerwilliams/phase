@@ -1489,17 +1489,17 @@ mod tests {
             spell_id,
             opp,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: opp,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            opp,
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         assert!(!any_land_sacrifice_protection_payoff(
             &state,
@@ -1550,17 +1550,17 @@ mod tests {
             spell_id,
             opp,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: opp,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            opp,
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         assert!(!any_land_sacrifice_protection_payoff(
             &state,
@@ -1610,17 +1610,17 @@ mod tests {
             spell_id,
             opp,
         );
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: opp,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            opp,
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         assert!(any_land_sacrifice_protection_payoff(
             &state,
@@ -1697,17 +1697,17 @@ mod tests {
             .then_some(vec![TargetRef::Object(recipient)])
             .unwrap_or_default();
         let ability = ResolvedAbility::new(effect, targets, source_id, opponent);
-        state.stack.push_back(StackEntry {
-            id: source_id,
+        state.stack.push_back(StackEntry::new(
             source_id,
-            controller: opponent,
-            kind: StackEntryKind::Spell {
+            source_id,
+            opponent,
+            StackEntryKind::Spell {
                 card_id: CardId(99),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     #[test]
@@ -1858,17 +1858,17 @@ mod tests {
             aura_id,
             opponent,
         );
-        state.stack.push_back(StackEntry {
-            id: aura_id,
-            source_id: aura_id,
-            controller: opponent,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            aura_id,
+            aura_id,
+            opponent,
+            StackEntryKind::Spell {
                 card_id: CardId(88),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let effect = grant_effect(Some(TargetFilter::SelfRef), None, Keyword::Shroud);
 
         assert_eq!(
@@ -2863,17 +2863,17 @@ mod tests {
             );
             ability.chosen_target_slots = ChosenTargetSlots::Recorded(chosen.clone());
             let mut board = state.clone();
-            board.stack.push_back(StackEntry {
-                id: aura_id,
-                source_id: aura_id,
-                controller: opponent,
-                kind: StackEntryKind::Spell {
+            board.stack.push_back(StackEntry::new(
+                aura_id,
+                aura_id,
+                opponent,
+                StackEntryKind::Spell {
                     card_id: CardId(88),
                     ability: Some(Box::new(ability)),
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
             for grant in [
                 DefensiveGrant::CantBeTargeted,
                 DefensiveGrant::HexproofFrom(HexproofFilter::Color(ManaColor::Blue)),

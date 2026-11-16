@@ -291,17 +291,17 @@ fn undying_malice_cast_in_response_to_edict_on_stack() {
         let edict_obj = runner.state_mut().objects.get_mut(&edict_id).unwrap();
         edict_obj.card_types.core_types = vec![CoreType::Instant];
     }
-    runner.state_mut().stack.push_back(StackEntry {
-        id: edict_id,
-        source_id: edict_id,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        edict_id,
+        edict_id,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(9001),
             ability: Some(Box::new(edict_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Hand P0 the priority window to respond.
     runner.state_mut().priority_player = P0;

@@ -174,17 +174,17 @@ fn kodama_triggers_on_forest_etb_with_resolving_stack_entry_stashed() {
 
     let mut events = Vec::new();
     move_to_zone(runner.state_mut(), forest, Zone::Battlefield, &mut events);
-    runner.state_mut().resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(9999),
-        source_id: ObjectId(9998),
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(9999),
+        ObjectId(9998),
+        P0,
+        StackEntryKind::Spell {
             card_id: engine::types::identifiers::CardId(9998),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
     runner
         .state_mut()
         .objects

@@ -21776,7 +21776,7 @@ impl ActionDisposition {
 pub struct StackEntry {
     pub id: ObjectId,
     pub source_id: ObjectId,
-    pub controller: PlayerId,
+    controller: PlayerId,
     pub kind: StackEntryKind,
 }
 
@@ -21807,6 +21807,49 @@ pub struct ResolutionSourceRelatch {
 }
 
 impl StackEntry {
+    /// CR 112.2: "A spell's controller is, by default, the player who put it on
+    /// the stack." The single PUBLIC construction authority for that field.
+    ///
+    /// Arguments are in DECLARATION ORDER (`id`, `source_id`, `controller`,
+    /// `kind`) so a literal rewrites positionally, which is what keeps this
+    /// phase's sweep mechanical and what the diff-equivalence check asserts.
+    ///
+    /// NOT the single RUNTIME construction authority, and that is a limit rather
+    /// than an oversight: `StackEntry`'s derived `Deserialize` expands inside
+    /// this module, where the field's privacy does not bind, so a decoded
+    /// payload assigns the field without passing through here. Closing that is
+    /// DEFERRED(phase 4) — the persisted-restore refusal and the replay-journal
+    /// kind<->controller gate. `ActiveLibrarySearch` in this file shows the
+    /// shape that closes it (a `*Wire` struct plus a hand-written
+    /// `impl Deserialize` routing through the constructor); adopting it here
+    /// would change how a serialized payload is admitted, which this phase is
+    /// out of bounds for.
+    ///
+    /// Infallible BY DESIGN. The kind<->controller agreement is an invariant, and
+    /// DEFERRED(phase 4) owns it at the write authority and at the two admission
+    /// boundaries. A fallible constructor here would push an error return into
+    /// every call site — judgement this phase is chartered to carry none of.
+    ///
+    /// DEFERRED(phase 3): the controllerless sibling. Phase 3 creates the second
+    /// constructor that takes the combat-damage payload directly and is the only
+    /// way to produce an absent controller. Its spelling is already declared, in
+    /// `PUSH_AUTHORITY_NEEDLES` in
+    /// `crates/engine/tests/integration/stack_entry_controller_classification_census.rs`,
+    /// so THIS constructor must not take that name.
+    pub fn new(
+        id: ObjectId,
+        source_id: ObjectId,
+        controller: PlayerId,
+        kind: StackEntryKind,
+    ) -> Self {
+        StackEntry {
+            id,
+            source_id,
+            controller,
+            kind,
+        }
+    }
+
     /// Access the resolved ability for this stack entry (immutable).
     /// Returns `None` for permanent spells with no spell-level effect, for
     /// `KeywordAction` entries which carry a typed payload instead of a
@@ -42705,11 +42748,11 @@ mod tests {
             }],
             resume_after_ordering: None,
         });
-        state.stack.push_back(StackEntry {
-            id: ObjectId(9_003),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(9_003),
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -42728,7 +42771,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state
             .stack_trigger_firings
             .insert(ObjectId(9_003), TriggerFiring::Ordinary);
@@ -44290,11 +44333,11 @@ mod tests {
             "Triggered carrier source".to_string(),
             Zone::Battlefield,
         );
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(9_103),
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(9_103),
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -44313,7 +44356,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.resolving_trigger_firing = Some(TriggerFiring::Ordinary);
         state
     }
@@ -45992,17 +46035,17 @@ mod tests {
     }
 
     fn owed_final_part_spell_carrier(id: ObjectId) -> StackEntry {
-        StackEntry {
+        StackEntry::new(
             id,
-            source_id: id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+            id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(id.0),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        }
+        )
     }
 
     fn owed_final_part_state(carrier: Option<StackEntry>, spell: ObjectId) -> GameState {
@@ -46037,11 +46080,11 @@ mod tests {
     #[test]
     fn an_owed_final_part_that_names_no_installed_spell_carrier_is_rejected_on_decode() {
         let spell = ObjectId(4_201);
-        let activated = StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        let activated = StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: spell,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -46050,7 +46093,7 @@ mod tests {
                     PlayerId(0),
                 )),
             },
-        };
+        );
         let incoherent = [
             ("no carrier", owed_final_part_state(None, spell)),
             (
@@ -47417,15 +47460,15 @@ mod tests {
     /// continuation (a resolution-frame owner, not a stack sub-chain).
     fn pinned_stack_and_parked_state(ability: ResolvedAbility) -> GameState {
         let mut state = GameState::default();
-        state.stack.push_back(StackEntry {
-            id: ObjectId(6),
-            source_id: ObjectId(7),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(6),
+            ObjectId(7),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(7),
                 ability: Box::new(ability.clone()),
             },
-        });
+        ));
         let pending = PendingContinuation::new(Box::new(ability), &state);
         state.park_ability_continuation(pending);
         state
@@ -47617,15 +47660,15 @@ mod tests {
         ability.source_incarnation = Some(3);
         ability.target_incarnations = vec![ObjectIncarnationRef::of(ObjectId(8), 4)];
         ability.target_pins = vec![Some(ObjectIncarnationRef::of(ObjectId(8), 5))];
-        let entry = StackEntry {
-            id: ObjectId(6),
-            source_id: ObjectId(7),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        let entry = StackEntry::new(
+            ObjectId(6),
+            ObjectId(7),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(7),
                 ability: Box::new(ability),
             },
-        };
+        );
 
         let fence = StackResolutionEntryFence::capture(&entry);
         assert_eq!(fence.entry_id, ObjectId(6));
@@ -47681,15 +47724,15 @@ mod tests {
             Some(ObjectIncarnationRef::of(a, 5)),
             Some(ObjectIncarnationRef::of(a, 5)),
         ];
-        let entry = StackEntry {
-            id: ObjectId(6),
-            source_id: ObjectId(7),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        let entry = StackEntry::new(
+            ObjectId(6),
+            ObjectId(7),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(7),
                 ability: Box::new(ability),
             },
-        };
+        );
         let captured = StackResolutionEntryFence::capture(&entry);
         let positional = serde_json::to_value(&captured).unwrap();
         // The pre-positional wire: keyed pins on the fence AND on its
@@ -48010,11 +48053,11 @@ mod tests {
         object.controller = controller;
         object.spell_announcement = Some(SpellAnnouncement(announcement));
         DepartedStackSpell {
-            entry: StackEntry {
-                id: spell,
-                source_id: spell,
+            entry: StackEntry::new(
+                spell,
+                spell,
                 controller,
-                kind: StackEntryKind::ActivatedAbility {
+                StackEntryKind::ActivatedAbility {
                     source_id: spell,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -48023,7 +48066,7 @@ mod tests {
                         controller,
                     )),
                 },
-            },
+            ),
             object: Box::new(object),
         }
     }
@@ -48215,17 +48258,17 @@ mod tests {
             );
             object.cast_occurrence = Some(occurrence);
             state.objects.insert(object.id, object);
-            state.stack.push_back(StackEntry {
-                id: ObjectId(500),
-                source_id: ObjectId(500),
-                controller: occurrence.caster,
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(500),
+                ObjectId(500),
+                occurrence.caster,
+                StackEntryKind::Spell {
                     card_id: CardId(500),
                     ability: Some(Box::new(ability_graph(occurrence))),
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
             state
         }
 
@@ -48309,15 +48352,15 @@ mod tests {
             kind: DelayedTriggerKind::Ordinary,
             provenance: DelayedInstallIdentity::LegacyDelayed,
         });
-        a.stack.push_back(StackEntry {
-            id: ObjectId(20),
-            source_id: ObjectId(5),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        a.stack.push_back(StackEntry::new(
+            ObjectId(20),
+            ObjectId(5),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(5),
                 ability: Box::new(draw_ability(1)),
             },
-        });
+        ));
 
         // `b` differs ONLY in the sources' incarnation (a loop iteration cycled the
         // source's zones and re-created its delayed trigger at a higher epoch).
@@ -48371,11 +48414,11 @@ mod tests {
             };
         let with_trigger_event = |event: GameEvent| {
             let mut position = state.clone();
-            position.stack.push_back(StackEntry {
-                id: ObjectId(20),
-                source_id: ObjectId(5),
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            position.stack.push_back(StackEntry::new(
+                ObjectId(20),
+                ObjectId(5),
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: ObjectId(5),
                     ability: Box::new(ResolvedAbility::new(
                         crate::types::ability::Effect::Draw {
@@ -48394,7 +48437,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             position
         };
         let a = with_trigger_event(event(evidence));
@@ -48501,11 +48544,11 @@ mod tests {
         );
 
         let mut a = GameState::new_two_player(7);
-        a.stack.push_back(StackEntry {
-            id: ObjectId(20),
-            source_id: ObjectId(5),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        a.stack.push_back(StackEntry::new(
+            ObjectId(20),
+            ObjectId(5),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(5),
                 ability: Box::new(ability),
                 condition: None,
@@ -48516,7 +48559,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         a.lki_by_incarnation
             .entry(entrant)
             .or_default()
@@ -48748,11 +48791,11 @@ mod tests {
         let entry_at = |id: u64, effect: Effect, incarnation: u64| {
             let mut ability = ResolvedAbility::new(effect, vec![], source, PlayerId(0));
             ability.source_incarnation = Some(incarnation);
-            StackEntry {
-                id: ObjectId(id),
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            StackEntry::new(
+                ObjectId(id),
+                source,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: source,
                     ability: Box::new(ability),
                     condition: None,
@@ -48763,7 +48806,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            }
+            )
         };
         let entry = |id: u64, effect: Effect| entry_at(id, effect, captured);
         let copy_effect = Effect::CopyTokenOf {
@@ -48897,11 +48940,11 @@ mod tests {
         let decree = ObjectId(5);
         let position = |incarnation: u64, departed: Option<(u64, PlayerId)>| {
             let mut state = GameState::new_two_player(7);
-            state.stack.push_back(StackEntry {
-                id: ObjectId(20),
-                source_id: decree,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(20),
+                decree,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: decree,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::DealDamage {
@@ -48926,7 +48969,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             if let Some((key, controller)) = departed {
                 state
                     .lki_by_incarnation
@@ -48978,11 +49021,11 @@ mod tests {
         event: Option<GameEvent>,
     ) {
         let id = ObjectId(100 + state.stack.len() as u64);
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: source,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+            source,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ability),
                 condition: None,
@@ -48993,7 +49036,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
     }
 
     /// An object live at `live`, and one stack trigger per `named` incarnation whose
@@ -49698,11 +49741,11 @@ mod tests {
             object.spell_announcement = Some(SpellAnnouncement(disenchant));
             state.objects.insert(ObjectId(600), object);
             state.next_spell_announcement = disenchant;
-            let entry = StackEntry {
-                id: ObjectId(20),
-                source_id: ObjectId(602),
-                controller: PlayerId(1),
-                kind: StackEntryKind::TriggeredAbility {
+            let entry = StackEntry::new(
+                ObjectId(20),
+                ObjectId(602),
+                PlayerId(1),
+                StackEntryKind::TriggeredAbility {
                     source_id: ObjectId(602),
                     ability: Box::new(ResolvedAbility::new(
                         Effect::NoOp,
@@ -49723,7 +49766,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            };
+            );
             state.stack_resolution_session = Some(StackResolutionSession {
                 entries: vec![StackResolutionEntryFence::capture(&entry)],
                 cursor: 0,
@@ -50012,11 +50055,11 @@ mod tests {
             ability.context.triggering_spell =
                 Some(ObjectIncarnationRef::of(spell_id, pin_incarnation));
             let mut state = GameState::new_two_player(7);
-            state.stack.push_back(StackEntry {
-                id: ObjectId(40),
-                source_id: krark_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(40),
+                krark_id,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: krark_id,
                     ability: Box::new(ability),
                     condition: None,
@@ -50032,7 +50075,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             state
         }
 
@@ -50068,11 +50111,11 @@ mod tests {
             // "changed reachable record" assertion below.
             object.power = Some(power);
             DepartedStackSpell {
-                entry: StackEntry {
-                    id: ObjectId(41),
-                    source_id: ObjectId(30),
-                    controller: PlayerId(0),
-                    kind: StackEntryKind::ActivatedAbility {
+                entry: StackEntry::new(
+                    ObjectId(41),
+                    ObjectId(30),
+                    PlayerId(0),
+                    StackEntryKind::ActivatedAbility {
                         source_id: ObjectId(30),
                         ability: Box::new(ResolvedAbility::new(
                             Effect::NoOp,
@@ -50081,7 +50124,7 @@ mod tests {
                             PlayerId(0),
                         )),
                     },
-                },
+                ),
                 object: Box::new(object),
             }
         }
@@ -50104,11 +50147,11 @@ mod tests {
             ability.context.triggering_spell =
                 pin.map(|incarnation| ObjectIncarnationRef::of(spell_id, incarnation));
             let mut state = GameState::new_two_player(7);
-            state.stack.push_back(StackEntry {
-                id: ObjectId(40),
-                source_id: krark_id,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(40),
+                krark_id,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: krark_id,
                     ability: Box::new(ability),
                     condition: None,
@@ -50124,7 +50167,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             state.departed_stack_spells.insert(
                 spell_id,
                 im::HashMap::from_iter([(3, record(3)), (4, record(4))]),
@@ -50192,11 +50235,11 @@ mod tests {
             im::HashMap::from_iter([(
                 1,
                 DepartedStackSpell {
-                    entry: StackEntry {
-                        id: ObjectId(41),
-                        source_id: ObjectId(30),
-                        controller: PlayerId(0),
-                        kind: StackEntryKind::ActivatedAbility {
+                    entry: StackEntry::new(
+                        ObjectId(41),
+                        ObjectId(30),
+                        PlayerId(0),
+                        StackEntryKind::ActivatedAbility {
                             source_id: ObjectId(30),
                             ability: Box::new(ResolvedAbility::new(
                                 Effect::NoOp,
@@ -50205,7 +50248,7 @@ mod tests {
                                 PlayerId(0),
                             )),
                         },
-                    },
+                    ),
                     object: Box::new(GameObject::new(
                         ObjectId(30),
                         CardId(1),
@@ -50250,15 +50293,15 @@ mod tests {
 
         let mut ability = ResolvedAbility::new(Effect::NoOp, vec![], ObjectId(30), PlayerId(0));
         ability.chosen_x = Some(x);
-        StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(30),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        StackEntry::new(
+            ObjectId(id),
+            ObjectId(30),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(30),
                 ability: Box::new(ability),
             },
-        }
+        )
     }
 
     /// CR 104.4b + CR 602.2a + CR 608.2h: a `departed_activated_abilities`
@@ -50273,11 +50316,11 @@ mod tests {
         };
 
         let mut state = GameState::new_two_player(7);
-        state.stack.push_back(StackEntry {
-            id: ObjectId(40),
-            source_id: ObjectId(31),
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(40),
+            ObjectId(31),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(31),
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -50301,7 +50344,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state
             .departed_activated_abilities
             .insert(ObjectId(41), departed_activation(41, 2));
@@ -53495,17 +53538,17 @@ mod tests {
 
     #[test]
     fn stack_entry_kind_spell() {
-        let entry = StackEntry {
-            id: ObjectId(1),
-            source_id: ObjectId(2),
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        let entry = StackEntry::new(
+            ObjectId(1),
+            ObjectId(2),
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(100),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        };
+        );
         assert_eq!(entry.id, ObjectId(1));
         assert_eq!(entry.source_id, ObjectId(2));
         assert!(entry.ability().is_none());
@@ -55640,11 +55683,11 @@ mod tests {
         if let Some(incarnation) = incarnation {
             ability.set_test_trigger_source_recursive(incarnation, card_id.unwrap_or(CardId(0)));
         }
-        StackEntry {
-            id: entry_id,
+        StackEntry::new(
+            entry_id,
             source_id,
             controller,
-            kind: StackEntryKind::TriggeredAbility {
+            StackEntryKind::TriggeredAbility {
                 source_id,
                 ability: Box::new(ability),
                 condition: None,
@@ -55655,7 +55698,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     #[test]
@@ -55776,17 +55819,17 @@ mod tests {
                 trigger_description: None,
             },
         );
-        let spell = StackEntry {
-            id: ObjectId(20),
-            source_id: ObjectId(5),
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        let spell = StackEntry::new(
+            ObjectId(20),
+            ObjectId(5),
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(9),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        };
+        );
         let act_ability = ResolvedAbility::new(
             Effect::Draw {
                 count: QuantityExpr::Fixed { value: 1 },
@@ -55796,15 +55839,15 @@ mod tests {
             ObjectId(5),
             PlayerId(1),
         );
-        let activated = StackEntry {
-            id: ObjectId(21),
-            source_id: ObjectId(5),
-            controller: PlayerId(1),
-            kind: StackEntryKind::ActivatedAbility {
+        let activated = StackEntry::new(
+            ObjectId(21),
+            ObjectId(5),
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(5),
                 ability: Box::new(act_ability),
             },
-        };
+        );
         assert!(!state.is_priority_yielded(PlayerId(0), &spell));
         assert!(!state.is_priority_yielded(PlayerId(0), &activated));
     }
@@ -58674,17 +58717,17 @@ mod restored_exact_attack_authority_tests {
                     let id = ObjectId(9_001);
                     let object = state.objects[&attacker].clone();
                     let record = DepartedStackSpell {
-                        entry: StackEntry {
+                        entry: StackEntry::new(
                             id,
-                            source_id: id,
-                            controller: P0,
-                            kind: StackEntryKind::Spell {
+                            id,
+                            P0,
+                            StackEntryKind::Spell {
                                 card_id: object.card_id,
                                 ability: Some(node.clone()),
                                 casting_variant: CastingVariant::Normal,
                                 actual_mana_spent: 0,
                             },
-                        },
+                        ),
                         object: Box::new(object),
                     };
                     state
@@ -58698,15 +58741,15 @@ mod restored_exact_attack_authority_tests {
                     let id = ObjectId(9_002);
                     state.departed_activated_abilities.insert(
                         id,
-                        StackEntry {
+                        StackEntry::new(
                             id,
-                            source_id: attacker,
-                            controller: P0,
-                            kind: StackEntryKind::ActivatedAbility {
+                            attacker,
+                            P0,
+                            StackEntryKind::ActivatedAbility {
                                 source_id: attacker,
                                 ability: node.clone(),
                             },
-                        },
+                        ),
                     );
                     state.waiting_for.clone()
                 }
@@ -58777,17 +58820,17 @@ mod restored_exact_attack_authority_tests {
                     let id = ObjectId(9_101);
                     let object = state.objects[&attacker].clone();
                     let record = DepartedStackSpell {
-                        entry: StackEntry {
+                        entry: StackEntry::new(
                             id,
-                            source_id: id,
-                            controller: P0,
-                            kind: StackEntryKind::Spell {
+                            id,
+                            P0,
+                            StackEntryKind::Spell {
                                 card_id: object.card_id,
                                 ability: Some(reader.clone()),
                                 casting_variant: CastingVariant::Normal,
                                 actual_mana_spent: 0,
                             },
-                        },
+                        ),
                         object: Box::new(object),
                     };
                     state
@@ -58798,15 +58841,15 @@ mod restored_exact_attack_authority_tests {
                     let id = ObjectId(9_102);
                     state.departed_activated_abilities.insert(
                         id,
-                        StackEntry {
+                        StackEntry::new(
                             id,
-                            source_id: attacker,
-                            controller: P0,
-                            kind: StackEntryKind::ActivatedAbility {
+                            attacker,
+                            P0,
+                            StackEntryKind::ActivatedAbility {
                                 source_id: attacker,
                                 ability: reader.clone(),
                             },
-                        },
+                        ),
                     );
                 }
                 _ => unreachable!(),
@@ -59523,11 +59566,11 @@ mod by_default_controller_accessor_family {
     /// deliberately NOT reachable for.
     fn entry(controller: PlayerId) -> StackEntry {
         let source = ObjectId(2);
-        StackEntry {
-            id: ObjectId(1),
-            source_id: source,
+        StackEntry::new(
+            ObjectId(1),
+            source,
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -59539,7 +59582,7 @@ mod by_default_controller_accessor_family {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     /// The by-default reader's verdict for "mine" and "another's", PINNED

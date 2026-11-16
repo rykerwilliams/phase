@@ -201,11 +201,11 @@ fn resolve_trigger_body(
     runner.state_mut().next_object_id += 1;
     stack::push_to_stack(
         runner.state_mut(),
-        StackEntry {
-            id: entry_id,
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            entry_id,
+            source,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(ability),
                 condition: None,
@@ -216,7 +216,7 @@ fn resolve_trigger_body(
                 die_result: None,
                 provenance: None,
             },
-        },
+        ),
         &mut vec![],
     );
 

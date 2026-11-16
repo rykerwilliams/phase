@@ -2314,17 +2314,19 @@ mod tests {
             .unwrap()
             .keywords
             .push(Keyword::SplitSecond);
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: split_second_id,
-            source_id: split_second_id,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
-                card_id: CardId(101),
-                ability: None,
-                casting_variant: CastingVariant::Normal,
-                actual_mana_spent: 3,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                split_second_id,
+                split_second_id,
+                PlayerId(1),
+                StackEntryKind::Spell {
+                    card_id: CardId(101),
+                    ability: None,
+                    casting_variant: CastingVariant::Normal,
+                    actual_mana_spent: 3,
+                },
+            ));
 
         assert!(!structurally_valid_priority_cast(&state, &action));
         let mut oracle = state.clone();

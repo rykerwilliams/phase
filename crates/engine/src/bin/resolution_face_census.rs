@@ -604,17 +604,17 @@ fn canonical_witness() -> engine::types::game_state::GameState {
         &[CoreType::Instant],
         1,
     );
-    state.stack.push_back(StackEntry {
-        id: ObjectId(800),
-        source_id: ObjectId(800),
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        ObjectId(800),
+        ObjectId(800),
+        P0,
+        StackEntryKind::Spell {
             card_id: CardId(800),
             ability: None,
             casting_variant: Default::default(),
             actual_mana_spent: 0,
         },
-    });
+    ));
     let colors = [
         ManaType::White,
         ManaType::Blue,

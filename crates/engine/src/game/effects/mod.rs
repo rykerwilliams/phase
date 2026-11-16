@@ -29160,15 +29160,15 @@ mod tests {
         object.target_pins = vec![Some(
             crate::types::identifiers::ObjectIncarnationRef::from_object(&state.objects[&chosen]),
         )];
-        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry {
-            id: ObjectId(500),
-            source_id: source,
-            controller: P0,
-            kind: crate::types::game_state::StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry::new(
+            ObjectId(500),
+            source,
+            P0,
+            crate::types::game_state::StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(player.clone().sub_ability(object.clone())),
             },
-        });
+        ));
         let mut body = declined_search_test_ability(Effect::PutCounter {
             counter_type: crate::types::counter::CounterType::Plus1Plus1,
             count: QuantityExpr::Fixed { value: 2 },
@@ -30000,15 +30000,15 @@ mod tests {
         declaration.target_reads = TargetReadOrigin::OwnAnnouncement;
         declaration.chosen_target_slots = ChosenTargetSlots::Recorded(vec![0]);
         let source = declaration.source_id;
-        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry {
-            id: source,
-            source_id: source,
-            controller: P0,
-            kind: crate::types::game_state::StackEntryKind::ActivatedAbility {
+        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry::new(
+            source,
+            source,
+            P0,
+            crate::types::game_state::StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(declaration.clone()),
             },
-        });
+        ));
         for reference in [
             QuantityRef::HandSize {
                 player: PlayerScope::Target,
@@ -39883,17 +39883,17 @@ mod tests {
             "Target Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(1),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            PlayerId(1),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let damage = ResolvedAbility::new(
             Effect::DealDamage {
                 amount: QuantityExpr::Fixed { value: 2 },
@@ -47931,15 +47931,15 @@ mod tests {
         let entry = ObjectId(500);
         let other_entry = ObjectId(501);
         let mut state = GameState::new_two_player(42);
-        let resolving = crate::types::game_state::StackEntry {
-            id: entry,
-            source_id: source,
-            controller: P0,
-            kind: crate::types::game_state::StackEntryKind::ActivatedAbility {
+        let resolving = crate::types::game_state::StackEntry::new(
+            entry,
+            source,
+            P0,
+            crate::types::game_state::StackEntryKind::ActivatedAbility {
                 source_id: source,
                 ability: Box::new(ResolvedAbility::new(Effect::NoOp, Vec::new(), source, P0)),
             },
-        };
+        );
         state.resolving_stack_entry = Some(resolving);
         let carrier = |spans_replacement_pause: bool, resolving_entry: Option<ObjectId>| {
             PendingPlayerScopeSacrificeChoice {
@@ -48439,15 +48439,15 @@ mod tests {
                 )
                 .sub_ability(draw),
             );
-            state.stack.push_back(StackEntry {
-                id: ObjectId(500),
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::ActivatedAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(500),
+                source,
+                PlayerId(0),
+                StackEntryKind::ActivatedAbility {
                     source_id: source,
                     ability: Box::new(root),
                 },
-            });
+            ));
 
             let mut events = Vec::new();
             crate::game::stack::resolve_top(&mut state, &mut events);
@@ -48564,11 +48564,11 @@ mod tests {
                 source,
                 PlayerId(0),
             ));
-            state.stack.push_back(StackEntry {
-                id: ObjectId(500),
-                source_id: source,
-                controller: PlayerId(0),
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(500),
+                source,
+                PlayerId(0),
+                StackEntryKind::TriggeredAbility {
                     source_id: source,
                     ability: Box::new(root),
                     condition: None,
@@ -48588,7 +48588,7 @@ mod tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
 
             let mut events = Vec::new();
             crate::game::stack::resolve_top(&mut state, &mut events);

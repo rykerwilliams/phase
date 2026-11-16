@@ -4060,11 +4060,11 @@ mod tests {
             PlayerId(0),
         );
 
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(1000),
-            controller: PlayerId(0),
-            source_id: ObjectId(99),
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(1000),
+            ObjectId(99),
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: ObjectId(99),
                 ability: Box::new(ability.clone()),
                 condition: None,
@@ -4075,7 +4075,7 @@ mod tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
 
         assert!(triggered_cause_sacrifice_or_exile_muzzled(
             &state,

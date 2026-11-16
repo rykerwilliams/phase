@@ -15471,11 +15471,11 @@ mod random_result_resolution_context_tests {
         };
         let mut carrier = ResolvedAbility::new(Effect::NoOp, vec![], source, P0);
         carrier.set_trigger_source_recursive(provenance);
-        state.resolving_stack_entry = Some(StackEntry {
-            id: ObjectId(900),
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            ObjectId(900),
+            source,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(carrier),
                 condition: None,
@@ -15486,7 +15486,7 @@ mod random_result_resolution_context_tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.resolving_trigger_firing = Some(crate::types::identifiers::TriggerFiring::Ordinary);
         install(&mut state, &owned);
         let sentinel = ResolvedAbility::new(

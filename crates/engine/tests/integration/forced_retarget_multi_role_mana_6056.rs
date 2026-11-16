@@ -84,17 +84,17 @@ fn forced_retarget_of_both_mana_preserves_untouched_count_source_slot() {
         mana_id,
         PlayerId(0),
     );
-    state.stack.push_back(StackEntry {
-        id: mana_id,
-        source_id: mana_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        mana_id,
+        mana_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(1),
             ability: Some(Box::new(mana_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // A forced retarget on top of the stack, targeting the mana spell, forced to
     // P3 specifically (`SpecificPlayer`). `StackSpell` keeps resolution-time
@@ -120,17 +120,17 @@ fn forced_retarget_of_both_mana_preserves_untouched_count_source_slot() {
         retarget_id,
         PlayerId(0),
     );
-    state.stack.push_back(StackEntry {
-        id: retarget_id,
-        source_id: retarget_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        retarget_id,
+        retarget_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(2),
             ability: Some(Box::new(retarget_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Drive the REAL resolution of the forced ChangeTargets.
     let mut events: Vec<GameEvent> = Vec::new();
@@ -210,17 +210,17 @@ fn forced_retarget_prefers_the_slot_that_actually_changes() {
         mana_id,
         PlayerId(0),
     );
-    state.stack.push_back(StackEntry {
-        id: mana_id,
-        source_id: mana_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        mana_id,
+        mana_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(1),
             ability: Some(Box::new(mana_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let retarget_id = create_object(
         &mut state,
@@ -244,17 +244,17 @@ fn forced_retarget_prefers_the_slot_that_actually_changes() {
         retarget_id,
         PlayerId(0),
     );
-    state.stack.push_back(StackEntry {
-        id: retarget_id,
-        source_id: retarget_id,
-        controller: PlayerId(0),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        retarget_id,
+        retarget_id,
+        PlayerId(0),
+        StackEntryKind::Spell {
             card_id: CardId(2),
             ability: Some(Box::new(retarget_ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let mut events: Vec<GameEvent> = Vec::new();
     resolve_top(&mut state, &mut events);

@@ -41,17 +41,17 @@ fn kozilek_discards_a_card_matching_announced_x_to_counter_a_spell() {
         let card_id = state.objects[&target].card_id;
         let mut events = Vec::new();
         move_to_zone(state, target, Zone::Stack, &mut events);
-        state.stack.push_back(StackEntry {
-            id: target,
-            source_id: target,
-            controller: P1,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            target,
+            target,
+            P1,
+            StackEntryKind::Spell {
                 card_id,
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
     }
 
     let outcome = runner

@@ -593,17 +593,17 @@ impl TriggerCollectionOverlay {
         ability.ability_index = Some(ability_index);
         state.stack.insert(
             0,
-            StackEntry {
+            StackEntry::new(
                 // The becomes-target event identifies an activated source by
                 // source id before the physical stack object exists.
-                id: source.source_id,
-                source_id: source.source_id,
-                controller: source.controller,
-                kind: StackEntryKind::ActivatedAbility {
+                source.source_id,
+                source.source_id,
+                source.controller,
+                StackEntryKind::ActivatedAbility {
                     source_id: source.source_id,
                     ability: Box::new(ability),
                 },
-            },
+            ),
         );
     }
 }
@@ -10258,11 +10258,11 @@ fn push_pending_trigger_to_stack_with_firing_and_duration_events(
         controller,
     );
     let reveal_caused_card = reveal_causing_card(&ability);
-    let entry = StackEntry {
-        id: entry_id,
+    let entry = StackEntry::new(
+        entry_id,
         source_id,
         controller,
-        kind: StackEntryKind::TriggeredAbility {
+        StackEntryKind::TriggeredAbility {
             source_id,
             ability,
             condition,
@@ -10273,7 +10273,7 @@ fn push_pending_trigger_to_stack_with_firing_and_duration_events(
             die_result,
             provenance,
         },
-    };
+    );
     stack::push_triggered_to_stack(state, entry, firing, events);
     // CR 701.20a: "If revealing a card causes a triggered ability to trigger,
     // the card remains revealed until that triggered ability leaves the
@@ -24730,11 +24730,11 @@ pub mod tests {
             "cast snapshot must retain duplicate Storm instances"
         );
         state.objects.get_mut(&spell).unwrap().cast_spell_keywords = snapshot;
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: player,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            player,
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -24748,7 +24748,7 @@ pub mod tests {
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 1,
             },
-        });
+        ));
 
         let prior_record = SpellCastRecord {
             name: String::new(),
@@ -29883,15 +29883,15 @@ pub mod tests {
             PlayerId(0),
         );
         resident.declares_chosen_group = Some(group);
-        state.stack.push_back(StackEntry {
-            id: ObjectId(50),
-            source_id: ObjectId(9),
-            controller: PlayerId(0),
-            kind: StackEntryKind::ActivatedAbility {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(50),
+            ObjectId(9),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(9),
                 ability: Box::new(resident),
             },
-        });
+        ));
 
         let bound = |player: PlayerId| {
             Some(TriggerCondition::QuantityComparison {
@@ -33124,11 +33124,11 @@ pub mod tests {
             )));
             spell.trigger_definitions.push(trigger);
         }
-        state.stack.push_back(StackEntry {
-            id: spell_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell_id,
+            spell_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(ResolvedAbility::new(
                     Effect::Draw {
@@ -33142,7 +33142,7 @@ pub mod tests {
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.spells_cast_this_turn_by_player.insert(
             PlayerId(0),
             crate::im::Vector::from(vec![
@@ -33558,17 +33558,19 @@ pub mod tests {
             "Opponent Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(20),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(20),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         // Fire BecomesTarget event
         let events = vec![GameEvent::BecomesTarget {
@@ -33631,17 +33633,19 @@ pub mod tests {
             "Own Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(20),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                PlayerId(0),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(20),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let events = vec![GameEvent::BecomesTarget {
             target: TargetRef::Object(creature),
@@ -33933,17 +33937,19 @@ pub mod tests {
             "Opponent Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(20),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(20),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let events = vec![GameEvent::BecomesTarget {
             target: TargetRef::Object(creature),
@@ -34014,17 +34020,19 @@ pub mod tests {
                 "Spell".to_string(),
                 Zone::Stack,
             );
-            state.stack.push_back(crate::types::game_state::StackEntry {
-                id: spell,
-                source_id: spell,
-                controller,
-                kind: crate::types::game_state::StackEntryKind::Spell {
-                    card_id: CardId(card),
-                    ability: None,
-                    casting_variant: crate::types::game_state::CastingVariant::Normal,
-                    actual_mana_spent: 0,
-                },
-            });
+            state
+                .stack
+                .push_back(crate::types::game_state::StackEntry::new(
+                    spell,
+                    spell,
+                    controller,
+                    crate::types::game_state::StackEntryKind::Spell {
+                        card_id: CardId(card),
+                        ability: None,
+                        casting_variant: crate::types::game_state::CastingVariant::Normal,
+                        actual_mana_spent: 0,
+                    },
+                ));
             spell
         };
         let ward_trigger_on_stack = |state: &GameState| {
@@ -34113,17 +34121,19 @@ pub mod tests {
             "Opponent Spell".to_string(),
             Zone::Stack,
         );
-        state.stack.push_back(crate::types::game_state::StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(1),
-            kind: crate::types::game_state::StackEntryKind::Spell {
-                card_id: CardId(20),
-                ability: None,
-                casting_variant: crate::types::game_state::CastingVariant::Normal,
-                actual_mana_spent: 0,
-            },
-        });
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                spell,
+                spell,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(20),
+                    ability: None,
+                    casting_variant: crate::types::game_state::CastingVariant::Normal,
+                    actual_mana_spent: 0,
+                },
+            ));
 
         let events = vec![GameEvent::BecomesTarget {
             target: TargetRef::Object(creature),
@@ -43160,17 +43170,17 @@ pub mod tests {
             0,
             1,
         );
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: caster,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            caster,
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         process_triggers(
             &mut state,
@@ -43248,17 +43258,17 @@ pub mod tests {
         // stack-entry context, which the granted-Conspire block reads to gate
         // the copy trigger.
         ability.context.additional_cost_paid = true;
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: caster,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            caster,
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         process_triggers(
             &mut state,
@@ -43331,17 +43341,17 @@ pub mod tests {
             caster,
         );
         // additional_cost_paid = false (default)
-        state.stack.push_back(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: caster,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            spell,
+            spell,
+            caster,
+            StackEntryKind::Spell {
                 card_id: CardId(1),
                 ability: Some(Box::new(ability)),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         process_triggers(
             &mut state,
@@ -44670,17 +44680,17 @@ pub mod tests {
             "Paused Sorcery".to_string(),
             Zone::Stack,
         );
-        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.resolving_stack_entry = Some(crate::types::game_state::StackEntry::new(
+            spell,
+            spell,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(spell.0),
                 ability: None,
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         spell
     }
 
@@ -45788,17 +45798,17 @@ pub mod tests {
                 "Passive announced spell".to_string(),
                 Zone::Stack,
             );
-            state.stack.push_back(StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: PlayerId(0),
-                kind: StackEntryKind::Spell {
+            state.stack.push_back(StackEntry::new(
+                spell,
+                spell,
+                PlayerId(0),
+                StackEntryKind::Spell {
                     card_id: CardId(2),
                     ability: None,
                     casting_variant: Default::default(),
                     actual_mana_spent: 0,
                 },
-            });
+            ));
         }
         state
     }
@@ -50157,17 +50167,17 @@ pub mod tests {
             syphon_id,
             PlayerId(0),
         )));
-        state.stack.push_back(StackEntry {
-            id: syphon_id,
-            source_id: syphon_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            syphon_id,
+            syphon_id,
+            PlayerId(0),
+            StackEntryKind::Spell {
                 card_id: CardId(2),
                 ability: Some(Box::new(syphon)),
                 casting_variant: crate::types::game_state::CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
 
         let p0_hand_before = state.players[0].hand.len();
 
@@ -56594,11 +56604,11 @@ mod pending_trigger_pin_reassignment_tests {
 
         let entry_id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
-            id: entry_id,
-            source_id: spell_id,
-            controller: PlayerId(0),
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            entry_id,
+            spell_id,
+            PlayerId(0),
+            StackEntryKind::TriggeredAbility {
                 source_id: spell_id,
                 ability: Box::new(ResolvedAbility::new(
                     Effect::NoOp,
@@ -56619,7 +56629,7 @@ mod pending_trigger_pin_reassignment_tests {
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.pending_trigger_entry = Some(entry_id);
 
         // Unpinned replacement — mirrors an ordinary target/mode construction

@@ -308,17 +308,17 @@ fn chain_root_targets_survive_a_real_vote_ballot_suspension() {
     // `debug_assert_runtime_resolution_invariants` on the next public action.
     let card_id = runner.state().objects[&spell].card_id;
     runner.state_mut().objects.get_mut(&spell).unwrap().zone = Zone::Stack;
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P0,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        P0,
+        StackEntryKind::Spell {
             card_id,
             ability: Some(Box::new(ability)),
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     // Both players pass, resolving the vote spell off the top of the stack.
     runner

@@ -19545,17 +19545,17 @@ fn announce_spell_on_stack(
 
     stack::push_to_stack(
         state,
-        StackEntry {
-            id: prepared.object_id,
-            source_id: prepared.object_id,
-            controller: player,
-            kind: StackEntryKind::Spell {
+        StackEntry::new(
+            prepared.object_id,
+            prepared.object_id,
+            player,
+            StackEntryKind::Spell {
                 card_id: prepared.card_id,
                 ability: None,
                 casting_variant: prepared.casting_variant,
                 actual_mana_spent: 0,
             },
-        },
+        ),
         events,
     );
     Ok(())
@@ -31306,15 +31306,15 @@ fn activate_with_cost_carrier(
 
     stack::push_to_stack(
         state,
-        StackEntry {
-            id: entry_id,
+        StackEntry::new(
+            entry_id,
             source_id,
-            controller: player,
-            kind: StackEntryKind::ActivatedAbility {
+            player,
+            StackEntryKind::ActivatedAbility {
                 source_id,
                 ability: Box::new(resolved),
             },
-        },
+        ),
         events,
     );
     commit_crime_after_stack_placement(state, crime_candidate, player, events);

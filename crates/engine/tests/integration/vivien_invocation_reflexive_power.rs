@@ -153,11 +153,11 @@ fn vivien_invocation_reflexive_trigger_deals_entering_creatures_power() {
         record: Box::new(entering_snapshot),
     };
 
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P0,
-        kind: StackEntryKind::TriggeredAbility {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        P0,
+        StackEntryKind::TriggeredAbility {
             source_id: spell,
             ability: Box::new(resolved),
             condition: None,
@@ -168,7 +168,7 @@ fn vivien_invocation_reflexive_trigger_deals_entering_creatures_power() {
             die_result: None,
             provenance: None,
         },
-    });
+    ));
     runner.state_mut().waiting_for = WaitingFor::Priority { player: P0 };
 
     // Resolve through the real pipeline (CR 608.2) — both players pass priority,

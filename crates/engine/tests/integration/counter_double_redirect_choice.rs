@@ -92,17 +92,17 @@ fn countered_spell_under_two_redirects_surfaces_prompt_and_exiles() {
         "Doomed Spell".to_string(),
         Zone::Stack,
     );
-    runner.state_mut().stack.push_back(StackEntry {
-        id: spell,
-        source_id: spell,
-        controller: P1,
-        kind: StackEntryKind::Spell {
+    runner.state_mut().stack.push_back(StackEntry::new(
+        spell,
+        spell,
+        P1,
+        StackEntryKind::Spell {
             card_id: CardId(77),
             ability: None,
             casting_variant: CastingVariant::Normal,
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let ability = ResolvedAbility::new(
         Effect::Counter {

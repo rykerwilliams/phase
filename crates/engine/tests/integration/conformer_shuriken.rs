@@ -1221,11 +1221,11 @@ fn life_gain_rider_under(head: RiderHead) -> (Vec<TargetRef>, usize, i32, Zone) 
     let life_before = runner.state().players[1].life;
     {
         let state = runner.state_mut();
-        state.stack.push_back(StackEntry {
-            id: source,
-            source_id: source,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+        state.stack.push_back(StackEntry::new(
+            source,
+            source,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: source,
                 ability: Box::new(chain),
                 condition: None,
@@ -1236,7 +1236,7 @@ fn life_gain_rider_under(head: RiderHead) -> (Vec<TargetRef>, usize, i32, Zone) 
                 die_result: None,
                 provenance: None,
             },
-        });
+        ));
         state.waiting_for = WaitingFor::Priority { player: P0 };
     }
     let mut surveil_prompts = 0;

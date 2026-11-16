@@ -20421,12 +20421,12 @@ fn push_keyword_action(
     state.next_object_id += 1;
     super::stack::push_to_stack(
         state,
-        StackEntry {
-            id: entry_id,
+        StackEntry::new(
+            entry_id,
             source_id,
-            controller: player,
-            kind: StackEntryKind::KeywordAction { action },
-        },
+            player,
+            StackEntryKind::KeywordAction { action },
+        ),
         events,
     );
     priority::clear_priority_passes(state);
@@ -21543,11 +21543,11 @@ mod resolve_all_consent_session_tests {
     const P3: PlayerId = PlayerId(3);
 
     fn no_op_entry(id: u64, controller: PlayerId) -> StackEntry {
-        StackEntry {
-            id: ObjectId(id),
-            source_id: ObjectId(id),
+        StackEntry::new(
+            ObjectId(id),
+            ObjectId(id),
             controller,
-            kind: StackEntryKind::ActivatedAbility {
+            StackEntryKind::ActivatedAbility {
                 source_id: ObjectId(id),
                 ability: Box::new(crate::types::ability::ResolvedAbility::new(
                     crate::types::ability::Effect::NoOp,
@@ -21556,7 +21556,7 @@ mod resolve_all_consent_session_tests {
                     controller,
                 )),
             },
-        }
+        )
     }
 
     #[test]
@@ -24187,11 +24187,11 @@ mod stage2_injector_tests {
                 controller,
             );
             ability.optional = optional;
-            StackEntry {
-                id: ObjectId(id),
-                source_id: src,
+            StackEntry::new(
+                ObjectId(id),
+                src,
                 controller,
-                kind: StackEntryKind::TriggeredAbility {
+                StackEntryKind::TriggeredAbility {
                     source_id: src,
                     ability: Box::new(ability),
                     condition: None,
@@ -24202,7 +24202,7 @@ mod stage2_injector_tests {
                     die_result: None,
                     provenance: None,
                 },
-            }
+            )
         };
         let live_source =
             object_decision_source(&state, src).expect("the source is on the battlefield");
@@ -24370,11 +24370,11 @@ mod stage2_injector_tests {
 
         let board = |ability: ResolvedAbility| {
             let mut state = base.clone();
-            state.stack.push_back(StackEntry {
-                id: ObjectId(950),
-                source_id: src,
-                controller: P0,
-                kind: StackEntryKind::TriggeredAbility {
+            state.stack.push_back(StackEntry::new(
+                ObjectId(950),
+                src,
+                P0,
+                StackEntryKind::TriggeredAbility {
                     source_id: src,
                     ability: Box::new(ability),
                     condition: None,
@@ -24385,7 +24385,7 @@ mod stage2_injector_tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
             state
         };
         let accepted = TypedFilter {
@@ -25020,11 +25020,11 @@ mod stage2_injector_tests {
     }
 
     fn shape_b_entry(id: u64, src: ObjectId, ability: ResolvedAbility) -> StackEntry {
-        StackEntry {
-            id: ObjectId(id),
-            source_id: src,
-            controller: P0,
-            kind: StackEntryKind::TriggeredAbility {
+        StackEntry::new(
+            ObjectId(id),
+            src,
+            P0,
+            StackEntryKind::TriggeredAbility {
                 source_id: src,
                 ability: Box::new(ability),
                 condition: None,
@@ -25035,7 +25035,7 @@ mod stage2_injector_tests {
                 die_result: None,
                 provenance: None,
             },
-        }
+        )
     }
 
     /// `Effect::PutCounter` on a `ScopedPlayer`-scoped creature filter — inside D4.3's
@@ -27057,11 +27057,11 @@ mod bounded_offer_conjunct_tests {
             );
             source.incarnation = 3;
             st.objects.insert(src, source);
-            st.stack.push_back(StackEntry {
-                id: ObjectId(951),
-                source_id: src,
-                controller: doomed,
-                kind: StackEntryKind::TriggeredAbility {
+            st.stack.push_back(StackEntry::new(
+                ObjectId(951),
+                src,
+                doomed,
+                StackEntryKind::TriggeredAbility {
                     source_id: src,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::LoseLife {
@@ -27080,7 +27080,7 @@ mod bounded_offer_conjunct_tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         };
 
         let mut state = ring_state(4, frames, move |frame, i| {
@@ -27455,11 +27455,11 @@ mod bounded_offer_conjunct_tests {
                 if chained && i + 1 == entries {
                     ability.sub_ability = Some(Box::new(lose_one()));
                 }
-                StackEntry {
-                    id: ObjectId(951 + i as u64),
-                    source_id: src,
-                    controller: P0,
-                    kind: StackEntryKind::TriggeredAbility {
+                StackEntry::new(
+                    ObjectId(951 + i as u64),
+                    src,
+                    P0,
+                    StackEntryKind::TriggeredAbility {
                         source_id: src,
                         ability: Box::new(ability),
                         condition: None,
@@ -27470,7 +27470,7 @@ mod bounded_offer_conjunct_tests {
                         die_result: None,
                         provenance: None,
                     },
-                }
+                )
             })
             .collect();
         let inject = |g: &mut GameState| {
@@ -28567,11 +28567,11 @@ mod bounded_offer_conjunct_tests {
             );
             source.incarnation = 3;
             frame.objects.insert(src, source);
-            frame.stack.push_back(StackEntry {
-                id: ObjectId(950 + i as u64),
-                source_id: src,
-                controller: P0,
-                kind: StackEntryKind::TriggeredAbility {
+            frame.stack.push_back(StackEntry::new(
+                ObjectId(950 + i as u64),
+                src,
+                P0,
+                StackEntryKind::TriggeredAbility {
                     source_id: src,
                     ability: Box::new(ResolvedAbility::new(
                         Effect::LoseLife {
@@ -28594,7 +28594,7 @@ mod bounded_offer_conjunct_tests {
                     die_result: None,
                     provenance: None,
                 },
-            });
+            ));
         });
         // The headrooms the two derivations divide: 15 and 30 separate the frame-wise ceiling
         // from the endpoint-pair one, and leave P2 comfortably outside the argmin under both.
@@ -28785,11 +28785,11 @@ mod bounded_offer_conjunct_tests {
                 );
                 source.incarnation = 3;
                 frame.objects.insert(src, source);
-                frame.stack.push_back(StackEntry {
-                    id: ObjectId(950 + i as u64),
-                    source_id: src,
-                    controller: P0,
-                    kind: StackEntryKind::TriggeredAbility {
+                frame.stack.push_back(StackEntry::new(
+                    ObjectId(950 + i as u64),
+                    src,
+                    P0,
+                    StackEntryKind::TriggeredAbility {
                         source_id: src,
                         ability: Box::new(ResolvedAbility::new(
                             Effect::LoseLife {
@@ -28812,7 +28812,7 @@ mod bounded_offer_conjunct_tests {
                         die_result: None,
                         provenance: None,
                     },
-                });
+                ));
             });
             // The headroom the bound divides: 11 life is 10 to the CR 704.5a threshold, so the
             // frame-wise divisor (10) and the endpoint-pair one (4) yield different counts.
@@ -28927,12 +28927,7 @@ mod resolving_carrier_settle_tests {
     }
 
     fn carrier(kind: StackEntryKind) -> StackEntry {
-        StackEntry {
-            id: ObjectId(500),
-            source_id: SOURCE,
-            controller: PlayerId(0),
-            kind,
-        }
+        StackEntry::new(ObjectId(500), SOURCE, PlayerId(0), kind)
     }
 
     fn triggered_kind() -> StackEntryKind {
@@ -29297,17 +29292,17 @@ mod resolving_carrier_settle_tests {
         move_to_zone(state, spell, Zone::Stack, &mut Vec::new());
         state.phase = Phase::Cleanup;
         state.active_player = P0;
-        state.resolving_stack_entry = Some(StackEntry {
-            id: spell,
-            source_id: spell,
-            controller: P0,
-            kind: StackEntryKind::Spell {
+        state.resolving_stack_entry = Some(StackEntry::new(
+            spell,
+            spell,
+            P0,
+            StackEntryKind::Spell {
                 card_id: CardId(spell.0),
                 ability: None,
                 casting_variant: CastingVariant::Normal,
                 actual_mana_spent: 0,
             },
-        });
+        ));
         state.resolving_spell_final_part = Some(OwedSpellFinalPart { spell });
         state.waiting_for = WaitingFor::Priority { player: P0 };
         let starting_turn = state.turn_number;
@@ -30839,17 +30834,17 @@ mod resolving_carrier_settle_tests {
                 additional_cost_payments: Vec::new(),
                 convoked_creatures: Vec::new(),
             });
-            state.resolving_stack_entry = Some(StackEntry {
-                id: spell,
-                source_id: spell,
-                controller: p2,
-                kind: StackEntryKind::Spell {
+            state.resolving_stack_entry = Some(StackEntry::new(
+                spell,
+                spell,
+                p2,
+                StackEntryKind::Spell {
                     card_id: CardId(9_201),
                     ability: None,
                     casting_variant: CastingVariant::Normal,
                     actual_mana_spent: 0,
                 },
-            });
+            ));
             state.waiting_for = WaitingFor::Priority { player: p2 };
             state.priority_player = p2;
             // Reach guard: the shape is the exact bare spell rest this

@@ -1362,15 +1362,15 @@ mod tests {
         let state = runner.state_mut();
         let id = ObjectId(state.next_object_id);
         state.next_object_id += 1;
-        state.stack.push_back(StackEntry {
+        state.stack.push_back(StackEntry::new(
             id,
-            source_id: ability.source_id,
-            controller: ability.controller,
-            kind: StackEntryKind::ActivatedAbility {
+            ability.source_id,
+            ability.controller,
+            StackEntryKind::ActivatedAbility {
                 source_id: ability.source_id,
                 ability: Box::new(ability),
             },
-        });
+        ));
         id
     }
 

@@ -673,17 +673,17 @@ fn t16_perplexing_chimera_stack_object_slot_validation_is_outcome_neutral() {
         "Their Instant".to_string(),
         Zone::Stack,
     );
-    state.stack.push_back(StackEntry {
-        id: spell_id,
-        source_id: spell_id,
-        controller: PlayerId(1),
-        kind: StackEntryKind::Spell {
+    state.stack.push_back(StackEntry::new(
+        spell_id,
+        spell_id,
+        PlayerId(1),
+        StackEntryKind::Spell {
             card_id: CardId(2),
             ability: None,
             casting_variant: CastingVariant::default(),
             actual_mana_spent: 0,
         },
-    });
+    ));
 
     let ability = ResolvedAbility::new(
         Effect::ExchangeControl {

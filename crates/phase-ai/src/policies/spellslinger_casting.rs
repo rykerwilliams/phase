@@ -437,17 +437,17 @@ mod tests {
             ObjectId(999),
             AI,
         );
-        state.stack.push_back(StackEntry {
-            id: ObjectId(9000),
-            source_id: ObjectId(999),
-            controller: AI,
-            kind: StackEntryKind::Spell {
+        state.stack.push_back(StackEntry::new(
+            ObjectId(9000),
+            ObjectId(999),
+            AI,
+            StackEntryKind::Spell {
                 ability: Some(Box::new(dummy_ability)),
                 card_id: CardId(999),
                 casting_variant: Default::default(),
                 actual_mana_spent: 0,
             },
-        });
+        ));
         let oid = add_instant_with_ability(
             &mut state,
             2,

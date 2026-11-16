@@ -170,17 +170,17 @@ pub(crate) fn resolve(
     // CR 707.10 + CR 702.50a: the copy-onto-stack authority emits `StackPushed`.
     crate::game::stack::push_copy_to_stack(
         state,
-        StackEntry {
-            id: copy_id,
-            source_id: copy_id,
+        StackEntry::new(
+            copy_id,
+            copy_id,
             controller,
-            kind: StackEntryKind::Spell {
+            StackEntryKind::Spell {
                 card_id,
                 ability: Some(Box::new(copy_ability.clone())),
                 casting_variant: CastingVariant::default(),
                 actual_mana_spent: 0,
             },
-        },
+        ),
         None,
         events,
     );

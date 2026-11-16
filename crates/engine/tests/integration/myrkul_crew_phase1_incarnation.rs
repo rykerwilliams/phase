@@ -127,15 +127,15 @@ fn self_move_relatch_chains_across_two_hops() {
     let captured = runner.state().objects[&src].incarnation;
 
     // Mark `src` as the currently-resolving ability's OWN source at stamp `captured`.
-    runner.state_mut().resolving_stack_entry = Some(StackEntry {
-        id: ObjectId(9001),
-        source_id: src,
-        controller: P0,
-        kind: StackEntryKind::ActivatedAbility {
+    runner.state_mut().resolving_stack_entry = Some(StackEntry::new(
+        ObjectId(9001),
+        src,
+        P0,
+        StackEntryKind::ActivatedAbility {
             source_id: src,
             ability: Box::new(drawing_ability(src, captured)),
         },
-    });
+    ));
 
     // Hop 1: BF → Exile (else-arm bump + first relatch write).
     move_to_zone(runner.state_mut(), src, Zone::Exile, &mut events);

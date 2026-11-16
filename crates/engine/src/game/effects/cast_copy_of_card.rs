@@ -294,11 +294,11 @@ fn cast_one_copy(
     // CR 707.12 + CR 707.10: the copy-onto-stack authority emits `StackPushed`.
     crate::game::stack::push_copy_to_stack(
         state,
-        StackEntry {
-            id: copy_id,
-            source_id: copy_id,
-            controller: ability.controller,
-            kind: StackEntryKind::Spell {
+        StackEntry::new(
+            copy_id,
+            copy_id,
+            ability.controller,
+            StackEntryKind::Spell {
                 card_id,
                 ability: resolved.map(Box::new),
                 casting_variant: CastingVariant::Normal,
@@ -310,7 +310,7 @@ fn cast_one_copy(
                 // card must thread that alt-cost into this stack entry at this site.
                 actual_mana_spent: 0,
             },
-        },
+        ),
         None,
         events,
     );

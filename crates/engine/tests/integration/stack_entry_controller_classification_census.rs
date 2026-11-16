@@ -481,14 +481,36 @@
 //!     not reach a literal"; claim 7(i)'s alternative re-runs the field rename,
 //!     where a literal naming the field fails **`E0560`** — and only on targets
 //!     that are actually built, so a lib-only pass reports an empty population
-//!     and is wrong. **Phase 2 took route (i), and measured one limit that
-//!     sharpens that last clause for every phase which reuses the instrument:**
-//!     this package carries a **self dev-dependency**, so its own lib-test unit
-//!     CONSUMES the lib's metadata and is skipped whenever the lib fails — which
-//!     an error-producing probe on this field makes it do. Such a probe
-//!     therefore reports nothing at all from the inline `cfg(test)` modules,
-//!     while a **warn-only name-keyed** probe keeps the lib green and reaches
-//!     them in one pass.
+//!     and is wrong. **PHASE 2 SELECTED ROUTE (i), MEASURED IT UNOBTAINABLE FOR
+//!     THIS HALF, AND ENUMERATED WITH THE PLAN'S WARN-ONLY NAME-KEYED PROBE — a
+//!     `#[deprecated]` marker on the governed field, which is NEITHER of claim
+//!     7's two named routes and reports at WARNING level rather than at error
+//!     level.** The mechanism is the limit that sharpens that last clause for
+//!     every phase which reuses the instrument: this package carries a **self
+//!     dev-dependency**, so its own lib-test unit CONSUMES the lib's metadata
+//!     and is skipped whenever the lib fails — which an error-producing probe on
+//!     this field makes it do. Such a probe therefore reports nothing at all
+//!     from the inline `cfg(test)` modules, while the warn-only key keeps the
+//!     lib green, so the lib-test unit IS scheduled, compiles and reports —
+//!     which is what makes the resulting absence a MEASURED absence rather than
+//!     skipped-unit silence. Confirmed against an isolated replica built with
+//!     and without that `[dev-dependencies]` line, so route (i) is unobtainable
+//!     at error level for the declaring module's own tree **on any invocation**,
+//!     not merely on a lib-only pass.
+//!     **THE SUPERSEDED SENTENCE IS KEPT RATHER THAN ERASED, as everywhere else
+//!     in this bullet:** it read *"Phase 2 took route (i), and measured one
+//!     limit that sharpens that last clause"*, which is true of the SELECTION
+//!     and is then followed by a proof that route (i)'s own probe is silent here
+//!     — leaving route (i) named as the instrument of record for this class with
+//!     no instrument stated to have fired. A phase-3 or phase-4 planner reads
+//!     this header, not a commit message, so the instrument that actually fired
+//!     has to be named here. **What the name key buys is weaker than what route
+//!     (i) would have bought, and the difference is in the CLAIM, not in a
+//!     count:** an error-level probe would have shown that these sites **fail
+//!     privatization**; the warn-only key shows only that they **name the
+//!     field**. That serves the chartered purpose — enumerating the half no
+//!     green tree reaches — but it must not be read back as a
+//!     compiler-at-error-level result.
 //!
 //!   **NO CARDINALITY IS ASSERTED, and the reason is evidence rather than
 //!   caution.** Enumerating this class was attempted **six** times during phase 1
@@ -510,11 +532,24 @@
 //!   that has failed on both axes — and that counts its own description — is not
 //!   a measurement a later phase should plan against; a rule stated
 //!   over the mechanism needs no cardinality and cannot go stale the way those
-//!   six figures did. **Phase 2 sizes this from the compiler** by one of claim
-//!   7's two named routes — the only instruments here with no reach gap. Whether
-//!   a literal that does NOT name the field is admissible at all against a type
-//!   with a private field is likewise the compiler's to settle, so even the
-//!   population's SHAPE is a phase-2 measurement rather than a phase-1 claim.
+//!   six figures did. **Phase 2 sizes the declaring module's own tree from the
+//!   compiler AT WARNING LEVEL, by a name key that is neither of claim 7's two
+//!   named routes** — because inside that tree an error-producing probe fails
+//!   the lib and so SKIPS this package's own lib-test unit, which reports
+//!   nothing, while the warn-only key keeps the lib green and reports; the
+//!   claim-7 bullet above carries the mechanism. **THE SUPERSEDED SENTENCE IS
+//!   KEPT RATHER THAN ERASED, by the same reformulation-not-refresh rule this
+//!   paragraph applies to its own figures:** it read *"Phase 2 sizes this from
+//!   the compiler by one of claim 7's two named routes — the only instruments
+//!   here with no reach gap"*, and **THIS PHASE'S OWN MEASUREMENT FALSIFIED BOTH
+//!   HALVES** — the instrument that fired is neither named route, and 7(i)'s
+//!   reach gap in this package is not absent but total. The claim survives only
+//!   in weakened form, *"these sites name the field"* in place of *"these sites
+//!   fail privatization"*, and in neither form does it carry a cardinality.
+//!   Whether a literal that does NOT name the field is admissible at all
+//!   against a type with a private field is likewise the compiler's to settle,
+//!   so even the population's SHAPE is a phase-2 measurement rather than a
+//!   phase-1 claim.
 //!
 //!   **PHASE 1 OWES THE DECLARATION, NOT A KEY.** Adding a construction key here
 //!   would be phase 2's claim 7(ii) done in the wrong phase, so this bullet adds
@@ -540,10 +575,20 @@
 //!   (they carry `base_controller` too, which `StackEntry` has no field for),
 //!   against a `replace_controller` run over the identical scope that returns the
 //!   routed write. **NO FIGURE FOR PHASE 2's `E0616` LIMB IS ASSERTED HERE AND
-//!   THIS BULLET DOES NOT MEASURE ONE** — sizing that limb is phase 2's, from the
-//!   compiler, by the same claim-7 route this bullet points at for the
-//!   construction half. Two named members whose measured membership is now zero
-//!   is exactly the mis-sizing a figure here would hand a phase-2 planner.
+//!   THIS BULLET DOES NOT MEASURE ONE** — sizing that limb is phase 2's, and it
+//!   IS sized from the compiler, but by different instruments depending on where
+//!   the site sits rather than by a single claim-7 route: error-level privacy
+//!   (`E0616`) outside the declaring module, and inside the declaring module the
+//!   warn-only name-keyed probe of the claim-7 bullet above, that being the half
+//!   privacy cannot red.
+//!   **THE SUPERSEDED CROSS-REFERENCE IS KEPT RATHER THAN ERASED, per this
+//!   module's reformulation-not-refresh rule:** it read *"by the same claim-7
+//!   route this bullet points at for the construction half"*, and what went
+//!   stale is the SINGLE-ROUTE cross-reference rather than the from-the-compiler
+//!   claim — after this round the bullet above points at the warn-only probe for
+//!   the compiler-blind half, at warning level, and at no claim-7 route. Two
+//!   named members whose measured membership is now zero is exactly the
+//!   mis-sizing a figure here would hand a phase-2 planner.
 //! * **The PROSE CONTENT of a `5-K` warrant.** The arms below are **presence**
 //!   checks: that a `5-K` tag names a construct at all, and that it carries an
 //!   `Admitted kind set: {…}` segment. Whether the construct it names genuinely

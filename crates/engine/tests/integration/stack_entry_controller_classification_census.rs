@@ -495,8 +495,11 @@
 //!     which is what makes the resulting absence a MEASURED absence rather than
 //!     skipped-unit silence. Confirmed against an isolated replica built with
 //!     and without that `[dev-dependencies]` line, so route (i) is unobtainable
-//!     at error level for the declaring module's own tree **on any invocation**,
-//!     not merely on a lib-only pass.
+//!     at error level **for every unit the lib's failure skips — the declaring
+//!     file's inline `cfg(test)` children, which is where this class sits — on
+//!     any invocation**, not merely on a lib-only pass; the subject is those
+//!     units rather than the declaring module's whole tree, whose non-test
+//!     descendants compile in the lib and would red there at lib-compile time.
 //!     **THE SUPERSEDED SENTENCE IS KEPT RATHER THAN ERASED, as everywhere else
 //!     in this bullet:** it read *"Phase 2 took route (i), and measured one
 //!     limit that sharpens that last clause"*, which is true of the SELECTION
@@ -504,13 +507,43 @@
 //!     — leaving route (i) named as the instrument of record for this class with
 //!     no instrument stated to have fired. A phase-3 or phase-4 planner reads
 //!     this header, not a commit message, so the instrument that actually fired
-//!     has to be named here. **What the name key buys is weaker than what route
-//!     (i) would have bought, and the difference is in the CLAIM, not in a
-//!     count:** an error-level probe would have shown that these sites **fail
-//!     privatization**; the warn-only key shows only that they **name the
-//!     field**. That serves the chartered purpose — enumerating the half no
-//!     green tree reaches — but it must not be read back as a
-//!     compiler-at-error-level result.
+//!     has to be named here. **BOTH INSTRUMENTS ESTABLISH THE SAME PROPOSITION
+//!     — *this site names the field* — because route (i) is a RENAME, and
+//!     `E0560` is "struct has no field named X". What the warn-only probe gives
+//!     up is SEVERITY and DISCRIMINATION, not the proposition:** route (i)
+//!     reports at ERROR level where the marker reports at WARNING level, so a
+//!     leg labelled with an error code is not satisfied by this probe's output,
+//!     and a warning population is suppressible IN PRINCIPLE at the site
+//!     (`#[allow(deprecated)]`) and cappable by lint configuration where an
+//!     error population is neither — measured NOT suppressed here, as this crate
+//!     carries no `allow(deprecated)` at all (against a control that fires on
+//!     plain `allow(`) and its manifest carries no `[lints]` table;
+//!     and route (i) tells a CONSTRUCTION POSITION from a FIELD ACCESS **by
+//!     error code** — `E0560` on a field-init position against the `E0609` this
+//!     header already records for a renamed field's surviving access — where
+//!     the marker fires on both alike and hands back a single undifferentiated
+//!     warning population. **THAT IS THE AFFIRMED SPLIT AND IT STOPS THERE.**
+//!     Charter revision 1 rules that "the **construction** half of the same
+//!     error list *is* separated by code (`E0560`)" — but equally that "the
+//!     instrument for the reads-versus-writes split is **NOT** an error code,
+//!     and round 1 implied one it cannot have", because a raw read and a raw
+//!     assignment both red `E0609` and are "one population at the compiler"
+//!     (errata E2a). READ VERSUS WRITE is therefore a per-site syntactic
+//!     inspection, not an error-code triage: "if the field access is the
+//!     **left-hand side of an assignment** … it is limb (ii)", otherwise limb
+//!     (i). Do not over-read the clause above into that forbidden form — a
+//!     previous round did exactly that, which is why revision 1 says so in
+//!     terms. That serves the chartered purpose — enumerating the half no green
+//!     tree reaches — but it must not be read back as an error-level result, and
+//!     a later phase that needs the construction-versus-access split cannot get
+//!     it from this probe.
+//!     **RECORDED IN ONE CLAUSE RATHER THAN THE USUAL PARAGRAPH, BECAUSE CLAIM 7
+//!     BARS THE PHRASE ITSELF:** an earlier draft of this sentence stated the
+//!     loss as a PRIVACY proposition rather than a NAME one, which is a
+//!     misstatement in the specific way claim 7 forecloses — privatization "is
+//!     not such an instrument and the plan must not present it as one", the
+//!     error list being "empty for the declaring file **by construction**",
+//!     which is exactly what the first half of this bullet proves.
 //!
 //!   **NO CARDINALITY IS ASSERTED, and the reason is evidence rather than
 //!   caution.** Enumerating this class was attempted **six** times during phase 1
@@ -543,9 +576,14 @@
 //!   the compiler by one of claim 7's two named routes — the only instruments
 //!   here with no reach gap"*, and **THIS PHASE'S OWN MEASUREMENT FALSIFIED BOTH
 //!   HALVES** — the instrument that fired is neither named route, and 7(i)'s
-//!   reach gap in this package is not absent but total. The claim survives only
-//!   in weakened form, *"these sites name the field"* in place of *"these sites
-//!   fail privatization"*, and in neither form does it carry a cardinality.
+//!   reach gap is not absent but total **FOR THIS CLASS — the class, not the
+//!   package**: under the rename those errors fire on the lib target itself, so
+//!   route (i) DOES red production construction sites in this package, and what
+//!   it cannot reach is any unit the lib's failure skips, the declaring file's
+//!   inline `cfg(test)` children among them. The PROPOSITION is unchanged —
+//!   these sites name the field — and what the warn-only probe gives up is
+//!   severity and the error-code position split, per the claim-7 bullet above;
+//!   no cardinality rides on either instrument.
 //!   Whether a literal that does NOT name the field is admissible at all
 //!   against a type with a private field is likewise the compiler's to settle,
 //!   so even the population's SHAPE is a phase-2 measurement rather than a
@@ -578,9 +616,11 @@
 //!   THIS BULLET DOES NOT MEASURE ONE** — sizing that limb is phase 2's, and it
 //!   IS sized from the compiler, but by different instruments depending on where
 //!   the site sits rather than by a single claim-7 route: error-level privacy
-//!   (`E0616`) outside the declaring module, and inside the declaring module the
-//!   warn-only name-keyed probe of the claim-7 bullet above, that being the half
-//!   privacy cannot red.
+//!   (`E0616`) outside the declaring module **and its descendants**, and inside
+//!   the declaring module's own tree — the inline `cfg(test)` children of the
+//!   declaring file included, which is where this class sits — the warn-only
+//!   name-keyed probe of the claim-7 bullet above, that being the half privacy
+//!   cannot red.
 //!   **THE SUPERSEDED CROSS-REFERENCE IS KEPT RATHER THAN ERASED, per this
 //!   module's reformulation-not-refresh rule:** it read *"by the same claim-7
 //!   route this bullet points at for the construction half"*, and what went

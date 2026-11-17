@@ -516,15 +516,17 @@
 //!     and a warning population is suppressible IN PRINCIPLE at the site
 //!     (`#[allow(deprecated)]`) and cappable by lint configuration where an
 //!     error population is neither — measured NOT suppressed here, as this crate
-//!     carries no `allow(deprecated)` at all (against a control that fires on
-//!     plain `allow(`) and its manifest carries no `[lints]` table;
+//!     carries no such ATTRIBUTE on any code line, the string occurring nowhere
+//!     in the crate but in this sentence's own prose, which is why the key is
+//!     attribute-anchored and not a bare string search, and its manifest
+//!     carries no `[lints]` table;
 //!     and route (i) tells a CONSTRUCTION POSITION from a FIELD ACCESS **by
 //!     error code** — `E0560` on a field-init position against the `E0609` this
 //!     header already records for a renamed field's surviving access — where
 //!     the marker fires on both alike and hands back a single undifferentiated
 //!     warning population. **THAT IS THE AFFIRMED SPLIT AND IT STOPS THERE.**
 //!     Charter revision 1 rules that "the **construction** half of the same
-//!     error list *is* separated by code (`E0560`)" — but equally that "the
+//!     error list *is* separated by code (`E0560` …)" — but equally that "the
 //!     instrument for the reads-versus-writes split is **NOT** an error code,
 //!     and round 1 implied one it cannot have", because a raw read and a raw
 //!     assignment both red `E0609` and are "one population at the compiler"

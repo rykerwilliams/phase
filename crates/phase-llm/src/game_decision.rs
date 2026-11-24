@@ -10,7 +10,7 @@ use engine::ai_support::AiDecisionContract;
 use engine::database::CardDatabase;
 use engine::game::visibility::filter_state_for_viewer;
 use engine::types::actions::GameAction;
-use engine::types::game_state::GameState;
+use engine::types::game_state::{GameState, ABSENT_CONTROLLER_FINGERPRINT};
 use engine::types::log::GameLogEntry;
 use engine::types::player::PlayerId;
 use phase_ai::config::AiDifficulty;
@@ -169,16 +169,24 @@ pub fn information_fingerprint(state: &GameState, contract: &AiDecisionContract)
     }
 
     for entry in &visible.stack {
+        // CTRL read 3 | absence=n/a | → an LLM decision FINGERPRINT prompt
+        // string, a representation surface that must SHOW absence rather than
+        // decide with it — it shows what the state IS and may not invent a
+        // seat; widened in phase 3-i, which names this file in its
+        // own scope rule for discoverability.
+        let controller_token = match entry.by_default_controller() {
+            Some(seat) => seat.0.to_string(),
+            // DEFERRED(phase 3-ii): unreachable at this phase —
+            // `by_default_controller()` returns `Some(_)` unconditionally while
+            // `StackEntry.controller` is a bare `PlayerId`; the first board that
+            // can reach this arm is phase 3-ii's. Deliberately NOT
+            // `ABSENT_CONTROLLER_LABEL`: this is a `:`-delimited memo-key VALUE,
+            // so the token must carry no space and no `:`.
+            None => ABSENT_CONTROLLER_FINGERPRINT.to_string(),
+        };
         parts.push(format!(
             "stack:{}:src={}:ctrl={}",
-            entry.id.0,
-            entry.source_id.0,
-            // CTRL read 3 | absence=n/a | → an LLM decision FINGERPRINT prompt
-            // string, a representation surface that must SHOW absence rather than
-            // decide with it — it shows what the state IS and may not invent a
-            // seat; widens in phase 3, which names this file in its
-            // own scope rule for discoverability.
-            entry.controller_for_unwidened_representation().0
+            entry.id.0, entry.source_id.0, controller_token
         ));
     }
 
@@ -1774,6 +1782,134 @@ mod tests {
         assert!(
             !memory.standing_pass_available(llm_seat, &state, &contract_end),
             "standing pass from PostCombatMain must not be reused in End step"
+        );
+    }
+
+    /// V-ABSENT-SPELL / V-T3-LLM, fingerprint half — the absence token's
+    /// properties asserted over the PRODUCTION constant, with the production
+    /// fingerprint as the paired positive.
+    ///
+    /// REACH, STATED EXACTLY: this pins the CONSTANT'S VALUE and the present
+    /// arm's byte-identity. It does NOT pin that the fingerprint still consumes
+    /// the constant — `ABSENT_CONTROLLER_FINGERPRINT` is `pub`, so no dead-code
+    /// diagnostic fires if it stops being consumed. The absent arm's
+    /// BEHAVIOURAL assertion, including the two-entries-one-stack collision
+    /// hostile, is DEFERRED(phase 3-ii): no board reachable here can carry a
+    /// controllerless stack entry.
+    #[test]
+    fn absent_controller_fingerprint_is_delimiter_safe_and_no_seat_renders_it() {
+        // D-ABSENT-PROPERTY over the production constant: not an element of
+        // `u8::to_string()`'s image (exactly "0"–"255"), witnessed by a
+        // character that is not an ASCII digit.
+        assert!(
+            ABSENT_CONTROLLER_FINGERPRINT
+                .chars()
+                .any(|c| !c.is_ascii_digit()),
+            "the fingerprint absence token must not be a seat spelling, got \
+             {ABSENT_CONTROLLER_FINGERPRINT:?}"
+        );
+        // THE REGISTER CONSTRAINT, which is why this token is deliberately NOT
+        // `ABSENT_CONTROLLER_LABEL`: this is a `:`-delimited machine memo VALUE,
+        // so a space or a `:` in it could forge or split a field.
+        assert!(
+            !ABSENT_CONTROLLER_FINGERPRINT.contains(' '),
+            "a memo-key value must carry no space, got {ABSENT_CONTROLLER_FINGERPRINT:?}"
+        );
+        assert!(
+            !ABSENT_CONTROLLER_FINGERPRINT.contains(':'),
+            "a memo-key value must carry no `:` delimiter, got \
+             {ABSENT_CONTROLLER_FINGERPRINT:?}"
+        );
+        assert!(
+            !ABSENT_CONTROLLER_FINGERPRINT.is_empty(),
+            "an empty token would render `:ctrl=`, the shape most likely to collide \
+             if the fingerprint gains or loses a delimited field"
+        );
+
+        // PAIRED POSITIVE, through the PRODUCTION fingerprint.
+        //
+        // `information_fingerprint` returns an FNV-1a HASH of the parts, not the
+        // joined parts themselves, so a substring assertion on `:ctrl=` is not
+        // available and the reach has to be shown DIFFERENTIALLY: two boards
+        // differing ONLY in the stack entry's controller must fingerprint
+        // differently. That is what proves the `:ctrl=` field is live in the
+        // memo value at all — if the widened read were dropped on the floor, or
+        // if both seats rendered one token, these two would COLLIDE and a
+        // standing pass taken for one seat would be reused for the other.
+        // THE CONTROLLER COMPARISON VARIES EXACTLY ONE FIELD, BY CONSTRUCTION.
+        // The inner `ResolvedAbility` also carries a `controller` (4th parameter
+        // of `ResolvedAbility::new`), so it is pinned to a FIXED seat here and
+        // never to `seat`: were it to track `seat`, that comparison would vary
+        // two fields and the `assert_ne!` would no longer attribute to the field
+        // under test. Isolating the fixture is free; arguing that the ability's
+        // controller cannot reach some other rendered section is not.
+        //
+        // `source`, by contrast, deliberately reaches THREE fields — the
+        // entry's `source_id`, the kind's `source_id`, and `ResolvedAbility`'s
+        // `source_id`. That is sound for guard 2 below and unsound for an
+        // attribution claim, and the difference is the claim's FORM, not its
+        // fixture: guard 2 is EXISTENTIAL ("the stack section is read at all"),
+        // and all three of those fields live inside the stack entry, so
+        // whichever one reaches the fingerprint the conclusion follows — every
+        // possible confound is also a witness. An ATTRIBUTIVE claim ("the
+        // difference is due to THIS field") admits no such slack, which is why
+        // the controller comparison is isolated and this one need not be. Do
+        // NOT repurpose guard 2 as an attribution claim about `source_id`
+        // without isolating it first.
+        const ABILITY_SEAT: PlayerId = PlayerId(0);
+        let board_with = |seat: PlayerId, source: ObjectId| {
+            let mut state = GameState::new(FormatConfig::modern(), 2, 1);
+            state
+                .stack
+                .push_back(engine::types::game_state::StackEntry::new(
+                    ObjectId(6),
+                    source,
+                    seat,
+                    engine::types::game_state::StackEntryKind::ActivatedAbility {
+                        source_id: source,
+                        ability: Box::new(engine::types::ability::ResolvedAbility::new(
+                            engine::types::ability::Effect::NoOp,
+                            Vec::new(),
+                            source,
+                            ABILITY_SEAT,
+                        )),
+                    },
+                ));
+            state
+        };
+        let fingerprint_of_board = |state: &GameState| {
+            let contract = AiDecisionContract::issue(state, PlayerId(0));
+            information_fingerprint(state, &contract)
+        };
+
+        let baseline = board_with(PlayerId(1), ObjectId(7));
+        // REACH GUARD 1 — DETERMINISM: one board fingerprints the same twice, so
+        // any difference below is attributable to the board and not to noise.
+        assert_eq!(
+            fingerprint_of_board(&baseline),
+            fingerprint_of_board(&baseline),
+            "reach: the fingerprint must be deterministic for one board"
+        );
+        // REACH GUARD 2 — THE STACK SECTION IS LIVE. Determinism alone would
+        // hold just as well over an EMPTY stack, so it cannot witness that this
+        // instrument reads the stack at all. Varying the entry's source shows it
+        // does. EXISTENTIAL, not attributive — see the note above `board_with`.
+        assert_ne!(
+            fingerprint_of_board(&baseline),
+            fingerprint_of_board(&board_with(PlayerId(1), ObjectId(8))),
+            "reach: the stack section must be live in the fingerprint — two boards \
+             differing in the entry's source must not collide"
+        );
+        // THE ASSERTION ITSELF: two boards differing ONLY in the entry's
+        // controller must not share a fingerprint. Reds if the widened read is
+        // dropped, or if both seats render one token — either of which would let
+        // a standing pass taken for one seat be reused for the other through
+        // `LlmDecisionMemory.last_pass_information`.
+        assert_ne!(
+            fingerprint_of_board(&baseline),
+            fingerprint_of_board(&board_with(PlayerId(0), ObjectId(7))),
+            "two stacks differing ONLY in the entry's controller must not share a \
+             fingerprint: the controller must reach the memo value"
         );
     }
 }

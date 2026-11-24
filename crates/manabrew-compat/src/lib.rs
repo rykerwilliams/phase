@@ -3580,6 +3580,28 @@ fn build_player_dto(
     })
 }
 
+/// The absence encoding for `StackObjectDto.controller_id`, this protocol's own
+/// documented default for an unanswerable id field.
+///
+/// Declared beside `owner_id`'s warrant below, from which the VALUE transfers
+/// (and only the value): that sibling initializer in the same struct literal
+/// carries the in-code comment *"A source outside the viewer's state leaves it
+/// empty, which is upstream's own default for the field."* Its SPELLING does not
+/// transfer — `.unwrap_or_default()` totals an absence into a default, which the
+/// frozen vocabulary forbids, so the absence is decided in an explicit `match`
+/// instead.
+///
+/// It stays in this crate deliberately rather than joining the engine's absence
+/// vocabulary: this is a FOREIGN PROTOCOL SCHEMA's default, not engine
+/// vocabulary, and putting it in the engine would make the engine declare a
+/// manabrew-schema fact. The engine owns the absence words it renders; the
+/// adapter owns its protocol's absence encoding.
+///
+/// D-ABSENT-PROPERTY: not an element of `u8::to_string()`'s image (exactly
+/// `"0"`–`"255"`) — satisfied here BY EMPTINESS, since every member of that
+/// image has length ≥ 1.
+const ABSENT_CONTROLLER_ID: &str = "";
+
 fn build_stack(state: &GameState, derived: &DerivedViews) -> Vec<StackObjectDto> {
     state
         .stack
@@ -3587,15 +3609,28 @@ fn build_stack(state: &GameState, derived: &DerivedViews) -> Vec<StackObjectDto>
         .map(|entry| {
             let source = state.objects.get(&entry.source_id);
             let details = derived.stack_entry_details.get(&entry.id);
+            // CTRL read 3 | absence=n/a | → StackObjectDto.controller_id via
+            // `encode_player_id(PlayerId)`, a PINNED-PROTOCOL encode that must
+            // SHOW absence rather than invent a seat; widened in phase 3-i, which
+            // chose the encoding this protocol's own schema already uses for an
+            // unanswerable id field. Hoisted ABOVE the `StackObjectDto` literal on
+            // purpose: the `let`'s terminating `;` is compiler-mandatory, so it
+            // bounds the scanned window here and keeps the sibling `owner_id`
+            // initializer's live `.unwrap_or_default()` — a verbatim FORBIDDEN
+            // token, inside the literal below — out of that window. No count of
+            // the intervening lines is stated: the hoist itself moved it.
+            let controller_id = match entry.by_default_controller() {
+                Some(seat) => encode_player_id(seat),
+                // DEFERRED(phase 3-ii): unreachable at this phase —
+                // `by_default_controller()` returns `Some(_)` unconditionally while
+                // `StackEntry.controller` is a bare `PlayerId`; the first board that
+                // can reach this arm is phase 3-ii's.
+                None => ABSENT_CONTROLLER_ID.to_string(),
+            };
             StackObjectDto {
                 id: encode_stack_id(entry.id),
                 source_id: encode_object_id(entry.source_id),
-                // CTRL read 3 | absence=n/a | → StackObjectDto.controller_id via
-                // `encode_player_id(PlayerId)`, a PINNED-PROTOCOL encode that must
-                // SHOW absence rather than invent a seat; widens in phase 3, which
-                // owns choosing the encoding this protocol's own schema already
-                // uses for an unanswerable id field.
-                controller_id: encode_player_id(entry.controller_for_unwidened_representation()),
+                controller_id,
                 // Owner and controller diverge under CR 109.4 / stolen spells,
                 // so this reads the source object rather than reusing
                 // `controller`. A source outside the viewer's state leaves it
@@ -9489,5 +9524,93 @@ mod tests {
             MulliganPutBackOutput::MulliganPutBackDecision {
                 card_ids: vec!["card-1".to_string()],
             };
+    }
+
+    /// V-C5 — the absent `controller_id` encoding, asserted over the PRODUCTION
+    /// constant, with `build_stack`'s present arm as its paired positive.
+    ///
+    /// REACH, STATED EXACTLY: this pins the CONSTANT'S VALUE and the present
+    /// arm's encoding. It does NOT pin that the encode still consumes the
+    /// constant on the absent arm — that board does not exist until phase 3-ii,
+    /// so the absent arm's BEHAVIOURAL assertion is DEFERRED(phase 3-ii).
+    /// `ABSENT_CONTROLLER_ID` is file-private, so an unused-const warning is
+    /// what catches its consumer disappearing, and `cargo clippy -D warnings`
+    /// is what runs that warning.
+    #[test]
+    fn absent_controller_id_is_the_empty_protocol_default_and_no_seat_encodes_to_it() {
+        // D-ABSENT-PROPERTY, satisfied BY EMPTINESS rather than by a non-digit
+        // witness: every element of `u8::to_string()`'s image has length >= 1.
+        assert!(
+            ABSENT_CONTROLLER_ID.is_empty(),
+            "the absent `controller_id` must be this protocol's empty default, \
+             got {ABSENT_CONTROLLER_ID:?}"
+        );
+        // The adjacent-spelling hostile is NOT assertable here, and no assertion
+        // in this test pretends to be it. The neighbour at risk is the sibling
+        // `owner_id` initializer's live `.unwrap_or_default()`, whose VALUE
+        // (the empty string) legitimately transfers to this encoding while its
+        // SPELLING must not; no count of the intervening lines is stated,
+        // because the hoist above the `StackObjectDto` literal is what moved it.
+        // That is a claim about `build_stack`'s SOURCE TEXT, which a check on
+        // this constant's VALUE structurally cannot discharge: a `&str` value
+        // can never carry a Rust method-call spelling, so such a check passes
+        // for every possible value and tests nothing.
+        //
+        // The instrument that DOES police it is the source-text census arm,
+        // `forbidden_totaling` over `FORBIDDEN` in
+        // `crates/engine/tests/integration/stack_entry_controller_classification_census.rs`
+        // (`FORBIDDEN` is the same three totaling spellings). That census's
+        // roots include `manabrew-compat/src`, so the encode edited here is
+        // inside its scanned population and reds if a totaling spelling is
+        // chained onto the controller read.
+
+        // PAIRED POSITIVE, through the PRODUCTION encode: the same `build_stack`
+        // carrying a present seat emits `"player-<n>"`, never the empty default.
+        let mut state = GameState::new_two_player(42);
+        let source = engine::types::identifiers::ObjectId(7);
+        state
+            .stack
+            .push_back(engine::types::game_state::StackEntry::new(
+                engine::types::identifiers::ObjectId(6),
+                source,
+                PlayerId(1),
+                engine::types::game_state::StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(ResolvedAbility::new(
+                        Effect::NoOp,
+                        Vec::new(),
+                        source,
+                        PlayerId(1),
+                    )),
+                },
+            ));
+        let rows = build_stack(&state, &DerivedViews::default());
+        let [row] = rows.as_slice() else {
+            panic!("reach: the encode must emit exactly one stack row");
+        };
+        assert_eq!(
+            row.controller_id,
+            encode_player_id(PlayerId(1)),
+            "a present controller must encode through `encode_player_id`"
+        );
+        assert_eq!(row.controller_id, "player-1");
+        assert_ne!(
+            row.controller_id, ABSENT_CONTROLLER_ID,
+            "a present controller must not encode as the absent default"
+        );
+
+        // THE NAME'S SECOND HALF — "no seat encodes to it" — over the WHOLE seat
+        // domain, not the single seat the paired positive above happens to use.
+        // `encode_player_id`'s image is `{"player-0".."player-255"}`, disjoint
+        // from the empty default. Asserted against the PRODUCTION encoder across
+        // all 256 seats because that is too cheap to justify checking the
+        // property at one point while the test's name promises a universal.
+        for seat in 0..=u8::MAX {
+            assert_ne!(
+                encode_player_id(PlayerId(seat)),
+                ABSENT_CONTROLLER_ID,
+                "no seat may encode to the absent default"
+            );
+        }
     }
 }

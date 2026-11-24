@@ -448,12 +448,15 @@ pub fn apply_resolved_stack_push(
     {
         return Err(ResolvedStackPushReplayInvariantError::UnknownController(
             // CTRL read 3 | absence=n/a | → ResolvedStackPushReplayInvariantError::
-            // UnknownController(PlayerId); a DIAGNOSTIC that must SHOW absence
-            // rather than decide with it — it reports WHICH seat the replay could
-            // not seat, so inventing one misreports the unknown player. Paired with the
-            // term-1a guard above, which has already refused the push. Widens in
-            // phase 3, with D3's other six destinations.
-            command.entry.controller_for_unwidened_representation(),
+            // UnknownController(Option<PlayerId>); a DIAGNOSTIC that must
+            // SHOW absence rather than decide with it — it reports WHICH seat the
+            // replay could not seat, so inventing one misreports the player. The
+            // payload IS the `Option`, so no absence spelling is owed here: the
+            // derived `{0:?}` render shows `None` on the absent arm and
+            // `Some(PlayerId(n))` on the present one. Paired with the term-1a guard
+            // above, which has already refused the push. Widened in
+            // phase 3-i, with D3's other six destinations.
+            command.entry.by_default_controller(),
         ));
     }
 

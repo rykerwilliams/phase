@@ -1398,7 +1398,7 @@ pub enum ResolvedStackPushReplayInvariantError {
     #[error("stack-push command would duplicate stack entry {0:?}")]
     DuplicateStackEntry(ObjectId),
     #[error("stack-push command references an unknown controller {0:?}")]
-    UnknownController(PlayerId),
+    UnknownController(Option<PlayerId>),
     #[error("stack-push trigger firing does not match entry kind")]
     TriggerFiringShapeMismatch,
 }

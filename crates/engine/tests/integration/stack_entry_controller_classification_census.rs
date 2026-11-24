@@ -76,17 +76,43 @@
 //!   `e.controller` in that file is a defining-module read this key cannot see.
 //!   Its *precision* is measured and is currently perfect; its *recall* is not
 //!   measured, and the charter's obligation is about recall. MEASURED at this
-//!   base over the declaring file's code halves — `.controller` field-token hits
-//!   by receiver name: **24 hits**, `ability` ×4, `lki` ×4, `object` ×4,
-//!   `self` ×4, `attachment` ×2, and six singletons (`record`, `drain`, `x`,
-//!   `y`, `victim_object`, `fence`). Every non-`self` receiver is a different
-//!   type, and the `self` hits are exactly the `EXEMPT_DEFINING_MODULE` bodies
-//!   (`by_default_controller`, `controller_for_unwidened_representation`,
-//!   `controller_for_unwidened_instrument`, `replace_controller`), which is why
-//!   admitting `self` costs zero precision. **Stated as that IDENTITY rather
-//!   than as a count**, deliberately: the figure moved by one the moment phase 1
-//!   added a reader to the family, and the identity is what the precision claim
-//!   actually rests on.
+//!   base over the declaring file's code halves, and **STATED AS THE RULE THE
+//!   PRECISION CLAIM NEEDS RATHER THAN AS A ROSTER** — on both sides of the
+//!   equation, for one reason. The `.controller` field-token hits there divide
+//!   into the `self` hits and the rest, and of the rest **NO member is a
+//!   `StackEntry` receiver and none carries a whitelisted receiver name**, so
+//!   the key admits exactly the `self` hits; and **THOSE ARE EXACTLY THE
+//!   `EXEMPT_DEFINING_MODULE` BODIES, ONE PER ROSTER MEMBER** — that constant
+//!   is the roster, so the two sides of the equation are read from one place
+//!   and neither a total, a per-receiver multiplicity, nor a receiver list is
+//!   written here for either side. That is why admitting `self` costs zero
+//!   precision.
+//!
+//!   The non-`self` side's RULE half is not left to this prose: the arm labelled
+//!   `M1 x DEFINING-MODULE KEY` plants `victim_object.controller = …` and
+//!   reds if a non-`StackEntry` receiver ever joins this key, so no second
+//!   instrument is added here beside one that already works. Its POPULATION
+//!   half — that the declaring file holds no `StackEntry`-typed non-`self`
+//!   receiver — needs the receiver's TYPE, which no instrument in this file can
+//!   see, so it stays a measurement and not an assertion. That asymmetry is
+//!   exactly why this bullet is a fail-open RESIDUAL rather than a guarantee.
+//!
+//!   **The reformulation-not-refresh rule has now been borne out on BOTH sides
+//!   of this paragraph, which is why neither side is a figure any more.** The
+//!   `self` side moved by one when phase 1 added a reader to the family, and by
+//!   one again in phase 3-i when the term-3 representation bridge was deleted
+//!   and left the roster. The non-`self` side then went the same way inside
+//!   that same phase: an earlier draft of this bullet transcribed the receiver
+//!   roster with its multiplicities and concluded that every non-`self`
+//!   receiver was a different type, and phase 3-i's own fence round-trip test
+//!   falsified both halves in one edit — it bound further receivers sharing a
+//!   type with one already rostered, which staled the roster and refuted the
+//!   universal together. The type universal had in fact never held: rostered
+//!   receiver spellings denoting `GameObject` were already present at this
+//!   phase's base, so that half was false before any phase-3-i edit and the
+//!   roster merely concealed it. The identity and the rule above are what the
+//!   precision claim actually rests on, and no one of these events moves
+//!   either.
 //!
 //!   **THE WHITELIST'S RECALL IS NOW A NUMBER RATHER THAN AN ESTIMATE, measured
 //!   against a population whose membership is independently known.** Run the
@@ -437,13 +463,26 @@
 //!   Direction: **fail-OPEN.**
 //!
 //!   **THE LINE-GRANULARITY NARROWING, because the universal above was written
-//!   without it.** A dotless needle CAN share a line with a construction:
-//!   `engine/src/game/derived_views.rs:2804` is
-//!   `controller: match announcement_window_controller(state, entry) {`, a
-//!   reader-key member sitting ON a field-init line. It constructs a
-//!   `StackEntryDisplay` rather than a `StackEntry`, so the governed-field claim
-//!   is unharmed — but read at line granularity "outside every key, in every
-//!   root" is false, and that is how it was phrased.
+//!   without it.** A dotless needle CAN share a line with a construction. The
+//!   witness, named BY ENCLOSING SYMBOL AND BY THE PROPERTY THAT MAKES IT ONE
+//!   rather than by a line coordinate and a transcribed fragment: the
+//!   `controller` field-init of `stack_entry_detail` in
+//!   `engine/src/game/derived_views.rs`, where a dotless reader needle shares
+//!   its line with a field-init that constructs a `StackEntryDisplay` rather
+//!   than a `StackEntry` — so the governed-field claim is unharmed, but read at
+//!   line granularity "outside every key, in every root" is false, and that is
+//!   how it was phrased.
+//!
+//!   **RELOCATED, NOT CLOSED, in phase 3-i, and stated so rather than consumed
+//!   in silence.** That phase collapsed the cited site's `match` into a single
+//!   field-init, which falsified BOTH halves of the old wording — the line
+//!   coordinate and the quoted fragment — and nothing in this module arms a
+//!   module-doc prose coordinate, so it would have gone stale silently. A
+//!   falsified transcription is repaired by restating it as a CONCEPT, never by
+//!   substituting the new spelling, because substitution resets the clock. The
+//!   example's substance survives the collapse untouched: the collapsed line is
+//!   STILL a dotless reader needle sharing a line with a field-init, so this is
+//!   still the narrowing's witness.
 //!
 //!   **ATTRIBUTION: THE WHOLE CLASS IS PHASE 2's, declaring-file literals
 //!   INCLUDED** — the charter's deferral list says so in as many words ("Every
@@ -805,29 +844,27 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
         "THE write path (CR 901.10b). A write asks no question and must live somewhere.",
     ),
     (
-        "controller_for_unwidened_representation",
-        "The term-3 bridge. It reads the field DIRECTLY and DELIBERATELY, so a later \
-         phase's widening is a COMPILE ERROR here rather than a silent `expect`. Its \
-         deletion-only prohibition is stated in its own rustdoc and is cited here by \
-         reference rather than duplicated.",
-    ),
-    (
         "controller_for_unwidened_instrument",
         "The PAYLOAD reader, added in phase 1 so the three declared instruments could be \
-         routed without destroying what they measure. Like the term-3 bridge above it \
-         reads the field DIRECTLY and DELIBERATELY, so phase 3's widening is a COMPILE \
-         ERROR in this one body rather than a silent totaling at each instrument. It is \
-         NOT the term-3 bridge and must not become a caller of it: that function's \
-         rustdoc states its own caller class as a RULE — every caller outside its own \
-         unit tests is a representation destination — and declares its own deletion. \
-         The RULE form is deliberate: no test here asserts a CALLER figure, so a caller \
-         count would go stale silently. An earlier draft of this sentence went further \
-         and asserted that neither text CARRIED such a count — a universal about other \
-         text that nothing here can police, and one that told a reader there was nothing \
-         to check. Its one admissible caller class, the closure rule \
-         for any further caller, and the reason its spelling is deliberately absent from \
-         `READER_NEEDLES` are stated in its own rustdoc and cited here by reference \
-         rather than duplicated.",
+         routed without destroying what they measure. It reads the field DIRECTLY and \
+         DELIBERATELY, so phase 3's widening is a COMPILE ERROR in this one body rather \
+         than a silent totaling at each instrument. It is now the LAST member of this \
+         roster that does so: the term-3 representation bridge, which held the entry \
+         immediately above this one and read the field for the same reason, was DELETED \
+         in phase 3-i once the last of its representation destinations widened — which \
+         is the deletion its own rustdoc declared as its only admissible repair. This \
+         sentence used to cite that rustdoc for the caller-class RULE and for the \
+         deletion declaration, and it is restated here in its own terms rather than \
+         pointed at text that no longer exists: NO member of this member's caller class \
+         is a representation destination, so this reader is not the deleted bridge's \
+         overflow and must not acquire its callers. The RULE form is deliberate: no test \
+         here asserts a CALLER figure, so a caller count would go stale silently. An \
+         earlier draft of this sentence went further and asserted that neither text \
+         CARRIED such a count — a universal about other text that nothing here can \
+         police, and one that told a reader there was nothing to check. Its one \
+         admissible caller class, the closure rule for any further caller, and the \
+         reason its spelling is deliberately absent from `READER_NEEDLES` are stated in \
+         its own rustdoc and cited here by reference rather than duplicated.",
     ),
 ];
 
@@ -979,7 +1016,6 @@ fn defining_module_file() -> PathBuf {
 /// purpose so the key matches that name through any receiver.
 const READER_NEEDLES: &[&str] = &[
     ".by_default_controller(",
-    ".controller_for_unwidened_representation(",
     "stack_object_controller(",
     "announcement_window_controller(",
     // A WRAPPER whose return re-exports the `Option` is a term-6 site, and its

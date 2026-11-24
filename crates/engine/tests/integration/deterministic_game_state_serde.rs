@@ -4,6 +4,7 @@ use engine::game::combat::{
     AttackTarget, AttackedPermanentKinds, AttackerInfo, BlockHistoryPair, BlockRequirement,
     CombatRequirement, CombatState, DamageAssignment, DamageTarget,
 };
+use engine::game::derived_views::StackEntryDisplay;
 use engine::game::dungeon::DungeonProgress;
 use engine::game::game_object::ObjectIncarnationRefExt;
 use engine::game::game_object::{BackFaceData, GameObject, ProtectionStartSnapshot};
@@ -2985,6 +2986,102 @@ fn populated_stack_resolution_session_round_trips_deterministically_through_raw_
             );
         }
     }
+}
+
+/// V-C1-FENCE — after phase 3-i widened `StackResolutionEntryFence.controller`
+/// to `Option<PlayerId>`, a PRESENT seat must still serialize as the BARE
+/// LITERAL `n`.
+///
+/// SERIALIZE-SIDE ONLY. The absent encoding (`"controller": null`) and the
+/// missing-key refusal are `game_state.rs`'s
+/// `stack_resolution_entry_fence_admits_null_controller_and_refuses_an_omitted_key`;
+/// this leg asserts only that the PRESENT arm's encoding did not move.
+///
+/// The expectation is a LITERAL `json!`, never a re-serialization of the same
+/// value — a re-serialization would agree with any encoding the type happened to
+/// emit and so would pin nothing. It reds if a `skip_serializing_if` is ever
+/// added to the field, and it reds if the present arm starts emitting a wrapped
+/// shape such as `{"Some": n}` instead of the bare number.
+#[test]
+fn a_present_fence_controller_still_serializes_as_the_bare_seat_literal() {
+    let state = stack_resolution_session_fixture(StackResolutionBudget::Unlimited);
+    let session = state
+        .stack_resolution_session
+        .as_ref()
+        .expect("the fixture installs a resolution session");
+    let wire = serde_json::to_value(&session.entries).expect("the fence list serializes");
+    let rows = wire.as_array().expect("the fence list is a JSON array");
+    assert_eq!(rows.len(), 2, "reach: the fixture captures two fences");
+    // `.get()`, never `Value` indexing: indexing a MISSING key also yields
+    // `Value::Null`, which would make these probes vacuous against exactly the
+    // `skip_serializing_if` they exist to refuse.
+    for (row, expected_seat) in rows.iter().zip([0u8, 2]) {
+        assert_eq!(
+            row.as_object()
+                .expect("a fence is a JSON object")
+                .get("controller"),
+            Some(&serde_json::json!(expected_seat)),
+            "a present fence controller must serialize as the bare seat literal"
+        );
+    }
+}
+
+/// V-C1-DISP — after phase 3-i widened `StackEntryDisplay.controller` to
+/// `Option<PlayerId>` under `#[serde(default, skip_serializing_if =
+/// "Option::is_none")]`, a PRESENT seat must still serialize as the bare literal
+/// `n`, and `PlayerId(0)` SPECIFICALLY must not be confused with absence.
+///
+/// SERIALIZE-SIDE ONLY. The decode side is `derived_views.rs`'s own inline
+/// module, which already decodes a payload carrying no `controller` key.
+///
+/// THE SEAT-0 SHARPNESS is the point of the fixture: seat 0 is a REAL seat, so
+/// it must appear as the literal `0` — not as an absent key, and not as `null`.
+/// The expected value is a LITERAL `json!`, never a re-serialization. The
+/// present case reaches `skip_serializing_if` → `Option::is_none` → `false`; the
+/// absent sibling below reaches the `true` branch, and together they are what
+/// make the literal `0` a discrimination rather than a coincidence.
+#[test]
+fn a_present_display_controller_serializes_as_a_bare_seat_and_seat_zero_is_not_absence() {
+    let present = StackEntryDisplay {
+        source_name: "Spell".to_string(),
+        token_image_ref: None,
+        printing: Default::default(),
+        printed_ref: None,
+        kind_label: "Spell".to_string(),
+        ability_kind: None,
+        ability_description: None,
+        selected_mode_labels: Vec::new(),
+        is_pending: false,
+        targets: Vec::new(),
+        paid: Vec::new(),
+        trigger_context: Vec::new(),
+        provenance: None,
+        controller: Some(PlayerId(0)),
+    };
+    assert_eq!(
+        serde_json::to_value(&present).expect("a display row serializes"),
+        serde_json::json!({
+            "source_name": "Spell",
+            "kind_label": "Spell",
+            "controller": 0,
+        }),
+        "seat 0 is a REAL seat: it must emit the literal `0`, never an absent key \
+         and never a `null`"
+    );
+
+    let absent = StackEntryDisplay {
+        controller: None,
+        ..present
+    };
+    assert_eq!(
+        serde_json::to_value(&absent).expect("a controllerless display row serializes"),
+        serde_json::json!({
+            "source_name": "Spell",
+            "kind_label": "Spell",
+        }),
+        "absence omits the key entirely, which is what `controller?: PlayerId` on \
+         the TypeScript mirror expresses"
+    );
 }
 
 #[test]

@@ -130,8 +130,29 @@ pub struct StackEntryDisplay {
     /// stays the CR 112.2 by-default controller (rules state, replay-load-bearing);
     /// this is the engine's answer to "who controls it right now", so the display layer
     /// renders one engine-provided value and never picks between two.
-    #[serde(default)]
-    pub controller: PlayerId,
+    ///
+    /// `Option`-shaped because the engine can answer *no controller*: CR 112.2 and
+    /// CR 113.8 assign a controller to every spell and to every ability on the
+    /// stack, and CR 109.1's enumeration of what an object is does not include
+    /// combat damage, whose assignment CR 510.1 says "doesn't use the stack" at
+    /// all — so an engine-internal combat-damage stack entry has no CR-assigned
+    /// controller to show. Absence is a property of the engine's projection here,
+    /// not a rule the CR states.
+    ///
+    /// `default` is retained to hold this struct's convention rather than for
+    /// back-compat: every `Option`-bearing field here carries `default` paired
+    /// with a `skip_serializing_if`, whether the `Option` is plain or nested
+    /// (`printing: DisplayOnly<Option<SharedPrinting>>`), so the pair reads as
+    /// one idiom and no member is the odd one out. Stated over that mechanism
+    /// and deliberately carrying no member count or member list — a cardinality
+    /// transcribed here is falsified by the next field added, and the narrower
+    /// plain-`Option<T>` reading is not the population the convention rests on.
+    /// After the widening, serde resolves a missing `Option<T>` to `None`
+    /// regardless of the attribute. Same situation and same answer as
+    /// `first_token_creation_each_turn_…`'s rustdoc records for
+    /// `active_player_req`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controller: Option<PlayerId>,
 }
 
 /// Presentation-only discriminant for the ability template `kind_label` names,
@@ -2798,30 +2819,10 @@ fn stack_entry_detail(state: &GameState, entry: &StackEntry) -> StackEntryDispla
             | StackEntryKind::KeywordAction { .. }
             | StackEntryKind::CombatDamage { .. } => None,
         },
-        // CTRL read 3 | absence=n/a | → StackEntryDisplay.controller: PlayerId; a
-        // display projection that must SHOW absence rather than decide with it;
-        // widens in phase 3
-        controller: match announcement_window_controller(state, entry) {
-            Some(c) => c,
-            // CTRL read 3 | absence=n/a | → StackEntryDisplay.controller: PlayerId;
-            // the same display projection, which must SHOW absence rather than
-            // decide with it; widens in phase 3.
-            // DEFERRED(phase 3): unreachable here — the authority's fallback arm
-            // is `by_default_controller()`, which the field's `PlayerId` type
-            // makes total. When `StackEntryDisplay.controller` widens, this arm
-            // and the bridge both disappear.
-            //
-            // NOT `unwrap_or_else` and NOT `map_or_else`: the frozen vocabulary
-            // admits no totaling of an absent controller into a seat, and
-            // `map_or_else(d, |c| c)` is the same totaling under another name.
-            // MEASURED under `clippy-driver -D warnings`: the `map_or_else`
-            // identity form is REJECTED (`clippy::unnecessary_option_map_or_else`)
-            // and the lint's own `help:` suggests `unwrap_or_else` — the one
-            // spelling the vocabulary forbids by name. The compiler-blessed "fix"
-            // is therefore a vocabulary violation, and the explicit match is the
-            // only form that is both admissible and green.
-            None => entry.controller_for_unwidened_representation(),
-        },
+        // CTRL read 3 | absence=n/a | → StackEntryDisplay.controller:
+        // Option<PlayerId>; a display projection that must SHOW absence rather
+        // than decide with it; widened in phase 3-i
+        controller: announcement_window_controller(state, entry),
     }
 }
 
@@ -2861,6 +2862,20 @@ fn announcement_window_controller(state: &GameState, entry: &StackEntry) -> Opti
         // census can check mechanically that it joins the reader key; its one
         // consumer is then a population member carrying its own term (term 3,
         // immediately above).
+        //
+        // RELOCATED HERE in phase 3-i from the `controller` field-init block the
+        // projection collapse deleted, because this is now the file's surviving
+        // `map_or_else` and therefore the one a future editor would be tempted to
+        // "fix". MEASURED under `clippy-driver -D warnings`: an IDENTITY
+        // `map_or_else` over this `Option` is REJECTED
+        // (`clippy::unnecessary_option_map_or_else`) and the lint's own `help:`
+        // suggests `unwrap_or_else` — the one spelling the frozen vocabulary
+        // forbids by name, so the compiler-blessed "fix" is a vocabulary
+        // violation and an explicit match is the only form that is both
+        // admissible and green. The `map_or_else` BELOW is not that form: both
+        // arms are `Option`-returning and neither totals an absent controller
+        // into a seat. This measurement covers the arms' SHAPE only and is not a
+        // clippy run.
         .map_or_else(|| entry.by_default_controller(), |obj| Some(obj.controller))
 }
 
@@ -6288,7 +6303,7 @@ mod tests {
             paid: Vec::new(),
             trigger_context: Vec::new(),
             provenance: None,
-            controller: PlayerId(0),
+            controller: Some(PlayerId(0)),
         };
         let empty_json = serde_json::to_string(&empty).expect("serialize empty display");
         assert!(

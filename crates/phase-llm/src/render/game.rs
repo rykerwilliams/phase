@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use engine::database::CardDatabase;
 use engine::game::combat::AttackTarget;
 use engine::game::mana_sources;
-use engine::types::game_state::GameState;
+use engine::types::game_state::{GameState, ABSENT_CONTROLLER_LABEL};
 use engine::types::identifiers::ObjectId;
 use engine::types::log::GameLogEntry;
 use engine::types::mana::ManaType;
@@ -150,14 +150,29 @@ fn push_stack(out: &mut String, state: &GameState, viewer: PlayerId) {
         let name = object_name(state, entry.id)
             .or_else(|| object_name(state, entry.source_id))
             .unwrap_or_else(|| "unknown".to_string());
+        // CTRL read 3 | absence=n/a | → `seat_label(PlayerId, viewer)`, an LLM
+        // seat LABEL that must SHOW absence rather than invent a seat; widened
+        // in phase 3-i. Its CR 405.1 render-ordering comment is preserved. The
+        // signature does NOT widen — the `Option` is consumed at the call site,
+        // and `seat_label`'s image is `{"You"} ∪ {"Player 0".."Player 255"}`,
+        // which `ABSENT_CONTROLLER_LABEL` is in neither of.
+        let controller_phrase = match entry.by_default_controller() {
+            Some(seat) => format!("controlled by {}", seat_label(seat, viewer)),
+            // DEFERRED(phase 3-ii): unreachable at this phase —
+            // `by_default_controller()` returns `Some(_)` unconditionally while
+            // `StackEntry.controller` is a bare `PlayerId`; the first board that
+            // can reach this arm is phase 3-ii's. The whole parenthetical is
+            // replaced rather than just the seat slot, mirroring the sibling
+            // render in `game/scenario.rs`: `"(controlled by no controller)"`
+            // would assert a controlled-by relationship this very arm exists to
+            // deny, on the one surface whose consumer is a language model.
+            None => ABSENT_CONTROLLER_LABEL.to_string(),
+        };
         out.push_str(&format!(
-            "{}. {} (controlled by {})\n",
+            "{}. {} ({})\n",
             index + 1,
             name,
-            // CTRL read 3 | absence=n/a | → `seat_label(PlayerId, viewer)`, an LLM
-            // seat LABEL that must SHOW absence rather than invent a seat; widens
-            // in phase 3. Its CR 405.1 render-ordering comment is preserved.
-            seat_label(entry.controller_for_unwidened_representation(), viewer)
+            controller_phrase
         ));
     }
 }
@@ -872,5 +887,79 @@ mod tests {
                 "{viewer:?} shared={shared}: the viewer's graveyard line"
             );
         }
+    }
+
+    /// V-ABSENT-SPELL / V-T3-LLM, `seat_label` call-site half — the absence
+    /// label is outside `seat_label`'s image, with the production stack render
+    /// as the paired positive.
+    ///
+    /// REACH, STATED EXACTLY: this pins the CONSTANT'S VALUE and the present
+    /// arm's render. It does NOT pin that this render still consumes the
+    /// constant — `ABSENT_CONTROLLER_LABEL` is `pub`, so no dead-code
+    /// diagnostic fires if it stops being consumed. The absent arm's
+    /// BEHAVIOURAL assertion is DEFERRED(phase 3-ii), which is the first phase
+    /// on which a board can carry a controllerless stack entry.
+    #[test]
+    fn stack_render_labels_a_present_seat_and_the_absence_label_is_not_in_seat_labels_image() {
+        // D-ABSENT-PROPERTY over the production constant: not an element of
+        // `u8::to_string()`'s image, witnessed by a non-ASCII-digit character.
+        assert!(
+            ABSENT_CONTROLLER_LABEL.chars().any(|c| !c.is_ascii_digit()),
+            "the absence label must be distinguishable from every seat spelling, \
+             got {ABSENT_CONTROLLER_LABEL:?}"
+        );
+        // `seat_label`'s image, read from its body, is `{"You"} ∪ {"Player
+        // 0".."Player 255"}`. The absence label is in neither, asserted against
+        // the PRODUCTION function over the whole seat domain AND over BOTH of
+        // its branches: `viewer == player` reaches the `"You"` arm, `viewer !=
+        // player` the `"Player N"` arm. NO spelling of either arm is
+        // transcribed here, deliberately — an earlier draft asserted the
+        // `"You"` half against a literal the test itself wrote, and its loop
+        // passed `seat.wrapping_add(1)` as the viewer, which can never equal
+        // `seat`, so the `"You"` arm was not executed by this test at all while
+        // the comment claimed the production function for it.
+        for seat in 0..=u8::MAX {
+            assert_ne!(
+                seat_label(PlayerId(seat), PlayerId(seat)),
+                ABSENT_CONTROLLER_LABEL,
+                "the viewer's own seat label may not collide with the absence label"
+            );
+            assert_ne!(
+                seat_label(PlayerId(seat), PlayerId(seat.wrapping_add(1))),
+                ABSENT_CONTROLLER_LABEL,
+                "no seat label may collide with the absence label"
+            );
+        }
+
+        // PAIRED POSITIVE, through the PRODUCTION render: a present controller
+        // is labelled with its seat digits.
+        let mut state = GameState::new_two_player(42);
+        let source = ObjectId(7);
+        state
+            .stack
+            .push_back(engine::types::game_state::StackEntry::new(
+                ObjectId(6),
+                source,
+                PlayerId(1),
+                engine::types::game_state::StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(engine::types::ability::ResolvedAbility::new(
+                        engine::types::ability::Effect::NoOp,
+                        Vec::new(),
+                        source,
+                        PlayerId(1),
+                    )),
+                },
+            ));
+        let mut out = String::new();
+        push_stack(&mut out, &state, PlayerId(0));
+        assert!(
+            out.contains("(controlled by Player 1)"),
+            "a present controller must be labelled with its seat digits, got {out:?}"
+        );
+        assert!(
+            !out.contains(ABSENT_CONTROLLER_LABEL),
+            "a present controller must not render the absence label, got {out:?}"
+        );
     }
 }

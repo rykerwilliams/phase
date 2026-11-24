@@ -27,7 +27,7 @@ use crate::types::events::GameEvent;
 use crate::types::game_state::{
     ActionResult, CastOfferKind, CastPaymentMode, CastingVariant, CastingVariantChoiceOption,
     CastingVariantFace, ConvokeMode, GameState, ManaChoice, ManaChoicePrompt, PendingCast,
-    WaitingFor,
+    WaitingFor, ABSENT_CONTROLLER_LABEL,
 };
 use crate::types::identifiers::{CardId, ObjectId};
 use crate::types::keywords::Keyword;
@@ -4573,16 +4573,23 @@ impl GameSnapshot {
                     .get(&entry.source_id)
                     .map(|o| o.name.clone())
                     .unwrap_or_else(|| format!("Unknown({})", entry.source_id.0));
+                // CTRL read 3 | absence=n/a | → a scenario-render description
+                // string, a representation surface that must SHOW absence rather
+                // than decide with it; widened in phase 3-i as a compiler-forced
+                // standing-class addition at phase 3's scope-freeze.
+                let controller_phrase = match entry.by_default_controller() {
+                    Some(seat) => format!("by P{}", seat.0),
+                    // DEFERRED(phase 3-ii): unreachable at this phase —
+                    // `by_default_controller()` returns `Some(_)` unconditionally
+                    // while `StackEntry.controller` is a bare `PlayerId`; the first
+                    // board that can reach this arm is phase 3-ii's. The whole
+                    // parenthetical is replaced rather than just the digit slot:
+                    // `"Bolt (by P)"` would assert a by-relationship that does not
+                    // exist and read as a truncation bug.
+                    None => ABSENT_CONTROLLER_LABEL.to_string(),
+                };
                 StackSnapshot {
-                    description: format!(
-                        "{} (by P{})",
-                        source_name,
-                        // CTRL read 3 | absence=n/a | → a scenario-render description
-                        // string, a representation surface that must SHOW absence rather
-                        // than decide with it; widens in phase 3 as a compiler-forced
-                        // standing-class addition at phase 3's scope-freeze.
-                        entry.controller_for_unwidened_representation().0
-                    ),
+                    description: format!("{source_name} ({controller_phrase})"),
                 }
             })
             .collect();
@@ -6949,6 +6956,66 @@ mod tests {
             Some(1),
             "effective toughness must be 1, got {:?}",
             obj.toughness
+        );
+    }
+
+    /// V-ABSENT-SPELL, scenario half — D-ABSENT-PROPERTY asserted over the
+    /// PRODUCTION constant, with the production render as its paired positive.
+    ///
+    /// REACH, STATED EXACTLY: the property assertion pins the CONSTANT'S VALUE
+    /// and nothing more. It does NOT pin that any render still consumes the
+    /// constant — `ABSENT_CONTROLLER_LABEL` is `pub`, so no dead-code
+    /// diagnostic fires if a render stops consuming it. The CONSUMPTION
+    /// assertion and the absent arm's BEHAVIOURAL assertion are both
+    /// DEFERRED(phase 3-ii): `by_default_controller()` is total while
+    /// `StackEntry.controller` is a bare `PlayerId`, so no board reachable here
+    /// can render the absent arm at all.
+    #[test]
+    fn scenario_stack_render_shows_a_seat_and_the_absence_label_is_not_one() {
+        // The property: `ABSENT_CONTROLLER_LABEL` is not an element of
+        // `u8::to_string()`'s image (exactly the decimal strings "0"–"255"),
+        // witnessed by a character that is not an ASCII digit. One witness
+        // settles all 256 without enumerating any.
+        assert!(
+            ABSENT_CONTROLLER_LABEL.chars().any(|c| !c.is_ascii_digit()),
+            "the absence label must be distinguishable from every seat spelling, \
+             got {ABSENT_CONTROLLER_LABEL:?}"
+        );
+
+        // PAIRED POSITIVE, through the PRODUCTION render rather than a literal
+        // this test writes: a present controller renders its seat digits on the
+        // same board shape whose absent arm would render the label.
+        let mut state = GameState::new_two_player(42);
+        let source = ObjectId(7);
+        state
+            .stack
+            .push_back(crate::types::game_state::StackEntry::new(
+                ObjectId(6),
+                source,
+                PlayerId(1),
+                crate::types::game_state::StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(ResolvedAbility::new(
+                        Effect::NoOp,
+                        Vec::new(),
+                        source,
+                        PlayerId(1),
+                    )),
+                },
+            ));
+        let snapshot = GameSnapshot::from_state(&state, &[]);
+        let [row] = snapshot.stack.as_slice() else {
+            panic!("reach: the render must project exactly one stack row");
+        };
+        assert!(
+            row.description.contains("by P1"),
+            "a present controller must render its seat digits, got {:?}",
+            row.description
+        );
+        assert!(
+            !row.description.contains(ABSENT_CONTROLLER_LABEL),
+            "a present controller must not render the absence label, got {:?}",
+            row.description
         );
     }
 }

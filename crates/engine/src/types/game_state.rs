@@ -21337,6 +21337,43 @@ impl<'de> Deserialize<'de> for StackResolutionBudget {
     }
 }
 
+/// Deserializes the fence's captured controller as a REQUIRED
+/// `Option<PlayerId>`: `null` is the legal CONTROLLERLESS state (first
+/// producible in phase 3-ii), a seat number is the controlled one, and an
+/// ABSENT field is a hard error.
+///
+/// WHY THE MISSING KEY IS REFUSED — and this is NOT a CR rule.
+/// `matches_captured_entry` is `self == &Self::capture(entry)` under a
+/// whole-struct DERIVED `PartialEq`, so from phase 3-ii onward — when `capture`
+/// can produce `None` — a payload that OMITS the controller would compare EQUAL
+/// to a legitimately controllerless capture. Refusing the omitted key keeps the
+/// forgeable class out and admits only the class the legitimate producer emits.
+/// The chartered 3-ii row V-RT3 is the assertion that depends on it. (CR 400.7
+/// is cited on the STRUCT below, for this fence's entry-locality; it says
+/// nothing about what a decoder admits, and is deliberately not cited here.)
+///
+/// MECHANISM, and it is the one this file already uses for the identical
+/// semantic on the same restore path: see `deserialize_required_chosen_tappers`
+/// — dropping `#[serde(default)]` does NOT make an `Option` field required,
+/// because `serde_derive` routes a missing field through
+/// `serde::__private::de::missing_field`, whose deserializer answers
+/// `deserialize_option` with `visit_none`. Once a field carries a
+/// `deserialize_with`, `serde_derive` emits a direct `Error::missing_field`
+/// instead. A field-level `deserialize_with` composes with this struct's
+/// `#[serde(remote = "Self")]`: MEASURED in-repo at `types/format.rs`, where
+/// `FormatConfig` carries the same container attribute and a field-level
+/// `deserialize_with` on `range_of_influence`.
+///
+/// D-FENCE-ADMIT branch (γ): the MISSING-key admission is PRESERVED; the `null`
+/// admission widens, and that is the sub-phase's one stated decode widening. The
+/// enforcing restore-admission gate is DEFERRED(phase 4).
+fn deserialize_fence_controller<'de, D>(deserializer: D) -> Result<Option<PlayerId>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Option::<PlayerId>::deserialize(deserializer)
+}
+
 /// A complete, entry-local snapshot used to prove that a later stack entry is
 /// the same entry authorized when a resolution session began. It reads only
 /// data stored on the entry; in particular it never rebinds a departed source
@@ -21350,7 +21387,13 @@ impl<'de> Deserialize<'de> for StackResolutionBudget {
 pub struct StackResolutionEntryFence {
     pub entry_id: ObjectId,
     pub source_id: ObjectId,
-    pub controller: PlayerId,
+    /// Add NO `#[serde(default)]` here or on the container, and NO
+    /// `skip_serializing_if`: either one silently re-admits the omitted key or
+    /// stops emitting the `null` that discriminates the legitimate
+    /// controllerless capture from a forgery. See
+    /// `deserialize_fence_controller` above.
+    #[serde(deserialize_with = "deserialize_fence_controller")]
+    pub controller: Option<PlayerId>,
     pub provenance: StackResolutionEntryProvenance,
     /// CR 400.7 / CR 603.7c: delayed-trigger referent pins.
     pub target_incarnations: Vec<ObjectIncarnationRef>,
@@ -21500,9 +21543,9 @@ impl StackResolutionEntryFence {
             entry_id: entry.id,
             source_id: entry.source_id,
             // CTRL read 3 | absence=n/a | → StackResolutionEntryFence.controller:
-            // PlayerId; a serialized/replayed shape that must SHOW absence rather
-            // than decide with it; widens in phase 3
-            controller: entry.controller_for_unwidened_representation(),
+            // Option<PlayerId>; a serialized/replayed shape that must SHOW absence
+            // rather than decide with it; widened in phase 3-i
+            controller: entry.by_default_controller(),
             provenance,
             target_incarnations,
             target_pins,
@@ -21806,6 +21849,30 @@ pub struct ResolutionSourceRelatch {
     pub current_incarnation: u64,
 }
 
+/// The absence word every HUMAN-FACING render of a stack entry's controller
+/// uses, so the two renders (`game::scenario`'s snapshot description and
+/// `phase-llm`'s seat label) share one word structurally rather than by
+/// coincidence.
+///
+/// Declared beside [`StackEntry::by_default_controller`] because this vocabulary
+/// is the rendering counterpart of that accessor's `None`.
+///
+/// D-ABSENT-PROPERTY: not an element of `u8::to_string()`'s image (exactly
+/// `"0"`–`"255"`), witnessed by any non-ASCII-digit character it carries.
+pub const ABSENT_CONTROLLER_LABEL: &str = "no controller";
+
+/// The absence token for the `:`-delimited LLM decision FINGERPRINT,
+/// deliberately NOT [`ABSENT_CONTROLLER_LABEL`]: a memo-key VALUE must carry no
+/// space and no `:` delimiter, and `""` would render an empty `:ctrl=` field —
+/// the shape most likely to collide if the fingerprint ever gains or loses a
+/// delimited field.
+///
+/// Declared beside the label so the deliberate non-uniformity is visible at the
+/// point of declaration.
+///
+/// D-ABSENT-PROPERTY: as above.
+pub const ABSENT_CONTROLLER_FINGERPRINT: &str = "none";
+
 impl StackEntry {
     /// CR 112.2: "A spell's controller is, by default, the player who put it on
     /// the stack." The single PUBLIC construction authority for that field.
@@ -21897,83 +21964,6 @@ impl StackEntry {
         Some(self.controller)
     }
 
-    /// The by-default controller, for a representation destination that does not
-    /// yet represent absence.
-    ///
-    /// CR 112.2: the by-default controller is a rules fact about a spell, and a
-    /// representation surface must show it rather than invent one. This function
-    /// exists because the destinations below are still `PlayerId`-shaped in this
-    /// phase, and the narrowing vocabulary admits no totaling of an absent
-    /// controller into a seat.
-    ///
-    /// In THIS phase the warrant is the field's own type: `controller` is
-    /// `PlayerId`, so the read is total and this function cannot fail. That
-    /// warrant is a type-level fact of this phase and NOT a rules fact — it is
-    /// not a CR 112.2/113.8 kind warrant, and it is deliberately not spelled as
-    /// one.
-    ///
-    /// DEFERRED: every caller OUTSIDE this function's own unit tests is a
-    /// representation destination that widens to `Option<PlayerId>` in PHASE 3 —
-    /// the display projection, the resolution fence, the manabrew encode, the LLM
-    /// seat label, the LLM decision fingerprint, the scenario render, and the
-    /// replay-invariant error payload. Some of these destinations take phase 3's
-    /// COMPILER-FORCED STANDING-CLASS ATTRIBUTION rather than a scope-rule
-    /// re-argument, and the charter is the authority for which. This rustdoc
-    /// asserts neither a count of them nor any destination's scope-rule
-    /// MEMBERSHIP, because the attribution and the membership are INDEPENDENT:
-    /// the charter names one of these very files in phase 3's scope rule "for
-    /// discoverability only" and gives it the standing-class attribution in the
-    /// same breath, so a sentence equating the two is wrong about the governing
-    /// document. An earlier draft here read "the last three are compiler-forced
-    /// standing-class additions to phase 3's materialized scope RATHER THAN
-    /// entries in its frozen scope rule" — a positional cardinality no test
-    /// asserts, whose second half made exactly that equation and was FALSE of one
-    /// of the three it reached. Its call-site set is therefore a SINGLE later
-    /// phase's enumerable worklist, and each call site's tag names that phase.
-    ///
-    /// **STATED AS THAT RULE AND CARRYING NO COUNT, deliberately and per this
-    /// file's standing convention** (the same convention `replace_controller`
-    /// below states in terms: a population with its exception rather than a
-    /// figure). An earlier draft read "every caller is a representation
-    /// destination … ALL SEVEN", and it was false on the caller limb: the
-    /// accessor family's own `#[cfg(test)] mod
-    /// by_default_controller_accessor_family` further down this file calls this
-    /// function too, and those callers are not representation destinations. No
-    /// test asserts any figure in this rustdoc, so a count here is exactly the
-    /// claim that goes stale silently — which is how that draft survived. The
-    /// destination list above IS the phase-3 worklist, each call site carries its
-    /// own `CTRL` tag naming that phase, each of those unit-test callers carries
-    /// one, and the deletion is compiler-forced at every caller, those included,
-    /// so phase 3 loses no work by this rustdoc stating a rule instead of a
-    /// total. **THAT RULE IS WHY NO CARDINALITY OF THE EXCEPTION IS STATED
-    /// EITHER**: an earlier draft of this very paragraph wrote "including those
-    /// two" while condemning counts, and a third unit-test caller would have left
-    /// it stale with no textual hint — the identical fail-open shape as the
-    /// `ALL SEVEN` it replaced.
-    ///
-    /// NOT the payload reader. `controller_for_unwidened_instrument` below is the
-    /// OTHER bare-`PlayerId` reader of this field, and the two do not overlap:
-    /// this one serves REPRESENTATION destinations, that one serves a declared
-    /// INSTRUMENT that must observe the payload. Neither is the other's
-    /// overflow, and a caller of THIS shape that is NOT a representation
-    /// destination would falsify the RULE above and obstruct the deletion
-    /// phase 3 is chartered to perform.
-    ///
-    /// THE ONLY ADMISSIBLE REPAIR OF THIS FUNCTION IS ITS DELETION, once the last
-    /// destination has widened. Phase 3's widening makes `-> PlayerId` fail to
-    /// type-check in this body (MEASURED: `E0308`). That force is CENTRALIZED, not
-    /// multiplied: without this function each call site reds on its own
-    /// (`game/scenario.rs`'s `.0` on a widened `Option` is MEASURED `E0609`), and
-    /// with it ONE body reds for all of them. So an `expect`/`unwrap` inside this
-    /// body would silence every call site at once (MEASURED: the `expect`-repaired
-    /// body plus the `.0` call site compiles clean) and only the display site has
-    /// an independent behavioural catch (parent-charter row 2). Repairing this
-    /// body is therefore a frozen-vocabulary violation, not a fix. A later phase's
-    /// plan must enumerate this function's call sites and account for each.
-    pub fn controller_for_unwidened_representation(&self) -> PlayerId {
-        self.controller
-    }
-
     /// The by-default controller's PAYLOAD, for a DECLARED INSTRUMENT whose own
     /// behaviour requires the payload because observing the `Option` destroys the
     /// instrument.
@@ -22023,12 +22013,19 @@ impl StackEntry {
     /// no seventh question and no term for totaling the Option back into a seat"
     /// — or a suppression.
     ///
-    /// **NOT `controller_for_unwidened_representation`** (above), whose rustdoc
-    /// declares its own caller set and its own deletion. No member of THIS class
-    /// is a representation destination and none widens in phase 3 the way those
-    /// destinations do; widening the replica's fold is precisely the defect the
-    /// replica exists to detect. The two rustdocs cross-reference so neither
-    /// reads as the other's overflow.
+    /// **NOT THE TERM-3 REPRESENTATION BRIDGE.** That sibling — the other
+    /// bare-`PlayerId` reader of this field, which served the representation
+    /// destinations — was DELETED in phase 3-i once the last of those
+    /// destinations widened, which is the deletion its own rustdoc declared as
+    /// its only admissible repair. **So the cross-reference this paragraph used
+    /// to make is no longer mutual, and the distinction is restated here in its
+    /// own terms rather than pointed at a name that no longer exists** (and
+    /// deliberately WITHOUT respelling that name, which would plant the orphan
+    /// reference the bridge's own closure check exists to catch): no member of
+    /// THIS class is a representation destination, and none widens the way
+    /// those destinations did, because widening the replica's fold is precisely
+    /// the defect the replica exists to detect. This member is therefore not
+    /// that bridge's overflow and never was.
     ///
     /// **It may NOT be spelled as an assertion on the `Option`.**
     /// `by_default_controller().expect(..)` restores the payload but mints an
@@ -22039,9 +22036,12 @@ impl StackEntry {
     /// COMPILE ERROR rather than a silent totaling.
     ///
     /// DEFERRED(phase 3): in phase 3 the field widens to `Option<PlayerId>`, at
-    /// which point a `-> PlayerId` body cannot type-check without a totaling —
-    /// the same force `controller_for_unwidened_representation` records as
-    /// "MEASURED: `E0308`". This member's widening or deletion is therefore
+    /// which point a `-> PlayerId` body cannot type-check without a totaling.
+    /// **The measurement is RELOCATED here in its own terms in phase 3-i**,
+    /// because it used to be a citation to the term-3 bridge's rustdoc and that
+    /// rustdoc was deleted with the bridge: widening the field makes a
+    /// `-> PlayerId` body in this impl fail to type-check — MEASURED: `E0308`.
+    /// This member's widening or deletion is therefore
     /// phase 3's, inside phase 3's existing scope entries for this file and for
     /// `crates/phase-ai/src/planner/mod.rs`; and at that point the replica's
     /// recorded design problem RECURS as a phase-3 question, where "move the
@@ -47673,7 +47673,7 @@ mod tests {
         let fence = StackResolutionEntryFence::capture(&entry);
         assert_eq!(fence.entry_id, ObjectId(6));
         assert_eq!(fence.source_id, ObjectId(7));
-        assert_eq!(fence.controller, PlayerId(0));
+        assert_eq!(fence.controller, Some(PlayerId(0)));
         assert_eq!(
             fence.target_incarnations,
             vec![ObjectIncarnationRef::of(ObjectId(8), 4)]
@@ -47786,6 +47786,143 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(identity.contains("different object"), "{identity}");
+    }
+
+    /// V-FENCE-ADMIT — D-FENCE-ADMIT branch (γ): the fence's captured controller
+    /// is a REQUIRED `Option<PlayerId>`. `null` is the legal CONTROLLERLESS
+    /// state, a seat number is the controlled one, and an ABSENT key is refused.
+    ///
+    /// Leg order is `chosen_tappers_pre_option_wire_shape_is_rejected`'s own
+    /// discipline: the well-formed round-trip is asserted FIRST, because without
+    /// it "refuses the missing key" would also be satisfied by a fixture that
+    /// fails to deserialize for some unrelated reason.
+    ///
+    /// WHY THE OMITTED KEY IS REFUSED, and this is NOT a CR rule.
+    /// `matches_captured_entry` is `self == &Self::capture(entry)` under a
+    /// whole-struct DERIVED `PartialEq`, so from phase 3-ii onward — when
+    /// `capture` can itself produce `None` — a payload OMITTING the controller
+    /// would compare EQUAL to a legitimately controllerless capture. Refusing
+    /// the omitted key keeps that forgeable class out while leaving the
+    /// legitimate capture's own round-trip intact. The chartered 3-ii row V-RT3
+    /// is the assertion that depends on it.
+    ///
+    /// DEFERRED(phase 3-ii): the first board on which `capture` produces `None`
+    /// rather than only admitting it. `by_default_controller()` is total while
+    /// `StackEntry.controller` is a bare `PlayerId`, so the controllerless fence
+    /// below is constructed directly.
+    #[test]
+    fn stack_resolution_entry_fence_admits_null_controller_and_refuses_an_omitted_key() {
+        let entry = StackEntry::new(
+            ObjectId(6),
+            ObjectId(7),
+            PlayerId(0),
+            StackEntryKind::ActivatedAbility {
+                source_id: ObjectId(7),
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::NoOp,
+                    vec![],
+                    ObjectId(7),
+                    PlayerId(0),
+                )),
+            },
+        );
+        let captured = StackResolutionEntryFence::capture(&entry);
+
+        // LEG 1 — REACH GUARD, ASSERTED FIRST: a well-formed fence still decodes
+        // and still compares equal to its capture.
+        let resaved: StackResolutionEntryFence =
+            serde_json::from_value(serde_json::to_value(&captured).unwrap()).unwrap();
+        assert_eq!(
+            resaved, captured,
+            "reach: a well-formed fence payload must still round-trip"
+        );
+
+        // LEG 2 — SERIALIZE SIDE: a controllerless fence emits `null`. Read
+        // through `.get()` and NEVER `Value` indexing: indexing a MISSING key
+        // also yields `Value::Null`, which would make this probe vacuous against
+        // exactly the `skip_serializing_if` that branch (β) would have added.
+        let mut controllerless = captured.clone();
+        controllerless.controller = None;
+        let controllerless_wire = serde_json::to_value(&controllerless).unwrap();
+        assert_eq!(
+            controllerless_wire
+                .as_object()
+                .expect("the fence is a JSON object")
+                .get("controller"),
+            Some(&serde_json::Value::Null),
+            "`controller` must serialize unconditionally, `None` included: a \
+             `skip_serializing_if` here would stop emitting the `null` that \
+             distinguishes a legitimate controllerless capture from a forgery"
+        );
+
+        // LEG 3 — `"controller": null` DECODES to `None` and ROUND-TRIPS.
+        let decoded: StackResolutionEntryFence =
+            serde_json::from_value(controllerless_wire).unwrap();
+        assert_eq!(decoded.controller, None, "`null` must decode to `None`");
+        assert_eq!(
+            decoded, controllerless,
+            "a controllerless fence must round-trip"
+        );
+
+        // LEG 4a — THE PRODUCTION VEHICLE: the untrusted restore arm. The
+        // discriminating power here is a DIFFERENTIAL, not an error token. The
+        // ONLY mutation below is the fence's own `controller` key, and the
+        // identical payload decodes one assertion earlier, so the refusal is
+        // attributable to that key BY CONSTRUCTION. Do not "simplify" the
+        // baseline assertion away — without it this leg proves nothing.
+        let mut state = GameState::new_two_player(42);
+        state.stack_resolution_session = Some(StackResolutionSession {
+            entries: vec![StackResolutionEntryFence::capture(&entry)],
+            cursor: 0,
+            representatives: [PlayerId(0)].into_iter().collect(),
+            verified_pass_representatives: BTreeSet::new(),
+            budget: StackResolutionBudget::Unlimited,
+            policy: StackResolutionPolicy::Committed,
+            auto_pass_overlay: StackResolutionAutoPassOverlay {
+                baseline: BTreeMap::new(),
+            },
+        });
+        // A BARE `GameState` value, so `PersistedGameState` dispatches to its
+        // RAW/UNTRUSTED arm (`decode_persisted_resolution_state`) rather than to
+        // the trusted-envelope arm: the untrusted arm is the surface this
+        // decision exists for.
+        let persisted = serde_json::to_value(&state).unwrap();
+        assert!(
+            serde_json::from_value::<PersistedGameState>(persisted.clone()).is_ok(),
+            "THE DIFFERENTIAL'S BASELINE: the unmutated payload must decode, or the \
+             refusal below is not attributable to the `controller` key"
+        );
+        let mut forged = persisted;
+        // The NAVIGATED removal. The wire key is the field name — `GameState`'s
+        // `stack_resolution_session` carries no rename.
+        forged["stack_resolution_session"]["entries"][0]
+            .as_object_mut()
+            .expect("the fence entry is a JSON object")
+            .remove("controller");
+        let production_err = serde_json::from_value::<PersistedGameState>(forged).expect_err(
+            "a fence payload omitting `controller` must be refused on the untrusted restore arm",
+        );
+
+        // LEG 4b — THE BARE VEHICLE: the same omission at the type level with no
+        // state scaffolding. It pins the FIELD ATTRIBUTE, and it reds on a
+        // container-level `#[serde(default)]` revert too.
+        let mut bare = serde_json::to_value(&captured).unwrap();
+        bare.as_object_mut()
+            .expect("the fence is a JSON object")
+            .remove("controller");
+        let bare_err = serde_json::from_value::<StackResolutionEntryFence>(bare)
+            .expect_err("a fence omitting `controller` must be refused at the type level");
+
+        for err in [production_err.to_string(), bare_err.to_string()] {
+            // SECONDARY, not the discriminator: `controller` is NOT a unique
+            // field name. MEASURED: `crates/engine/src/types/` declares 33
+            // `pub controller: PlayerId,` fields and none carries a serde
+            // attribute, so all 33 are required and all yield the identical
+            // "missing field `controller`" text. The DIFFERENTIAL above is what
+            // identifies THIS field; this assertion only rules out an unrelated
+            // error SHAPE.
+            assert!(err.contains("controller"), "{err}");
+        }
     }
 
     #[test]
@@ -59599,28 +59736,6 @@ mod by_default_controller_accessor_family {
         assert_eq!(entry(THEIRS).by_default_controller(), Some(THEIRS));
     }
 
-    /// The term-3 bridge is total over the pre-change field and carries the same
-    /// value the accessor wraps — the equivalence claim 9 rests on.
-    ///
-    /// DEFERRED(phase 3): this function's DELETION, once the last representation
-    /// destination has widened. Its own rustdoc carries the deletion-only
-    /// prohibition, which is the half the compiler cannot carry.
-    #[test]
-    fn the_representation_bridge_carries_the_same_value_the_accessor_wraps() {
-        for seat in [MINE, THEIRS] {
-            let e = entry(seat);
-            assert_eq!(
-                // CTRL read 3 | absence=n/a | → the term-3 bridge's own return, a
-                // representation value that must SHOW absence rather than decide
-                // with it; widens in phase 3 when its last destination does
-                Some(e.controller_for_unwidened_representation()),
-                // CTRL read 1a | absence=false | the paired accessor read
-                e.by_default_controller(),
-                "the bridge and the accessor must never disagree for a present controller"
-            );
-        }
-    }
-
     /// The single write authority writes the same value a raw field assignment
     /// did, and the by-default reader sees it afterwards.
     ///
@@ -59635,9 +59750,6 @@ mod by_default_controller_accessor_family {
         e.replace_controller(THEIRS);
         // CTRL read 1a | absence=false | the write is visible to the reader
         assert_eq!(e.by_default_controller(), Some(THEIRS));
-        // CTRL read 3 | absence=n/a | → the term-3 bridge; must SHOW absence rather
-        // than decide with it; widens in phase 3
-        assert_eq!(e.controller_for_unwidened_representation(), THEIRS);
     }
 
     /// Term 1b's absent-controller answer, pinned at the VALUE level because no

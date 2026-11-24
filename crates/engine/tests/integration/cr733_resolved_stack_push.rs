@@ -243,12 +243,26 @@ fn real_cast_journals_an_exact_put_stack_push() {
     stranger.entry.replace_controller(PlayerId(99));
     let mut fresh = runner.state().clone();
     fresh.stack.clear();
+    let refusal = apply_resolved_stack_push(&mut fresh, &stranger);
     assert!(
         matches!(
-            apply_resolved_stack_push(&mut fresh, &stranger),
-            Err(ResolvedStackPushReplayInvariantError::UnknownController(p)) if p == PlayerId(99)
+            &refusal,
+            Err(ResolvedStackPushReplayInvariantError::UnknownController(p))
+                if *p == Some(PlayerId(99))
         ),
         "the applier must refuse a controller that is not a player in this game"
+    );
+    // V-RC, rendered leg: the OPERATOR-FACING refusal text, not just the
+    // variant. `UnknownController`'s payload widened to `Option<PlayerId>` in
+    // phase 3-i, and its `#[error("… {0:?}")]` template renders the payload's
+    // `Debug`, so the widening moved this string. Pinned here so a change to
+    // either the template or the payload's render reds this test. The
+    // `UnknownController(None)` leg is DEFERRED(phase 3-ii): no board at this
+    // phase can record an absent controller.
+    assert_eq!(
+        refusal.unwrap_err().to_string(),
+        "stack-push command references an unknown controller Some(PlayerId(99))",
+        "the replay refusal's rendered text is operator-facing and pinned"
     );
 }
 

@@ -2115,7 +2115,8 @@ fn announcement_window_display_uses_the_stack_entry_controller() {
     let views = engine::game::derived_views::derive_views(runner.state(), Some(P1));
     let entry_id = runner.state().stack.back().unwrap().id;
     assert_eq!(
-        views.stack_entry_details[&entry_id].controller, caster,
+        views.stack_entry_details[&entry_id].controller,
+        Some(caster),
         "the announcement-window display must fall back to StackEntry.controller (the caster), \
          not the exiled object's own controller"
     );
@@ -2326,7 +2327,8 @@ fn stack_entry_detail_reports_the_live_controller() {
         .get(&spell)
         .expect("the stack entry must have a display projection");
     assert_eq!(
-        display.controller, thief,
+        display.controller,
+        Some(thief),
         "StackEntryDisplay.controller must be the LIVE controller"
     );
     let entry = state.stack.back().unwrap();
@@ -2352,8 +2354,8 @@ fn two_look_alike_entries_with_different_controllers_each_render_their_own() {
     evaluate_layers(&mut state);
 
     let views = engine::game::derived_views::derive_views(&state, None);
-    assert_eq!(views.stack_entry_details[&a].controller, P0);
-    assert_eq!(views.stack_entry_details[&b].controller, P1);
+    assert_eq!(views.stack_entry_details[&a].controller, Some(P0));
+    assert_eq!(views.stack_entry_details[&b].controller, Some(P1));
 }
 
 // ---------------------------------------------------------------------------

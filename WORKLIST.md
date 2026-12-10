@@ -56,7 +56,7 @@ contention on that shared cache and can exhaust CPU/RAM (observed:
 `clippy-driver.exe` processes at 1.8–5.7 GB each). `cargo fmt` doesn't
 compile anything and needs no lock.
 
-**Current holder:** `none`
+**Current holder:** `hosted-matches-2c-i since 2026-12-10T16:56:01Z` (host WAR-HOM-FWLAPTOP; expected ~60m: clippy + lobby-broker/server-core/phase-server tests for 2c-i in .claude/worktrees/hosted-matches-2c)
 
 **Released 2026-12-10T16:48:39Z by `onstack-3a-ii-carddata` (host WAR-HOM-FWLAPTOP).** gen-card-data.sh completed, exit 0, 1675s, in a throwaway worktree. Target dir /home/rajah/.cache/cargo-target-onstack-3a (tool profile), CARGO_INCREMENTAL=0. /proc sweep clean before releasing.
 

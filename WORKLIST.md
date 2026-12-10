@@ -56,7 +56,9 @@ contention on that shared cache and can exhaust CPU/RAM (observed:
 `clippy-driver.exe` processes at 1.8–5.7 GB each). `cargo fmt` doesn't
 compile anything and needs no lock.
 
-**Current holder:** `onstack-3a-ii-carddata since 2026-12-10T13:57:58Z` (host WAR-HOM-FWLAPTOP, NOT the old box; expected ~60m: cold tool-profile build + gen-card-data.sh in a throwaway worktree at 09122599e0)
+**Current holder:** `none`
+
+**Released 2026-12-10T13:58:43Z by `onstack-3a-ii-carddata` (host WAR-HOM-FWLAPTOP).** Card-data generation aborted after 9s before any cargo invocation: `jq` is not installed on this host. Nothing compiled; /proc sweep clean.
 
 Held 2026-11-28 by `phase1-2b-fence` for PR #11277 fence (availability blocker from Matt's 2026-11-25 review). **GREEN, pushed head dffd4ceebf** (ff on Matt's 5bd1e4ed0b). Fenced automatic hosted-match spawning behind `ServerContext::hosted_match_spawning` (default false in prod); gates both the AcceptedAction dispatch trigger and the background TournamentRehostConfig. clippy -p phase-server -D warnings clean; `hosted_tournament_match` 4/0, new `fenced_hosting_spawns_no_game_for_an_accepted_action` 1/0 (serial); Gate A PASS head=dffd4ceebf. Fresh review-impl (opus) CLEAN. Spawn helper `spawn_full_mode_server_with_db` enables the flag so Matt's hosting tests still exercise spawning.
 **Released 2026-11-26T23:35:44Z by `onstack-3a-ii-review3`. PHASE 3-i IS ACCEPTED and the

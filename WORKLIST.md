@@ -56,7 +56,7 @@ contention on that shared cache and can exhaust CPU/RAM (observed:
 `clippy-driver.exe` processes at 1.8–5.7 GB each). `cargo fmt` doesn't
 compile anything and needs no lock.
 
-**Current holder:** `none`
+**Current holder:** `hosted-matches-2c-review since 2026-12-10T21:34:29Z` (host WAR-HOM-FWLAPTOP) — addressing review on phase-rs/phase#12020 (lobby-broker, server-core, phase-server, broker-wasm)
 
 **Released 2026-12-10T17:27:52Z by `hosted-matches-2c-i` (host WAR-HOM-FWLAPTOP).** 2c-i at f46282a35 on feat/hosted-matches-2c: clippy -D warnings clean (lobby-broker, server-core, phase-server, broker-wasm); tests green: lobby-broker + server-core all, phase-server 600/0 (9 ignored). Frontend type-check/vitest NOT run (no pnpm on host, Tilt down). No cargo processes left running.
 

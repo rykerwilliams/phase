@@ -132,7 +132,18 @@ integrity with `md5sum *.md` against this table.
 | `phase-4-planner-inputs.md` | 291 | `037728270293b6f17178e51b33e47943` | phase 4 carry-forward |
 | `phase-3i-plan-revision-4.md` | 3097 | `24001106da6b70e5509625a7d56f4763` | the reviewed plan 3-i implemented |
 | `phase-3i-review-impl-inputs-round-3.md` | 352 | `d37b50312052b46cfaf0cd1ccfc82a4f` | Step 6 manifest template + env traps |
-| `phase-fit-record.md` | 35012 | `813db15683e62a3cda9a55c8045998d0` | **the append-only process record, Entries 1–289** |
+| `phase-3-planner-inputs.md` | 627 | `012ef0ed12ef56f319fa4a8b07c381df` | the **undecomposed** phase-3 brief — ⚠ superseded, see below |
+| `phase-2-planner-inputs.md` | 1397 | `09645f344bd52652b54e53383ce0fcda` | phase 2's brief, for reference |
+| `phase-fit-record.md` | 35099 | `9122af6c6e2d1c4c68b0ad205ddbbaca` | **the append-only process record, Entries 1–290** |
+
+**⚠ `phase-3-planner-inputs.md` is superseded and carries a stale authority claim — do not use it
+as 3-ii's brief.** It was written for the *undecomposed* phase 3, before the T4 firing split it into
+3-i / 3-ii / 3-iii, so its scope and sizing describe a phase that no longer exists. Its `:14-18`
+states the governing errata set as *"E1, E2, E2a, E3, E4, E5, E6, E7"* — **stale on both E8 and
+E9**, and E9 is the erratum that withdraws 3-ii's T1 carry-forward warrant. **3-ii's brief is
+`phase-3ii-planner-inputs.md`.** This file is shipped because it was asked for and because its
+traced analogues and measured blast radius remain useful; it is not authority. Shipped verbatim —
+a superseded artifact is not edited to look current.
 
 ### Charter precedence is NOT "last wins"
 
@@ -145,8 +156,12 @@ charter-round-13.md  ->  charter-revision-1-round-3.md  ->  charter-errata.md
 
 ### Errata facts that are easy to get wrong
 
-- **The governing errata set is whatever `grep -nE '^## E[0-9]' charter-errata.md` returns** — today
-  E1 through E9. The charter's hard-coded "E1–E8" at `:52`, `:171` and `:1890` **predates E9**.
+- **The governing errata set is whatever `grep -nE '^#+ E[0-9]' charter-errata.md` returns** — today
+  E1 through E9 **plus `E2a`**, which is a `###` sub-entry inside E2 (`:116`) and is cited as
+  authority both by `phase-3-planner-inputs` and by engine code (*"`E0451` at privatization per
+  E2a"*). **Use `^#+`, not `^##`** — the narrower pattern silently drops lettered sub-entries, and
+  an errata enumeration that misses an entry is the one axis where being wrong is unrecoverable.
+  The charter's hard-coded "E1–E8" at `:52`, `:171` and `:1890` **predates E9**.
 - **The user-authorized errata are E6, E7 and E8** — and only those. Find them with
   `grep -n 'Authorized by the [u]ser' charter-errata.md` (lines 275, 347, 430). E1–E5 and E9 are
   **not** user-authorized.
@@ -194,7 +209,7 @@ If you ever genuinely need a debate artifact, it is at
 remaining pipeline reads from it.
 
 **Note on continuing the record:** the phase-fit record here is a *copy*, current through **Entry
-289** (which records this handover, the two findings in §2 and §10, and the suspension state). If
+290** (which records this handover, the two findings in §2 and §10, and the suspension state). If
 you resume on the new machine, re-establish the live record at
 `<git-common-dir>/engine-implementer-runs/onstack-3a-ii/phase-fit` (seed it from
 `phase-fit-record.md`) and append there. Keep this committed copy as the handover snapshot, or
@@ -382,6 +397,132 @@ Not all of these are in `SKILL.md`; all of them were paid for.
   four occasions a subagent refuted a premise I had briefed it with and was right; on two others I
   corrected a reviewer's supporting claim while its finding still stood. **A finding and its
   prescribed fix are separate claims** — relaying a prescription does not upgrade it.
+
+---
+
+## 9a. Answers to the three questions from the new machine
+
+### A. The `603.7d–g` erratum — **already decided, as `d-f`. Nothing to decide, and nothing to sweep.**
+
+**Do not change these citations.** Errata **E1** settled this, its `Status` line reads *"correction
+below is authoritative"*, and phase 1 round 11 (`f90446ddd`) already swept **all 33** code sites
+from `603.7d-g` to `603.7d-f`. I verified the sweep is complete: `grep -rc 'CR 603.7d-g' crates/`
+returns nothing.
+
+The governing spelling is **`CR 603.7d-f`**, because that is what **CR 113.8's own closing sentence
+cross-references**: *"To determine the controller of a delayed triggered ability, see rules
+603.7d–f."* Measured independently in this worktree's rules copy (md5 `89cb0227…`):
+
+```text
+every 603.7 range the rules text spells:   603.7d–f   x6
+occurrences of 603.7d-g in the rules:      0
+```
+
+**I derived `d–g` myself before reading E1, and I was wrong in the way E1 predicted.** The facts
+behind that derivation are true — `603.7a` through `603.7h` all exist, and `603.7d`, `e`, `f` **and
+`g`** each assign both the source *and* the controller of a delayed triggered ability (d = spell,
+e = activated/triggered ability, f = static ability generating a replacement effect, g = static
+ability allowing an action), while `603.7h` is about once-per-turn creation timing and assigns
+neither. So `d-f` really does omit an on-topic subrule. E1 names that trade explicitly and rules on
+it: *"That omission is **WotC's own in their cross-reference**, not an engine error … **Cite what
+the rules cite.**"* Acting on my derivation would have reversed a completed, authorized correction
+across ~20 sites. **An erratum marked authoritative is read before the rule is re-derived, not
+after.**
+
+One instrument note, because it nearly produced the opposite error: `grep -nE '^603\.7[a-z]?\.'`
+matches **none** of the subrules — they carry **no trailing period** after the letter
+(`603.7a Delayed triggered abilities…`). A zero from that pattern is an instrument failure, not an
+absent rule.
+
+**The only genuinely open remnant** is the one E1 declares outstanding on purpose: five
+*pre-existing* citations of the same class, outside phase 1's scope and still present —
+`CR 603.7a-c` ×4 (`fathom_seer_morph.rs:2715`, `:2941`, `:3282`;
+`oracle_ir/snapshot_tests.rs:1267`) and `CR 603.7a-b` ×1 (`oracle.rs:6996`). They are **not**
+3-ii's business; E1 says so. If they are ever fixed, it is a standalone comment-only commit, not a
+passenger on a phase.
+
+### B. Should 3-ii reject saved stack entries with no `controller` key? — **No.**
+
+Three measured reasons, and one thing 3-ii must do *instead*.
+
+1. **The charter already pins admission for `StackEntry`, and asserts it.** §6's **V-C2 /
+   V-C2-TEST** row: *"the key became optional, **and the type change did it, not an attribute**;
+   remove the `controller` key and assert `by_default_controller() == None`, with the key-present
+   positive **first**. Modelled on `extra_phase_identity_defaults_when_absent`."* A rejection would
+   make 3-ii's own chartered verification row fail by construction.
+2. **Rejection belongs to phase 4, at a different layer.** §6's deferral list sends *"D-FENCE-ADMIT's
+   enforcing restore-admission gate"* and *"the replay and restore admission gates"* to phase 4, and
+   round 13's phase-4 restore row is written for exactly this shape: *"a raw serialized payload with
+   the controller key deleted … refused by **the chokepoint's own refusal and not by the
+   deserializer**."* Rejecting in serde would implement phase 4's gate in the one place the charter
+   says it must not live.
+3. **§11 item 3 makes V-C2 the thing that *arms* phase 4's row:** *"Phase 4's restore row has no
+   subject if phase 3's claim 2 measures that the key stayed required. That measurement lands in
+   3-ii."* So admitting the key is what gives phase 4 a subject. (I nearly filed the opposite
+   direction of the iff — a non-combat-damage entry decoding controllerless — as an unattributed
+   gap. It is attributed, right here.)
+
+**And the fact 3-ii needs that was open until now: 3-i chose (γ) for the fence.** Plan revision 4
+§4.1 — *"**D-FENCE-ADMIT — DECIDED: the charter's (γ), AS DEFINED.** `Option<PlayerId>` + a
+field-level `#[serde(deserialize_with = …)]` with no `default`: **a missing key is refused; `null`
+decodes to `None`.**"* Confirmed in the landed code:
+
+```text
+#[serde(deserialize_with = "deserialize_fence_controller")]
+pub controller: Option<PlayerId>,
+```
+
+with a rustdoc that forbids the alternatives in terms: *"Add NO `#[serde(default)]` here or on the
+container, and NO `skip_serializing_if`: either one silently re-admits the omitted key or stops
+emitting the `null` that discriminates the legitimate controllerless capture from a forgery."*
+CMD-FENCE-OPT now reads **1 of 7** (it was 0 of 7 at the base) — the fence has acquired its first
+`Option` field, and it is this one.
+
+**So the two structs take deliberately opposite admissions, and that is chartered, not an
+inconsistency:** §11 item 5 — *"The fence's absence shape is **different in kind** and revision 5
+says so: 3-i decides the shape, phase 4 owns the ENFORCING gate … phase 4 may not treat the shape as
+open and may not treat the gate as closed."* `StackEntry` is the live game object, where tolerating
+omission is this repo's convention; the fence is an identity proof, which must distinguish a
+legitimate controllerless capture (`null`) from a forgery (key absent).
+
+**What 3-ii must do instead of rejecting:**
+
+- **V-RT3 leg (b) is now determined, not open.** It asserts against **γ**: a forged payload
+  *omitting* `controller` is refused for the fence, while a legitimately captured controllerless
+  fence emits `null` and round-trips. §6 wrote this as *"whichever branch 3-i chose"* — it is γ.
+- **Record the asymmetry on the `StackEntry` side.** The fence's rustdoc already forbids adding
+  `default`; `StackEntry` needs the converse note — that omission is admitted here *deliberately*,
+  with the reason and with phase 4's gate named — so that no later reader "harmonizes" the two
+  fields and silently closes phase 4's subject.
+- **Do not add `#[serde(default)]` to make V-C2 pass.** V-C2's own wording is the trap-closer: the
+  key must become optional **because the type changed**, not because an attribute was added. An
+  attribute would make the test pass while falsifying what it claims to measure.
+
+### C. Node 24 / pnpm / client packages / wasm-bindgen-cli — **yes, install them.**
+
+**3-ii is the first phase in this run whose verification cannot be done by reading.** Its scope
+includes three TypeScript files and a React test directory, and two chartered rows need a working
+frontend toolchain: **V-MIRROR-ii** requires that `cardFlightSpecs.ts` *compiles* (the wire mirror
+forces exactly one `tsc` error, derivable from three declarations but not *provable* without a
+build), and **V-R2F** requires React tests asserting the badge is absent and the seat colour
+neutral, with a paired positive, plus two existing fallback-chain tests staying green. The charter
+itself flags why this matters more here than usual: the `??` fail-open in `StackEntry.tsx` goes live
+in *"the one language where no build can catch it."*
+
+**Versions — match the repo, don't take the newest:**
+
+| | install | why |
+|---|---|---|
+| Node | **24** | CI pins `node-version: 24` in five workflow jobs. The old machine ran **v20.19.5**, which is *behind* CI — so 24 is both the ask and the correction. |
+| pnpm | **9.15.9 exactly** | `client/package.json` sets `"packageManager": "pnpm@9.15.9"`. A generic `npm i -g pnpm` lands pnpm 10 and fights the pin; let **corepack** honour it. |
+| client packages | yes, `pnpm install` in **`client/`** | there is **no root `package.json`** — the workspace root for the frontend is `client/`. |
+| `wasm-bindgen-cli` | optional for 3-ii | the old machine has **0.2.121**; if installed, match that, since the CLI must match the crate version. 3-ii's scope touches no wasm path. |
+
+**One measurement that saves a scare:** `crates/engine-wasm/src/lib.rs:4066` calls
+`StackEntry::new(`, which looks like 3-ii blast radius. It is not. `StackEntry::new` currently takes
+a **total** `controller: PlayerId`, and 3-ii changes only its *body* (wrapping in `Some`), not its
+signature — so every existing caller compiles unchanged and `engine-wasm` stays out of scope. The
+charter's omission of it from §6's scope hints is **correct**, not an oversight.
 
 ---
 

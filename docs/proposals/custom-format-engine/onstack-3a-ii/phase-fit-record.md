@@ -35010,3 +35010,90 @@ rebase time, not semantic at planning time. Recommendation recorded: do not reba
 Next action, fully specified in HANDOVER.md §1: dispatch the 3-ii planner with charter §6
 (:1267-1387), its deferral list at :1330 selected by enclosing section, E1-E9, and
 `phase-3ii-planner-inputs`. T1 re-derived, not read off :1252 (E9).
+
+================================================================================
+Entry 290 — **THREE ANSWERS TO THE NEW MACHINE, AND A NEAR-MISS THAT MATTERS
+             MORE THAN THE ANSWERS: I re-derived a settled CR range and was one
+             step from briefing a sweep that would have REVERSED phase 1's
+             authorized correction across ~20 sites**
+================================================================================
+
+§A. THE NEAR-MISS, FIRST, BECAUSE IT IS THE TRANSFERABLE PART
+
+Asked to decide "the 603.7d-g erratum", I measured the rules copy and derived **d-g**: 603.7a-h
+all exist, and d/e/f/g each assign BOTH the source and the controller of a delayed triggered
+ability (d = spell, e = activated/triggered, f = static-ability replacement effect, g = static
+ability allowing an action), while h is once-per-turn creation timing and assigns neither. So
+`d-f` genuinely omits an on-topic subrule. Every fact in that derivation is TRUE.
+
+Then I read E1 — whose `Status` line is "correction below is authoritative" — and found it had
+already decided **d-f**, had already had the code swept (`f90446ddd`, 33 sites, d-g -> d-f,
+verified complete: `grep -rc 'CR 603.7d-g' crates/` returns nothing), and had NAMED MY EXACT
+ARGUMENT in order to reject it: *"CR 603.7g exists and does assign a delayed triggered ability's
+controller, so d-f omits a subrule that is on-topic. That omission is WotC's own in their
+cross-reference, not an engine error … Cite what the rules cite."*
+
+The governing ground, which I then verified independently rather than taking from E1: the rules
+text spells exactly ONE 603.7 range — `603.7d–f`, six occurrences, zero `d-g` — and it is CR
+113.8's own closing cross-reference, *"To determine the controller of a delayed triggered
+ability, see rules 603.7d–f."*
+
+**So the failure shape is: a correct derivation used as a prescription, against an erratum marked
+authoritative.** This is the same mode as the earlier near-miss where I briefed an executor to
+reverse a user-authorized decision — and it re-fired even though that lesson is written down,
+because the question arrived phrased as "decide this", which reads as an invitation to derive
+rather than to look up what already decided it. **An erratum marked authoritative is read BEFORE
+the rule is re-derived, not after.** The question's phrasing is not evidence that a question is
+open.
+
+One instrument note that nearly produced the inverse error: `grep -nE '^603\.7[a-z]?\.'` matches
+NONE of the subrules, because they carry no trailing period after the letter. My first
+measurement therefore said 603.7 has no subrules at all. A zero from that pattern is an
+instrument failure, not an absent rule.
+
+§B. ANSWER 2 — 3-ii MUST NOT REJECT A SAVED STACK ENTRY MISSING `controller`
+
+Three chartered grounds, measured: §6's V-C2 row pins the key as optional and asserts
+`by_default_controller() == None` after removing it; the deferral list sends the enforcing
+restore-admission gate to phase 4, where round 13's row demands refusal "by the chokepoint's own
+refusal and not by the deserializer"; and §11 item 3 makes V-C2's outcome the thing that ARMS
+phase 4's restore row. So admitting the key is what gives phase 4 a subject.
+
+I nearly filed the iff's other direction — a non-combat-damage entry decoding controllerless — as
+an unattributed gap. §11 item 3 attributes it. Second false finding avoided this turn by reading
+the charter instead of reasoning from the code.
+
+**The fact that was open and is now measured: 3-i chose (γ).** Plan revision 4 §4.1, and the
+landed field carries `#[serde(deserialize_with = "deserialize_fence_controller")]` with a rustdoc
+forbidding `default`/`skip_serializing_if` in terms. Missing key refused; `null` -> `None`.
+CMD-FENCE-OPT now reads **1 of 7** (0 of 7 at the base). So **§6's V-RT3 leg (b) is determined,
+not open**. The two structs take opposite admissions by design, chartered at §11 item 5 as
+"different in kind": StackEntry is the live object, the fence is an identity proof.
+
+§C. ANSWER 3 — INSTALL THE FRONTEND TOOLCHAIN; NODE **24**, pnpm **9.15.9**
+
+3-ii is the first phase whose verification cannot be done by reading: V-MIRROR-ii needs
+`cardFlightSpecs.ts` to COMPILE, V-R2F needs React tests, and the `??` fail-open goes live in
+"the one language where no build can catch it". Measured: CI pins `node-version: 24` in five
+jobs; `client/package.json` pins `"packageManager": "pnpm@9.15.9"`; there is NO root
+`package.json` (the frontend root is `client/`); this box has node v20.19.5 — BEHIND CI — pnpm
+9.15.9 and wasm-bindgen 0.2.121. wasm-bindgen is optional for 3-ii's scope.
+
+And one scare defused by measurement rather than by a scope change: `engine-wasm/src/lib.rs:4066`
+calls `StackEntry::new(`, which looks like 3-ii blast radius. `new` takes a TOTAL
+`controller: PlayerId` and 3-ii changes only its body, not its signature, so every caller compiles
+unchanged. The charter's omission of `engine-wasm` from §6's scope hints is CORRECT.
+
+§D. SHIPPED
+
+`phase-3-planner-inputs` and `phase-2-planner-inputs` copied to the repo (cmp-verified). The
+former is shipped **verbatim with a caveat, not edited to look current**: it is the UNDECOMPOSED
+phase-3 brief, superseded by the 3-i/3-ii/3-iii split, and its `:14-18` states the errata set as
+"E1, E2, E2a, E3, E4, E5, E6, E7" — stale on E8 AND E9, where E9 is the erratum that withdraws
+3-ii's T1 carry-forward warrant.
+
+Also corrected in HANDOVER §3: my own errata-enumeration rule said `grep -nE '^## E[0-9]'`, which
+**silently drops `E2a`** — a `###` sub-entry inside E2 at `:116`, cited as authority by both the
+phase-3 brief and engine code ("E0451 at privatization per E2a"). The rule is `^#+ E[0-9]`. An
+authority enumeration that misses an entry is the one axis where being wrong is unrecoverable, and
+I shipped the narrow pattern in the first handover commit.

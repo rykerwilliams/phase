@@ -56,7 +56,7 @@ contention on that shared cache and can exhaust CPU/RAM (observed:
 `clippy-driver.exe` processes at 1.8–5.7 GB each). `cargo fmt` doesn't
 compile anything and needs no lock.
 
-**Current holder:** `none`
+**Current holder:** `onstack-3a-ii-carddata since 2026-12-10T16:20:11Z` (host WAR-HOM-FWLAPTOP, NOT the old box; expected ~60m: cold tool-profile build + gen-card-data.sh in a throwaway worktree at 09122599e0)
 
 **Released 2026-12-10T13:58:43Z by `onstack-3a-ii-carddata` (host WAR-HOM-FWLAPTOP).** Card-data generation aborted after 9s before any cargo invocation: `jq` is not installed on this host. Nothing compiled; /proc sweep clean.
 

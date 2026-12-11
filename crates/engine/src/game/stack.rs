@@ -1703,11 +1703,11 @@ pub(crate) fn bind_resolution_scope(
                 // CTRL read 5-K | absence=n/a | warrant: the ENCLOSING
                 // `match &entry.kind` construct, whose arm this read sits inside
                 // binds `StackEntryKind::TriggeredAbility`, so the kind is fixed
-                // before the read. CR 113.8 with CR 603.7d-f assigns a triggered
+                // before the read. CR 113.8 with CR 603.7d-g assigns a triggered
                 // ability's controller unconditionally.
                 // Admitted kind set: {TriggeredAbility}
                 controller: entry.by_default_controller().expect(
-                    "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always has \
+                    "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has \
                      a controller; the enclosing match &entry.kind arm binds \
                      TriggeredAbility before this read",
                 ),
@@ -1861,10 +1861,10 @@ fn resolving_saga_chapter(entry: &StackEntry) -> Option<ResolvingSagaChapter> {
         // CTRL read 5-K | absence=n/a | warrant: this function's FIRST STATEMENT
         // is the refutable `let StackEntryKind::TriggeredAbility { ability, .. } =
         // &entry.kind else { return None; }`, so the kind guard provably precedes
-        // this read on every inbound path. CR 113.8 with CR 603.7d-f.
+        // this read on every inbound path. CR 113.8 with CR 603.7d-g.
         // Admitted kind set: {TriggeredAbility}
         controller: entry.by_default_controller().expect(
-            "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always has a \
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
              controller; this function's first statement refuses every other kind",
         ),
         chapter,
@@ -2101,7 +2101,7 @@ fn arm_on_resolution_hooks(
                 // else { unreachable!(..) }` in the deferred-final-part path. Declared
                 // in the census's `FIVE_K_CALLER_COMPOSED` roster with that measured
                 // count, so a THIRD caller reds rather than quietly unwarranting this
-                // read. CR 112.2 with CR 113.8 and CR 603.7d-f.
+                // read. CR 112.2 with CR 113.8 and CR 603.7d-g.
                 // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                 entry.by_default_controller().expect(
                     "CR 112.2 + CR 113.8: a resolving spell or ability always has a \
@@ -2726,10 +2726,10 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
     // ability — the ENCLOSING construct, which provably precedes this read.
     // Narrowed AT THE BINDING rather than at each use, so `live_controller` stays
     // a `PlayerId` and all eight of its downstream uses are untouched.
-    // CR 112.2 with CR 113.8 and CR 603.7d-f.
+    // CR 112.2 with CR 113.8 and CR 603.7d-g.
     // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
     let live_controller = stack_object_controller(state, &entry).expect(
-        "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always has a \
+        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always has a \
          controller; resolve_top's dispatching match &entry.kind refuses CombatDamage \
          with unreachable! before this read",
     );
@@ -2878,7 +2878,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                 // reachable for every kind and has no warrant. These nine sit after it.)
                 // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                 entry.by_default_controller().expect(
-                    "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                    "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                      has a controller; resolve_top's dispatching match &entry.kind refuses \
                      CombatDamage with unreachable! before this read",
                 ),
@@ -3200,7 +3200,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                 // reachable for every kind and has no warrant. These nine sit after it.)
                 // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                 *controller_override = Some(entry.by_default_controller().expect(
-                    "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                    "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                      has a controller; resolve_top's dispatching match &entry.kind refuses \
                      CombatDamage with unreachable! before this read",
                 ));
@@ -3374,7 +3374,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                         // reachable for every kind and has no warrant. These nine sit after it.)
                         // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                         .or(Some(entry.by_default_controller().expect(
-                        "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                              has a controller; resolve_top's dispatching match &entry.kind refuses \
                              CombatDamage with unreachable! before this read",
                     )));
@@ -3597,7 +3597,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                                 // reachable for every kind and has no warrant. These nine sit after it.)
                                 // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                                 entry.by_default_controller().expect(
-                                    "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                                    "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                                      has a controller; resolve_top's dispatching match &entry.kind refuses \
                                      CombatDamage with unreachable! before this read",
                                 ),
@@ -3719,7 +3719,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                     // reachable for every kind and has no warrant. These nine sit after it.)
                     // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                     entry.by_default_controller().expect(
-                        "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                          has a controller; resolve_top's dispatching match &entry.kind refuses \
                          CombatDamage with unreachable! before this read",
                     ),
@@ -3910,7 +3910,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                         // reachable for every kind and has no warrant. These nine sit after it.)
                         // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                         entry.by_default_controller().expect(
-                            "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                            "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                              has a controller; resolve_top's dispatching match &entry.kind refuses \
                              CombatDamage with unreachable! before this read",
                         ),
@@ -4112,7 +4112,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                     // reachable for every kind and has no warrant. These nine sit after it.)
                     // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                     let resolution_controller = entry.by_default_controller().expect(
-                        "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                          has a controller; resolve_top's dispatching match &entry.kind refuses \
                          CombatDamage with unreachable! before this read",
                     );
@@ -4172,7 +4172,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                     // reachable for every kind and has no warrant. These nine sit after it.)
                     // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                     entry.by_default_controller().expect(
-                        "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                          has a controller; resolve_top's dispatching match &entry.kind refuses \
                          CombatDamage with unreachable! before this read",
                     ),
@@ -4210,7 +4210,7 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
                     // reachable for every kind and has no warrant. These nine sit after it.)
                     // Admitted kind set: {Spell, ActivatedAbility, TriggeredAbility}
                     entry.by_default_controller().expect(
-                        "CR 112.2 + CR 113.8 + CR 603.7d-f: a resolving spell or ability always \
+                        "CR 112.2 + CR 113.8 + CR 603.7d-g: a resolving spell or ability always \
                          has a controller; resolve_top's dispatching match &entry.kind refuses \
                          CombatDamage with unreachable! before this read",
                     ),
@@ -5136,11 +5136,11 @@ fn self_counter_run_key<'a>(
         // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
         // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
         // = &entry.kind else { return None; }`, so the kind guard provably
-        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-f
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
         // assigns a triggered ability's controller unconditionally.
         // Admitted kind set: {TriggeredAbility}
         controller: entry.by_default_controller().expect(
-            "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always has a \
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
              controller; this function's first statement refuses every other kind",
         ),
         ability,
@@ -5402,11 +5402,11 @@ fn fixed_controller_gain_life_run_key<'a>(
         // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
         // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
         // = &entry.kind else { return None; }`, so the kind guard provably
-        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-f
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
         // assigns a triggered ability's controller unconditionally.
         // Admitted kind set: {TriggeredAbility}
         controller: entry.by_default_controller().expect(
-            "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always has a \
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
              controller; this function's first statement refuses every other kind",
         ),
         ability,
@@ -5645,11 +5645,11 @@ fn fixed_opponent_effect_run_key<'a>(
         // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
         // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
         // = &entry.kind else { return None; }`, so the kind guard provably
-        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-f
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
         // assigns a triggered ability's controller unconditionally.
         // Admitted kind set: {TriggeredAbility}
         controller: entry.by_default_controller().expect(
-            "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always has a \
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
              controller; this function's first statement refuses every other kind",
         ),
         ability,
@@ -6365,11 +6365,11 @@ fn batch_run_key<'a>(state: &'a GameState, entry: &'a StackEntry) -> Option<Batc
         // CTRL read 5-K | absence=n/a | warrant: this function's FIRST
         // STATEMENT is the refutable `let StackEntryKind::TriggeredAbility { .. }
         // = &entry.kind else { return None; }`, so the kind guard provably
-        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-f
+        // precedes this read on every inbound path. CR 113.8 with CR 603.7d-g
         // assigns a triggered ability's controller unconditionally.
         // Admitted kind set: {TriggeredAbility}
         controller: entry.by_default_controller().expect(
-            "CR 113.8 + CR 603.7d-f: a triggered ability on the stack always has a \
+            "CR 113.8 + CR 603.7d-g: a triggered ability on the stack always has a \
              controller; this function's first statement refuses every other kind",
         ),
         source_axis,

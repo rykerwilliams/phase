@@ -40075,7 +40075,7 @@ pub(crate) fn each_quantity_expr_mut(effect: &mut Effect, f: &mut impl FnMut(&mu
         }
         // CR 109.5: "you"/"your" in a delayed payload resolve to the delayed
         // ability's controller (the creating spell's or ability's controller,
-        // per CR 603.7d-f), so its nested quantity references need the same
+        // per CR 603.7d-g), so its nested quantity references need the same
         // rewrite as direct effect fields.
         Effect::CreateDelayedTrigger { effect, .. } => {
             each_quantity_expr_mut(&mut effect.effect, f);
@@ -40186,7 +40186,7 @@ pub fn each_target_filter_mut(effect: &mut Effect, f: &mut impl FnMut(&mut Targe
         } => f(target),
         // CR 109.5: "you"/"your" in a delayed payload resolve to the delayed
         // ability's controller (the creating spell's or ability's controller,
-        // per CR 603.7d-f), so its nested target references need the same
+        // per CR 603.7d-g), so its nested target references need the same
         // rewrite as direct effect fields.
         Effect::CreateDelayedTrigger { effect, .. } => {
             each_target_filter_mut(&mut effect.effect, f);

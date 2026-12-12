@@ -56,7 +56,7 @@ contention on that shared cache and can exhaust CPU/RAM (observed:
 `clippy-driver.exe` processes at 1.8–5.7 GB each). `cargo fmt` doesn't
 compile anything and needs no lock.
 
-**Current holder:** `none`
+**Current holder:** `hosted-matches-2c-ii since 2026-12-12T02:40Z (PR #12067 round-5 test split, phase-server clippy+tests)`
 
 **Released 2026-12-12T02:36:45Z by `hosted-matches-2c-ii` (host WAR-HOM-FWLAPTOP).** PR #12067 round-5 fixes: clippy -D warnings clean (phase-server); tests green: phase-server 629 (9 ignored). No cargo processes left running.
 

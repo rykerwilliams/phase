@@ -202,19 +202,25 @@ export function StackEntry({ entry, choiceObjectId = entry.id, groupedObjectIds,
     revealedCards && revealedCards.length > 0
       ? t("stack.revealedCards", { cards: revealedCards.join(", ") })
       : undefined;
-  // The engine computes the live controller (CR 112.2 + CR 613.1b); `??` is this
-  // file's own established structural fallback for a prop the sole production
-  // caller always supplies (`details?.source_name`, `details?.kind_label`,
-  // `details?.targets` all use it above), not a semantic choice between two
-  // engine fields.
+  // The engine computes the live controller (CR 112.2 + CR 613.1b) into
+  // `details.controller`; `entry.controller` is the wire entry's by-default
+  // controller and answers only when `details` is absent. A controllerless object
+  // has neither: `details.controller` is absent and `entry.controller` is `null`,
+  // so `liveController` is `null`, and the chrome shows no badge and a neutral bar.
   const liveController = details?.controller ?? entry.controller;
-  const controllerLabel =
-    liveController === playerId ? t("stack.controllerYou") : t("stack.controllerOpp");
   const seatColor = useSeatColor(liveController);
+  const controllerLabel =
+    liveController === null
+      ? undefined
+      : liveController === playerId
+        ? t("stack.controllerYou")
+        : t("stack.controllerOpp");
   const controllerInitial =
-    liveController === playerId
-      ? t("stack.controllerInitialYou")
-      : t("stack.controllerInitialOpp", { seat: liveController });
+    liveController === null
+      ? undefined
+      : liveController === playerId
+        ? t("stack.controllerInitialYou")
+        : t("stack.controllerInitialOpp", { seat: liveController });
 
   // Targeting: whether the engine is currently asking THIS seat to choose an
   // object and this stack entry is one of the choices. `getWaitingForObjectChoiceIds`
@@ -625,15 +631,17 @@ export function StackEntry({ entry, choiceObjectId = entry.id, groupedObjectIds,
 
       {/* Controller seat avatar — colored initial anchors identity to every surface
           where this player appears (stack, HUD, log). */}
-      <span
-        title={controllerLabel}
-        className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full border border-black/30 px-[3px] text-[9px] font-bold text-black shadow ${
-          isSpell ? "bottom-1 left-1" : "bottom-1 right-1"
-        }`}
-        style={{ backgroundColor: seatColor }}
-      >
-        {controllerInitial}
-      </span>
+      {liveController !== null && (
+        <span
+          title={controllerLabel}
+          className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full border border-black/30 px-[3px] text-[9px] font-bold text-black shadow ${
+            isSpell ? "bottom-1 left-1" : "bottom-1 right-1"
+          }`}
+          style={{ backgroundColor: seatColor }}
+        >
+          {controllerInitial}
+        </span>
+      )}
     </motion.div>
   );
 }

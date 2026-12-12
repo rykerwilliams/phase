@@ -134,9 +134,12 @@
 //!   which is what both this bullet and the writer-key bullet above rest on —
 //!   the declaring file's own recall remains unmeasured.)
 //!
-//!   Direction: **fail-open.** Closed by **phase 3's widening, NOT by phase 2's
-//!   privatization** — privacy never binds the declaring module, so the only
-//!   instrument that reds a bare `PlayerId`-shaped read there is `E0308`. That
+//!   Direction: **fail-open** for a missed read whose value stays
+//!   `Option`-shaped. For every other missed read it is closed by the field's
+//!   widening to `Option<PlayerId>`, which landed in phase 3-ii-a, and NOT by
+//!   phase 2's privatization: privacy never binds the declaring module, so the
+//!   instrument there is `E0308`, which a missed read used where a `PlayerId` is
+//!   required now raises. That
 //!   divergence from the writer-key bullet's closure is the whole reason this is
 //!   a separate residual rather than a clause of it.
 //! * **THE EXHAUSTIVENESS OF AN `alias` TAG'S `uses: N`.**
@@ -152,9 +155,12 @@
 //!   the enumeration is invisible. Direction: **fail-open.** It is a
 //!   PRESENCE-shaped residual, the same class as the `5-K` prose bullet below,
 //!   and like that one it is declared rather than repaired. Partially closed by
-//!   **phase 3's widening**, which makes a binding's use set compiler-enumerable
+//!   **widening the binding's type**, which makes its use set compiler-enumerable
 //!   (`E0308` at each use) rather than prose-asserted — which is how the one
-//!   alias tag that claims a measured singleton says it measured it.
+//!   alias tag that claims a measured singleton says it measured it. The field's
+//!   own widening, which landed in phase 3-ii-a, does not do this: an alias tag
+//!   binds the result of `by_default_controller()` or of another
+//!   `Option`-returning authority, which was already an `Option` before it.
 //! * **THE TERM-6 DECLARATION-POSITION CONVENTION, stated here because the
 //!   predicate REDS ON THE NATURAL ENGLISH WORD ORDER.** A term-6 tag declares
 //!   its disposition in DECLARATION POSITION, at full identifier width — and
@@ -270,8 +276,8 @@
 //!   that they are absent**, and that tension was previously undeclared.
 //!   **Cause: NEEDLE SHAPE, not reach** — the key does walk these files.
 //!   Direction: **fail-OPEN.** What is RECORDED of this blind spot is the UNION
-//!   of `BUCKET_A_DECLARED` (un-routable survivors — empty at this base, phase 1
-//!   having routed all three through the payload reader) and `BUCKET_A_ROUTED`'s
+//!   of `BUCKET_A_DECLARED` (un-routable survivors — empty, phase 1
+//!   having routed all three) and `BUCKET_A_ROUTED`'s
 //!   pinned spellings, and **that union is this phase's ROUTING-PASS BOOKKEEPING
 //!   RESIDUE: the sites the pass happened to encounter and decide about. IT IS
 //!   NOT A CARDINALITY OF THIS BLIND SPOT, and no cardinality of this blind spot
@@ -782,20 +788,40 @@ const FIVE_K_CALLER_COMPOSED: &[(&str, &str, usize, &str)] = &[
 
 /// Production authorities permitted to push a CONTROLLERLESS stack object.
 ///
-/// **Measured cardinality at this base: 0** — `StackEntry::combat_damage` does
-/// not exist yet; phase 3 creates it and parent-charter 3c lands the first
-/// production push. An undeclared production occupancy of that constructor reds,
-/// naming the file and line, and the failure message names the `FIVE_P_ROSTER`
-/// and 3c's re-adjudication obligation.
+/// **Empty until parent-charter 3c**, which lands the first production push.
+/// `StackEntry::combat_damage` landed in phase 3-ii-a, and no production code
+/// calls it before 3c. An occupancy of that constructor that is neither a
+/// declared push authority here nor a rostered test fixture
+/// (`CONTROLLERLESS_FIXTURE_AUTHORITIES`, a test-scoped roster that 3c must not
+/// mistake for this one) reds, naming the file and line, and the failure message
+/// names the `FIVE_P_ROSTER` and 3c's re-adjudication obligation.
 ///
 /// **Direction, named rather than implied:** fail-CLOSED for the push spelling
 /// the charter assigns 3c, and fail-OPEN for a novel push spelling — a push
 /// assembled from a struct literal or a raw `kind` write is outside this arm,
 /// partially covered by the defining-module and writer keys and otherwise
-/// carried by the named residuals above. **Phase 3's handover owes this arm the
-/// constructor's exact name:** whatever spelling phase 3 lands is added to
-/// `PUSH_AUTHORITY_NEEDLES` in the same change.
+/// carried by the named residuals above. **The constructor landed in phase 3-ii-a
+/// under the spelling `PUSH_AUTHORITY_NEEDLES` already carried**, so the needle
+/// needed no change.
 const CONTROLLERLESS_PUSH_AUTHORITIES: &[(&str, &str)] = &[];
+
+/// Test-scoped roster of controllerless `StackEntry::combat_damage` occupancies in test
+/// fixtures, keyed (file, enclosing fn, declared occupancy count, reason). It is NOT the
+/// production roster: parent-charter 3c must not mistake it for
+/// `CONTROLLERLESS_PUSH_AUTHORITIES`. A row is honoured only at a line after the file's last
+/// `#[cfg(test)]` attribute. Its named fail-open residual is that line guard's: a non-test
+/// item placed after a file's last `#[cfg(test)]` passes it, so a production occupancy there
+/// whose file and `fn` match a row is admitted as a fixture. It and the arm's other residuals
+/// are named in `no_undeclared_controllerless_push_authority`'s rustdoc.
+const CONTROLLERLESS_FIXTURE_AUTHORITIES: &[(&str, &str, usize, &str)] = &[(
+    "phase-ai/src/planner/mod.rs",
+    "controllerless_entry",
+    1,
+    "The planner's controllerless fixture, inside its file-end test module: the \
+     transposition-key tests need a stack entry with no by-default controller to show that \
+     the key's absent arm separates absence from every seat byte, and the constructor is the \
+     authority that builds one.",
+)];
 
 /// The constructor spellings arm 6 is keyed on. See the note above on why this
 /// list, not a construction-position discriminator, is phase 1's instrument.
@@ -826,45 +852,27 @@ const WRITER_KEY_TYPED_EXEMPT: &[(&str, usize, &str)] = &[(
      SHAPE AT THIS COORDINATE: `entry.controller = controller`",
 )];
 
-/// Defining-module field-key survivors — the `EXEMPT` shape, file plus a prose
-/// reason that has to survive a reader who disagrees. Each is a body of the
+/// Defining-module field-key survivors — the `EXEMPT` shape, extended: the body's
+/// `fn` name, the declared count of field-token occurrences in that body, and a
+/// prose reason that has to survive a reader who disagrees. Each is a body of the
 /// accessor family or of the write authority, and that IDENTITY is the
-/// membership rule. **Stated as the rule and not as a cardinality:** an earlier
+/// membership rule; `exempt_defining_module_bodies_hold_their_declared_occurrence_count`
+/// asserts each body's observed count against its declared one, so a second read
+/// slipped into an exempt body reds. **Stated as the rule and not as a cardinality:** an earlier
 /// draft read "exactly three", and phase 1 added a fourth reader to the family
 /// in the same change that routed the declared instruments, which is precisely
 /// how a count in this file goes stale.
-const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
+const EXEMPT_DEFINING_MODULE: &[(&str, usize, &str)] = &[
     (
         "by_default_controller",
+        1,
         "THE read path. Every other in-module read is routed through it; this body is \
          where the field is read, by construction.",
     ),
     (
         "replace_controller",
+        1,
         "THE write path (CR 901.10b). A write asks no question and must live somewhere.",
-    ),
-    (
-        "controller_for_unwidened_instrument",
-        "The PAYLOAD reader, added in phase 1 so the three declared instruments could be \
-         routed without destroying what they measure. It reads the field DIRECTLY and \
-         DELIBERATELY, so phase 3's widening is a COMPILE ERROR in this one body rather \
-         than a silent totaling at each instrument. It is now the LAST member of this \
-         roster that does so: the term-3 representation bridge, which held the entry \
-         immediately above this one and read the field for the same reason, was DELETED \
-         in phase 3-i once the last of its representation destinations widened — which \
-         is the deletion its own rustdoc declared as its only admissible repair. This \
-         sentence used to cite that rustdoc for the caller-class RULE and for the \
-         deletion declaration, and it is restated here in its own terms rather than \
-         pointed at text that no longer exists: NO member of this member's caller class \
-         is a representation destination, so this reader is not the deleted bridge's \
-         overflow and must not acquire its callers. The RULE form is deliberate: no test \
-         here asserts a CALLER figure, so a caller count would go stale silently. An \
-         earlier draft of this sentence went further and asserted that neither text \
-         CARRIED such a count — a universal about other text that nothing here can \
-         police, and one that told a reader there was nothing to check. Its one \
-         admissible caller class, the closure rule for any further caller, and the \
-         reason its spelling is deliberately absent from `READER_NEEDLES` are stated in \
-         its own rustdoc and cited here by reference rather than duplicated.",
     ),
 ];
 
@@ -887,20 +895,20 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
 /// and phase 3 BY NAME, and a planner reading the union's size as the size of
 /// the blind spot would size its own work from a bookkeeping total.
 ///
-/// **EMPTY AT THIS BASE, WHICH IS A DECLARED OUTCOME AND NOT A RETIREMENT.**
+/// **EMPTY, WHICH IS A DECLARED OUTCOME AND NOT A RETIREMENT.**
 /// Phase 1 routed all three of this list's former members — the replica's
 /// payload fold in `phase-ai/src/planner/mod.rs` and the two
 /// `Some(announcement.…)` assertion right-hand sides in
-/// `phase-ai/src/tactical_gate.rs` — through
-/// `StackEntry::controller_for_unwidened_instrument()`, the payload-level reader
-/// that preserves each site's declared behaviour because it hands back the same
-/// `PlayerId` bytes the raw field did. They are now `BUCKET_A_ROUTED` members,
+/// `phase-ai/src/tactical_gate.rs` — through a test-support reader that handed
+/// back the same `PlayerId` bytes the raw field did, and phase 3-ii-a's widening
+/// deleted that reader and respelled all three: the two assertions compare
+/// against a literal `Some(P0)`, and the replica binds `Some(payload)` from
+/// `by_default_controller()`. They are now `BUCKET_A_ROUTED` members,
 /// which is this pair of lists working as designed rather than a weakening:
 /// a declaration is a RECORD, not a closure, and routing is the better outcome
 /// wherever it destroys nothing. **Each site's design reason is not lost with
 /// its entry** — it is carried in-code at the site (the repair protocol in
-/// `planner/mod.rs`) and on the reader itself (its rustdoc names the one
-/// admissible caller class and the closure rule). **The RULE is unchanged and
+/// `planner/mod.rs`). **The RULE is unchanged and
 /// governs the next member:** a site belongs here iff its own in-code
 /// declaration states that routing it through an accessor destroys the
 /// instrument.
@@ -909,7 +917,7 @@ const EXEMPT_DEFINING_MODULE: &[(&str, &str)] = &[
 /// its line-keyed `(file, line, reason)` sub-shape, which is why it extends an
 /// existing mechanism rather than inventing one. Bucket (a)'s condition is
 /// **empty of UNDECLARED members**, not "empty": "empty" admits no distinction
-/// between an *unrouted* read and an *un-routable* one, and these three are
+/// between an *unrouted* read and an *un-routable* one, and a member here is
 /// un-routable. The routed members are in `BUCKET_A_ROUTED` below, the paired
 /// positive that stops "declare all seven" from satisfying the condition
 /// degenerately.
@@ -945,31 +953,31 @@ const BUCKET_A_ROUTED: &[(&str, &str, usize)] = &[
         ".replace_controller(P1);",
         1,
     ),
-    // ROUTED IN PHASE 1 THROUGH THE PAYLOAD-LEVEL READER. These three were
-    // `BUCKET_A_DECLARED` members at the phase base. Each is a destination whose
+    // ROUTED IN PHASE 1, RESPELLED IN PHASE 3-ii-a. These three were
+    // `BUCKET_A_DECLARED` members at phase 1's base. Each is a destination whose
     // declared behaviour requires the PAYLOAD because observing the `Option`
-    // destroys the instrument, and `controller_for_unwidened_instrument()` hands
-    // back the identical `PlayerId` the raw field did — so the digest fold still
-    // folds the payload and the `Some(..)` LITERAL still pins its assertion's
-    // left-hand side to `Some` and pins that side's payload. The register's
-    // stated fail-open — "replace it with a second `Option`-returning accessor
-    // call and `None == None` satisfies the assertion" — therefore does not
-    // arise. Keyed on the SPELLING and its measured occupancy, never on a line.
-    // Keyed on the CALL alone and not on `… ().hash(`: `rustfmt` splits the
-    // routed fold across three lines (the chain exceeds `chain_width`), so a
-    // fragment spanning the call AND its `.hash(` consumer could never match a
-    // single line. What this list exists to detect is DE-ROUTING — a member that
-    // lost its accessor — and the call spelling at its measured occupancy
-    // detects exactly that. The fold's own shape is pinned by the test the site
-    // belongs to, whose assertion is a digest equality against production.
+    // destroys the instrument. Phase 1 routed them through a test-support reader
+    // that returned the seat itself; widening the field deleted that reader, and
+    // each is now spelled without it. The two `tactical_gate.rs` sites compare
+    // against a literal `Some(P0)`, which pins the assertion's left-hand side to
+    // `Some` and pins that side's payload, so the register's stated fail-open —
+    // "replace it with a second `Option`-returning accessor call and `None ==
+    // None` satisfies the assertion" — does not arise. The replica binds
+    // `Some(payload)` from `by_default_controller()` and folds the payload, so the
+    // digest fold still folds the payload. Keyed on the SPELLING and its measured
+    // occupancy, never on a line. What this list exists to detect is DE-ROUTING —
+    // a member that lost its accessor — and the spelling at its measured
+    // occupancy detects exactly that. The fold's own shape is pinned by the test
+    // the site belongs to, whose assertion is a digest equality against
+    // production.
     (
         "phase-ai/src/planner/mod.rs",
-        ".controller_for_unwidened_instrument()",
+        "if let Some(payload) = entry.by_default_controller() {",
         1,
     ),
     (
         "phase-ai/src/tactical_gate.rs",
-        "Some(announcement.controller_for_unwidened_instrument())",
+        "assert_eq!(entry.by_default_controller(), Some(P0));",
         2,
     ),
 ];
@@ -1093,9 +1101,11 @@ impl Tag {
     /// sits immediately below the run's end, so the head governing it is the
     /// LAST one.
     ///
-    /// MEASURED at this base: of **149** `CTRL`-bearing runs in the four walked
-    /// roots, exactly **1** carries more than one head (`game/layers.rs`'s
-    /// `read 6` + `read alias` run), and it carries no `5-K`/`5-P` head — so no
+    /// MEASURED when this narrowing landed, and stated as the finding rather than
+    /// as a total that every new tag moves: among the `CTRL`-bearing runs in the
+    /// four walked roots, the one run then carrying more than one head
+    /// (`game/layers.rs`'s `read 6` + `read alias` run) carries no `5-K`/`5-P`
+    /// head — so no
     /// live verdict changes and the narrowing is **latent**, which is why it is a
     /// narrowing rather than a repair. The shape it forecloses: a `5-K` head
     /// higher in a run licensing an assert-present on a member whose own head
@@ -1124,11 +1134,11 @@ impl Tag {
     /// narrowing of the other — one over-licenses and one under-inspects — so
     /// the grammar arms take this, which closes both at once.
     ///
-    /// MEASURED at this base over the **149** `CTRL`-bearing tags in the four
-    /// walked roots: **148** carry one head and **1** carries two
-    /// (`game/layers.rs`'s `read 6` + `read alias` run), and that run carries no
+    /// MEASURED when this narrowing landed, over the `CTRL`-bearing tags in the
+    /// four walked roots: every tag but one carried one head, and that one
+    /// (`game/layers.rs`'s `read 6` + `read alias` run) carries two, neither a
     /// `read 5`, `read 3` or `absence=TRUE` head — so all three grammar arms
-    /// return the SAME verdicts under all three readings at this tree, and this
+    /// returned the SAME verdicts under all three readings at that tree, and this
     /// is a narrowing rather than a repair of a live defect. Its paired
     /// negatives are the two merged-run legs in
     /// [`planted_inputs_discriminate_every_arm`], which plant a run whose heads
@@ -1286,34 +1296,177 @@ fn raw_write_occurrences(code_half: &str) -> usize {
     n
 }
 
-/// PRODUCTION occupancies of a controllerless-push constructor spelling in one
-/// file's text.
+/// One occupancy of a controllerless-push constructor spelling in a walked file.
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct PushOccupancy {
+    /// Root-prefixed path, as the walk names it (`phase-ai/src/planner/mod.rs`).
+    file: String,
+    /// 1-based line of the occupancy.
+    line: usize,
+    /// The `PUSH_AUTHORITY_NEEDLES` spelling found there.
+    needle: String,
+    /// `enclosing_fn(src, line)`.
+    enclosing_fn: Option<String>,
+    /// The file's LAST line whose code half trims to `#[cfg(test)]`; `None` when it has none,
+    /// which guard 2 refuses.
+    last_cfg_test_line: Option<usize>,
+}
+
+/// EVERY occupancy of a controllerless-push constructor spelling in one file's
+/// text, production or test, each a `PushOccupancy` carrying what
+/// `push_occupancy_class` decides on.
 ///
 /// AT MODULE SCOPE SO THE PLANTED ARM EXERCISES THE SAME DETECTOR, and that is a
-/// requirement rather than a tidiness: the measured population is **zero** at
-/// this base, so a plant is the arm's only possible input, and a detector the
-/// plant could not reach would leave the arm asserting `is_empty()` over an empty
-/// collection — green with its predicate inverted.
-fn push_occupancies_in_source(rel: &str, src: &str) -> Vec<(String, usize, String)> {
+/// requirement rather than a tidiness: no production occupancy exists before
+/// parent-charter 3c, so a production push reaches this detector only as a
+/// plant, and a detector the plant could not reach would leave the arm green
+/// over a walk with no production member — green with its predicate inverted.
+fn push_occupancies_in_source(rel: &str, src: &str) -> Vec<PushOccupancy> {
+    let last_cfg_test_line = src
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| code(line).trim() == "#[cfg(test)]")
+        .map(|(i, _)| i + 1)
+        .last();
     let mut out = Vec::new();
     for (i, line) in src.lines().enumerate() {
         let half = code(line);
         for needle in PUSH_AUTHORITY_NEEDLES {
             if half.contains(needle) {
-                out.push((rel.to_string(), i + 1, (*needle).to_string()));
+                out.push(PushOccupancy {
+                    file: rel.to_string(),
+                    line: i + 1,
+                    needle: (*needle).to_string(),
+                    enclosing_fn: enclosing_fn(src, i + 1),
+                    last_cfg_test_line,
+                });
             }
         }
     }
     out
 }
 
-/// Does an occupancy RED? It reds unless its file is a declared push authority.
+/// The class `push_occupancy_class` puts an occupancy in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum PushOccupancyClass {
+    /// Its file is a declared push authority.
+    DeclaredAuthority,
+    /// Its file and enclosing `fn` match a fixture row, after the file's last
+    /// `#[cfg(test)]`.
+    RosteredFixture,
+    /// Neither; the arm reds on it.
+    Undeclared,
+}
+
+/// Which class an occupancy is in: a declared push authority (its file is in
+/// `CONTROLLERLESS_PUSH_AUTHORITIES`), a rostered test fixture (its file and
+/// enclosing `fn` match a `CONTROLLERLESS_FIXTURE_AUTHORITIES` row, and its line
+/// follows the file's last `#[cfg(test)]`), or undeclared. Only `Undeclared` reds
+/// here; a rostered `fn`'s occurrence count is the count fn's.
 ///
 /// Module scope for the same reason as the detector above: the real arm and the
 /// plant must share the DECISION and not merely the detection, or the plant
 /// witnesses a predicate the arm does not use.
-fn push_occupancy_is_undeclared(declared: &[(&str, &str)], file: &str) -> bool {
-    !declared.iter().any(|(s, _)| *s == file)
+fn push_occupancy_class(
+    occ: &PushOccupancy,
+    authorities: &[(&str, &str)],
+    fixtures: &[(&str, &str, usize, &str)],
+) -> PushOccupancyClass {
+    if authorities.iter().any(|(file, _)| *file == occ.file) {
+        return PushOccupancyClass::DeclaredAuthority;
+    }
+    // Guard 1: the file AND the enclosing `fn` match a row.
+    let rostered = fixtures
+        .iter()
+        .any(|(file, f, _, _)| *file == occ.file && occ.enclosing_fn.as_deref() == Some(*f));
+    // Guard 2: the line follows the file's LAST `#[cfg(test)]`.
+    let after_last_cfg_test = occ.last_cfg_test_line.is_some_and(|last| occ.line > last);
+    if rostered && after_last_cfg_test {
+        PushOccupancyClass::RosteredFixture
+    } else {
+        PushOccupancyClass::Undeclared
+    }
+}
+
+/// Guard 3: every fixture row's declared occupancy count against the occupancies
+/// observed in that file and `fn`, whatever their class. Iterates the ROSTER
+/// ROWS, not the observed groups, so a row whose `fn` lost its call observes 0
+/// and still reports.
+fn fixture_count_mismatches(
+    occs: &[PushOccupancy],
+    fixtures: &[(&str, &str, usize, &str)],
+) -> Vec<DeclaredCountMismatch> {
+    fixtures
+        .iter()
+        .filter_map(|(file, f, declared, _)| {
+            let observed = occs
+                .iter()
+                .filter(|occ| occ.file == *file && occ.enclosing_fn.as_deref() == Some(*f))
+                .count();
+            (observed != *declared).then(|| DeclaredCountMismatch {
+                site: format!("{file}::{f}"),
+                observed,
+                declared: *declared,
+            })
+        })
+        .collect()
+}
+
+/// The files a declared push authority and a fixture row share. The two rosters
+/// must be disjoint: a file is either a production push authority or a fixture
+/// file, never both.
+fn rosters_sharing_a_file(
+    authorities: &[(&str, &str)],
+    fixtures: &[(&str, &str, usize, &str)],
+) -> Vec<String> {
+    let shared: BTreeSet<String> = fixtures
+        .iter()
+        .filter(|(file, _, _, _)| authorities.iter().any(|(a, _)| a == file))
+        .map(|(file, _, _, _)| (*file).to_string())
+        .collect();
+    shared.into_iter().collect()
+}
+
+/// A declared occurrence count the tree does not hold. `site` is the exempt
+/// body's `fn` name for an `EXEMPT_DEFINING_MODULE` row, and `file::fn` for a
+/// `CONTROLLERLESS_FIXTURE_AUTHORITIES` row.
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct DeclaredCountMismatch {
+    site: String,
+    observed: usize,
+    declared: usize,
+}
+
+/// Each `EXEMPT_DEFINING_MODULE`-shaped row's declared count of field-token
+/// occurrences against the occurrences observed in the body of that name:
+/// `defining_module_occurrences` over each line's code half, grouped by
+/// `enclosing_fn`. Iterates the ROSTER ROWS, so a renamed or deleted body
+/// observes 0 and still reports.
+fn exempt_occurrence_mismatches(
+    src: &str,
+    roster: &[(&str, usize, &str)],
+) -> Vec<DeclaredCountMismatch> {
+    let mut observed: BTreeMap<String, usize> = BTreeMap::new();
+    for (i, line) in src.lines().enumerate() {
+        let n = defining_module_occurrences(code(line));
+        if n == 0 {
+            continue;
+        }
+        if let Some(f) = enclosing_fn(src, i + 1) {
+            *observed.entry(f).or_default() += n;
+        }
+    }
+    roster
+        .iter()
+        .filter_map(|(name, declared, _)| {
+            let observed = observed.get(*name).copied().unwrap_or(0);
+            (observed != *declared).then(|| DeclaredCountMismatch {
+                site: (*name).to_string(),
+                observed,
+                declared: *declared,
+            })
+        })
+        .collect()
 }
 
 /// Field-token access on a `StackEntry` receiver, for the defining-module key.
@@ -1428,7 +1581,7 @@ struct Census {
     members: Vec<Member>,
     orphans: Vec<(String, Tag)>,
     per_root: BTreeMap<&'static str, (usize, usize)>,
-    push_occupancies: Vec<(String, usize, String)>,
+    push_occupancies: Vec<PushOccupancy>,
 }
 
 fn walk_census() -> Census {
@@ -1899,7 +2052,7 @@ fn every_population_member_carries_a_classification() {
             // The defining-module key's survivors are adjudicated by EXEMPT
             // rather than tagged: they ARE the accessor family's bodies.
             let f = enclosing_fn(&dm_src, m.line).unwrap_or_default();
-            if EXEMPT_DEFINING_MODULE.iter().any(|(name, _)| *name == f) {
+            if EXEMPT_DEFINING_MODULE.iter().any(|(name, _, _)| *name == f) {
                 continue;
             }
             unclassified.push(format!(
@@ -1946,6 +2099,29 @@ fn every_population_member_carries_a_classification() {
              — the key stopped seeing this crate."
         );
     }
+}
+
+/// Item 1: each `EXEMPT_DEFINING_MODULE` body holds exactly its declared count
+/// of field-token occurrences. The classification arm admits any occurrence
+/// inside an exempt body by NAME, so without this a second read slipped into an
+/// exempt body would be admitted silently.
+#[test]
+fn exempt_defining_module_bodies_hold_their_declared_occurrence_count() {
+    let src = std::fs::read_to_string(defining_module_file()).expect("read declaring file");
+    let mismatches = exempt_occurrence_mismatches(&src, EXEMPT_DEFINING_MODULE);
+    assert!(
+        mismatches.is_empty(),
+        "EXEMPT BODY OCCURRENCE DRIFT — an exempt body is admitted by name, so its \
+         field-token count is declared and asserted:\n  {}",
+        mismatches
+            .iter()
+            .map(|m| format!(
+                "`{}` — {} field-token occurrences observed, {} declared",
+                m.site, m.observed, m.declared
+            ))
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
 }
 
 /// A tag with no member in its window reds as an ORPHAN — M2's mirror, which the
@@ -3859,9 +4035,10 @@ fn every_writer_key_member_goes_through_the_authority() {
     // is EIGHT, enumerated: `analysis/resource.rs` (2),
     // `game/effects/epic_tests.rs`, `game/planechase.rs`,
     // `types/game_state.rs` (2), `phase-ai/src/planner/mod.rs`,
-    // `phase-ai/src/tactical_gate.rs`. Independently corroborated by the
-    // partition `CTRL ` 150 = `CTRL read ` 142 + `CTRL write ` 8 over the same
-    // four roots, whole-pattern control `CTRLZZ ` 0 — so the eight members and
+    // `phase-ai/src/tactical_gate.rs`. Independently corroborated by
+    // partitioning `CTRL ` over the same four roots into `CTRL read ` and
+    // `CTRL write ` (whole-pattern control `CTRLZZ ` 0): the `CTRL write ` share
+    // equals the key's population — so the eight members and
     // the eight write tags are in exact correspondence and neither figure is a
     // regex that never matched.
     //
@@ -3925,38 +4102,79 @@ fn caller_composed_5k_rosters_still_match_the_tree() {
     );
 }
 
-/// The push-side arm. A PRODUCTION occupancy of the controllerless constructor's
+/// The push-side arm. An occupancy of the controllerless constructor's
 /// ASSOCIATED-FUNCTION (path) call spelling — `StackEntry::combat_damage(`, a
 /// type-qualified path with no receiver and therefore no dot it could ever
 /// acquire, which is NOT the reader key's deliberately-dotless METHOD spelling —
-/// in any walked `src` root must appear in a declared
-/// `CONTROLLERLESS_PUSH_AUTHORITIES` list.
+/// in any walked `src` root must be a declared push authority
+/// (`CONTROLLERLESS_PUSH_AUTHORITIES`) or a rostered test fixture
+/// (`CONTROLLERLESS_FIXTURE_AUTHORITIES`), and each rostered fixture `fn` must
+/// hold exactly its declared count of occurrences.
 ///
-/// **Measured cardinality at this base: 0**, so this arm's only input today is a
-/// planted one — and THAT PLANT EXISTS, in
-/// `planted_inputs_discriminate_every_arm`, over the same
-/// `push_occupancies_in_source` detector and the same
-/// `push_occupancy_is_undeclared` decision this arm runs. Without it this
-/// sentence would be false: with a zero population and an empty declared list the
-/// assertion below would range over an empty collection and pass with its
-/// predicate inverted. It reds in **parent-charter 3c itself**, at build/test time
+/// No **production** occupancy exists before parent-charter 3c, so the arm's
+/// verdict on a production push is witnessed by planted input:
+/// `planted_inputs_discriminate_every_arm` runs the same
+/// `push_occupancies_in_source` detector and the same `push_occupancy_class`
+/// decision this arm runs, one plant per class, beside the rostered fixture the
+/// real walk finds. Without those plants a production push could red nowhere and
+/// the assertion below would pass with its predicate inverted. It reds in
+/// **parent-charter 3c itself**, at build/test time
 /// — which is the gap it exists to close, because the roster's own arms fire on
 /// roster GROWTH (phase 1 or phase 3) and never in 3c, leaving 3c with
 /// discoverability rather than a mechanism.
+///
+/// The residuals, named: a non-test item placed after a file's last
+/// `#[cfg(test)]` passes the line guard (fail-open).
+/// `phase-ai/src/tactical_gate.rs` carries a `#[cfg(test)]` item above its
+/// file-end test module, and under the last-attribute rule a fixture in that
+/// earlier `#[cfg(test)]` item is refused (fail-closed), so the fail-open an
+/// any-attribute guard would have there is not open. A call spelled without the
+/// `StackEntry::` path (for example `Self::combat_damage(` inside the impl) is
+/// outside the needle, the existing novel-spelling residual. A test-only file
+/// with no `#[cfg(test)]` of its own (its module gated at its `mod` declaration
+/// in another file) has no line after one, so a fixture there is refused
+/// (fail-closed).
 #[test]
 fn no_undeclared_controllerless_push_authority() {
     let census = walk_census();
     let mut failures = Vec::new();
-    for (file, line, needle) in &census.push_occupancies {
-        if push_occupancy_is_undeclared(CONTROLLERLESS_PUSH_AUTHORITIES, file) {
+    for occ in &census.push_occupancies {
+        let class = push_occupancy_class(
+            occ,
+            CONTROLLERLESS_PUSH_AUTHORITIES,
+            CONTROLLERLESS_FIXTURE_AUTHORITIES,
+        );
+        if class == PushOccupancyClass::Undeclared {
             failures.push(format!(
-                "{file}:{line} — undeclared production occupancy of `{needle}`. \
+                "{}:{} — undeclared occupancy of `{}` (neither a declared authority nor a \
+                 rostered test fixture). \
                  Parent-charter 3c is the phase that lands the first production push of a \
                  controllerless object, and it MUST revisit every FIVE_P_ROSTER site — \
                  re-warranting, widening or refusing each — BEFORE it lands. Landing 3c with a \
-                 non-empty, unrevisited roster is a defect in 3c, not a deferral."
+                 non-empty, unrevisited roster is a defect in 3c, not a deferral.",
+                occ.file, occ.line, occ.needle
             ));
         }
+    }
+    for mismatch in
+        fixture_count_mismatches(&census.push_occupancies, CONTROLLERLESS_FIXTURE_AUTHORITIES)
+    {
+        failures.push(format!(
+            "{} — {} occupancies of the constructor observed, {} declared in \
+             CONTROLLERLESS_FIXTURE_AUTHORITIES. A rostered fixture holds exactly its \
+             declared count; re-measure and re-declare the row, or remove the extra call.",
+            mismatch.site, mismatch.observed, mismatch.declared
+        ));
+    }
+    for file in rosters_sharing_a_file(
+        CONTROLLERLESS_PUSH_AUTHORITIES,
+        CONTROLLERLESS_FIXTURE_AUTHORITIES,
+    ) {
+        failures.push(format!(
+            "{file} — named by both CONTROLLERLESS_PUSH_AUTHORITIES and \
+             CONTROLLERLESS_FIXTURE_AUTHORITIES. The rosters must be disjoint: a production \
+             push authority is never admitted as a test fixture."
+        ));
     }
     assert!(
         failures.is_empty(),
@@ -4058,8 +4276,9 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// routed occurrences plus the declarations, summed. **The SUM is what is
 /// pinned; the SPLIT is not, and must not be restated as a pair of figures** —
 /// at the phase base it was four routed and three declared, and phase 1 then
-/// routed all three declared instruments through the payload reader, making it
-/// seven routed and none declared with the sum unmoved. That is the pair of
+/// routed all three declared instruments, making it seven routed and none
+/// declared with the sum unmoved; phase 3-ii-a respelled those three without
+/// moving the split. That is the pair of
 /// lists working as designed. That seven is the size of the phase's own
 /// ROUTING-PASS BOOKKEEPING — the sites the pass encountered in inline test
 /// modules and decided about — and it is **not** the cardinality of the class
@@ -4075,9 +4294,9 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   explicitly because a reader who merges the two rules mis-attributes every
 ///   figure in this bullet — they were produced by the rule as described here and
 ///   never by that function.) So narrowed, the class
-///   held **28** members at this phase's base — **12 of them in `engine/src`**,
+///   held **28** members at phase 1's base — **12 of them in `engine/src`**,
 ///   16 in `phase-ai/src` — so the root is wrong too, not only the count: this is
-///   not a `phase-ai`-only class. At the candidate the same rule finds **1**.
+///   not a `phase-ai`-only class. At phase 1's candidate the same rule finds **1**.
 /// * That 28 is itself a **LOWER BOUND**, and the demonstration is this bucket's
 ///   own membership at the phase BASE: the receiver rule found only ONE of the
 ///   three coordinates `BUCKET_A_DECLARED` held there, missing both
@@ -4088,8 +4307,8 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   when the register empties:** phase 1 has since routed all three, but a
 ///   recall figure is a property of the RULE against a known population, not of
 ///   the list that named it.
-/// * Receiver-agnostic, the field token occupies **1341** such lines at the base
-///   and **1308** at the candidate. The true governed subset lies between that
+/// * Receiver-agnostic, the field token occupies **1341** such lines at phase 1's base
+///   and **1308** at phase 1's candidate. The true governed subset lies between that
 ///   and the 28, and NO instrument in this file resolves it — deciding it needs
 ///   the receiver's TYPE, which is precisely why the header considered and
 ///   refused a fourth field-token key (bare-token dominance by receivers this run
@@ -5098,15 +5317,15 @@ fn planted_inputs_discriminate_every_arm() {
          divergence this narrowing closes"
     );
 
-    // ---- THE PUSH-SIDE ARM'S ONLY POSSIBLE INPUT AT THIS BASE, PLANTED.
-    // MEASURED: `StackEntry::combat_damage(` has ZERO occurrences across the four
-    // walked roots (phase 3 creates the constructor; parent-charter 3c lands the
-    // first production push) and `CONTROLLERLESS_PUSH_AUTHORITIES` is empty — so
-    // `no_undeclared_controllerless_push_authority` ranges over an empty
-    // collection and WOULD PASS WITH ITS PREDICATE INVERTED. This is the plant
-    // that makes its rustdoc's "this arm's only input today is a planted one"
-    // true rather than aspirational. The needle is assembled at runtime so the
-    // census cannot count this file's own text.
+    // ---- THE PUSH-SIDE ARM'S PRODUCTION CASE, PLANTED.
+    // No production occupancy of the constructor exists before parent-charter 3c
+    // lands the first production push, and `CONTROLLERLESS_PUSH_AUTHORITIES` is
+    // empty — so the real walk gives `no_undeclared_controllerless_push_authority`
+    // the rostered planner fixture and nothing it must red, and without this plant
+    // the arm WOULD PASS WITH ITS PREDICATE INVERTED on a production push. It is
+    // one of the planted inputs that arm's rustdoc names; the fixture-roster
+    // plants are the others. The needle is assembled at runtime so the census
+    // cannot count this file's own text.
     let push_needle = format!("StackEntry{}combat_damage(", "::");
     let planted_push = format!("    let e = {push_needle}id, PlayerId(0));\n");
     let found = push_occupancies_in_source("planted.rs", &planted_push);
@@ -5116,8 +5335,14 @@ fn planted_inputs_discriminate_every_arm() {
         "the push-authority detector must FIND a planted production occupancy — a \
          detector the plant cannot reach leaves the arm vacuous"
     );
-    assert!(
-        push_occupancy_is_undeclared(CONTROLLERLESS_PUSH_AUTHORITIES, &found[0].0),
+    assert_eq!(found[0].file, "planted.rs");
+    assert_eq!(
+        push_occupancy_class(
+            &found[0],
+            CONTROLLERLESS_PUSH_AUTHORITIES,
+            CONTROLLERLESS_FIXTURE_AUTHORITIES
+        ),
+        PushOccupancyClass::Undeclared,
         "an UNDECLARED production push must RED: parent-charter 3c is the phase that \
          lands the first controllerless push and it MUST re-warrant, widen or refuse \
          every FIVE_P_ROSTER site before it does"
@@ -5128,14 +5353,171 @@ fn planted_inputs_discriminate_every_arm() {
         "planted.rs",
         "the paired positive's declared push authority",
     )];
-    assert!(
-        !push_occupancy_is_undeclared(PLANTED_DECLARED, &found[0].0),
+    assert_eq!(
+        push_occupancy_class(&found[0], PLANTED_DECLARED, &[]),
+        PushOccupancyClass::DeclaredAuthority,
         "a DECLARED production push must PASS — the mandatory paired positive"
     );
     // and a file that is NOT the occupancy's own must not launder it.
-    assert!(
-        push_occupancy_is_undeclared(PLANTED_DECLARED, "other.rs"),
+    let elsewhere = push_occupancies_in_source("other.rs", &planted_push);
+    assert_eq!(
+        elsewhere.len(),
+        1,
+        "reach: the same text is detected in other.rs"
+    );
+    assert_eq!(
+        push_occupancy_class(&elsewhere[0], PLANTED_DECLARED, &[]),
+        PushOccupancyClass::Undeclared,
         "the declaration is keyed on the occupancy's OWN file"
+    );
+
+    // ---- F5, THE FIXTURE ROSTER'S GUARDS, over the same detector and decision.
+    // Guard 1 is the file + enclosing `fn` key, guard 2 the line after the file's
+    // LAST `#[cfg(test)]`, guard 3 the rostered `fn`'s declared occupancy count.
+    const PLANTED_FIXTURES: &[(&str, &str, usize, &str)] = &[(
+        "planted.rs",
+        "planted_fixture",
+        1,
+        "the planted rostered fixture",
+    )];
+    let cfg_test = format!("#[cfg{}]", "(test)");
+    let fixture_body = |name: &str, calls: usize| {
+        let mut body = format!("fn {name}() {{\n");
+        for _ in 0..calls {
+            body.push_str(&format!("    let e = {push_needle}id, PlayerId(0));\n"));
+        }
+        body.push_str("}\n");
+        body
+    };
+    let classes = |file: &str, src: &str| -> Vec<PushOccupancyClass> {
+        push_occupancies_in_source(file, src)
+            .iter()
+            .map(|occ| push_occupancy_class(occ, &[], PLANTED_FIXTURES))
+            .collect()
+    };
+    // Guards 1 and 2 pass: a rostered `fn` after the last `#[cfg(test)]`.
+    let after = format!(
+        "{cfg_test}\nmod t {{\n{}}}\n",
+        fixture_body("planted_fixture", 1)
+    );
+    assert_eq!(
+        classes("planted.rs", &after),
+        vec![PushOccupancyClass::RosteredFixture],
+        "a rostered fixture after the file's last `#[cfg(test)]` must PASS"
+    );
+    // Guard 2: the same `fn` ABOVE the last `#[cfg(test)]`.
+    let above = format!(
+        "{}{cfg_test}\nmod t {{}}\n",
+        fixture_body("planted_fixture", 1)
+    );
+    assert_eq!(
+        classes("planted.rs", &above),
+        vec![PushOccupancyClass::Undeclared],
+        "guard 2: a rostered `fn` above the file's last `#[cfg(test)]` is not a fixture"
+    );
+    // Guard 1, fn half: an unrostered `fn` after the last `#[cfg(test)]`.
+    let unrostered = format!(
+        "{cfg_test}\nmod t {{\n{}}}\n",
+        fixture_body("other_fixture", 1)
+    );
+    assert_eq!(
+        classes("planted.rs", &unrostered),
+        vec![PushOccupancyClass::Undeclared],
+        "guard 1: an unrostered `fn` is not a fixture"
+    );
+    // Guard 1, file half: the rostered `fn` name in a file that is not the row's.
+    assert_eq!(
+        classes("other.rs", &after),
+        vec![PushOccupancyClass::Undeclared],
+        "guard 1: the rostered `fn` name in another file is not a fixture"
+    );
+    // Guard 3: a rostered `fn` with two occupancies.
+    let doubled = format!(
+        "{cfg_test}\nmod t {{\n{}}}\n",
+        fixture_body("planted_fixture", 2)
+    );
+    assert_eq!(
+        fixture_count_mismatches(
+            &push_occupancies_in_source("planted.rs", &doubled),
+            PLANTED_FIXTURES
+        ),
+        vec![DeclaredCountMismatch {
+            site: "planted.rs::planted_fixture".to_string(),
+            observed: 2,
+            declared: 1,
+        }],
+        "guard 3: a rostered `fn` holding a second call reds"
+    );
+    // Guard 3's paired positive: the declared count passes.
+    assert_eq!(
+        fixture_count_mismatches(
+            &push_occupancies_in_source("planted.rs", &after),
+            PLANTED_FIXTURES
+        ),
+        Vec::<DeclaredCountMismatch>::new(),
+        "guard 3: the declared count must PASS"
+    );
+    // Guard 3, the deleted or blanked fixture: a row with no occupancy observes 0.
+    let blanked = format!(
+        "{cfg_test}\nmod t {{\n{}}}\n",
+        fixture_body("planted_fixture", 0)
+    );
+    assert_eq!(
+        fixture_count_mismatches(
+            &push_occupancies_in_source("planted.rs", &blanked),
+            PLANTED_FIXTURES
+        ),
+        vec![DeclaredCountMismatch {
+            site: "planted.rs::planted_fixture".to_string(),
+            observed: 0,
+            declared: 1,
+        }],
+        "guard 3: a roster row whose `fn` lost its call reds"
+    );
+    // Disjointness: the planted pair shares `planted.rs`; the real pair shares nothing.
+    assert_eq!(
+        rosters_sharing_a_file(PLANTED_DECLARED, PLANTED_FIXTURES),
+        vec!["planted.rs".to_string()],
+        "a file named by both rosters reds"
+    );
+    assert_eq!(
+        rosters_sharing_a_file(
+            CONTROLLERLESS_PUSH_AUTHORITIES,
+            CONTROLLERLESS_FIXTURE_AUTHORITIES
+        ),
+        Vec::<String>::new(),
+        "the real rosters are disjoint"
+    );
+
+    // ---- ITEM 1, over the same fn the exempt-count arm runs. The field token is
+    // assembled at runtime for the same reason as the needles above.
+    const PLANTED_EXEMPT: &[(&str, usize, &str)] = &[("planted_body", 1, "a planted exempt body")];
+    let field = format!("self{dot}controller");
+    let two = format!("fn planted_body() {{\n    {field}.or({field})\n}}\n");
+    assert_eq!(
+        exempt_occurrence_mismatches(&two, PLANTED_EXEMPT),
+        vec![DeclaredCountMismatch {
+            site: "planted_body".to_string(),
+            observed: 2,
+            declared: 1,
+        }],
+        "a second read in an exempt body must RED"
+    );
+    let one = format!("fn planted_body() {{\n    {field}\n}}\n");
+    assert_eq!(
+        exempt_occurrence_mismatches(&one, PLANTED_EXEMPT),
+        Vec::<DeclaredCountMismatch>::new(),
+        "an exempt body at its declared count must PASS — the paired positive"
+    );
+    let renamed = format!("fn renamed_body() {{\n    {field}\n}}\n");
+    assert_eq!(
+        exempt_occurrence_mismatches(&renamed, PLANTED_EXEMPT),
+        vec![DeclaredCountMismatch {
+            site: "planted_body".to_string(),
+            observed: 0,
+            declared: 1,
+        }],
+        "a roster row whose body is renamed or deleted must RED"
     );
 
     // ---- V-28's LEGS, over the SAME predicate the regenerability arm runs. The

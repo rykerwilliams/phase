@@ -8437,11 +8437,10 @@ mod tests {
                 .unwrap();
             assert_eq!(entry.id, announcement.id);
             assert_eq!(entry.source_id, announcement.source_id);
-            assert_eq!(
-                // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
-                entry.by_default_controller(),
-                Some(announcement.controller_for_unwidened_instrument())
-            );
+            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds. The
+            // right-hand side is a literal, so an absent controller (`None == None`)
+            // cannot satisfy it.
+            assert_eq!(entry.by_default_controller(), Some(P0));
             assert!(matches!(&entry.kind,
                 StackEntryKind::Spell { card_id, ability: Some(_), .. }
                     if *card_id == state.objects[&blast].card_id));
@@ -8653,11 +8652,10 @@ mod tests {
             .unwrap();
         assert_eq!(entry.id, announcement.id);
         assert_eq!(entry.source_id, announcement.source_id);
-        assert_eq!(
-            // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds.
-            entry.by_default_controller(),
-            Some(announcement.controller_for_unwidened_instrument())
-        );
+        // CTRL read 1a | absence=false | absence ⇒ false ⇒ the assertion reds. The
+        // right-hand side is a literal, so an absent controller (`None == None`)
+        // cannot satisfy it.
+        assert_eq!(entry.by_default_controller(), Some(P0));
         assert!(matches!(&entry.kind,
             StackEntryKind::Spell { card_id, ability: Some(_), .. }
                 if *card_id == state.objects[&charm].card_id));

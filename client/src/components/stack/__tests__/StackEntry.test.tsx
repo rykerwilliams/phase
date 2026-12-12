@@ -612,6 +612,108 @@ describe("StackEntry", () => {
       expect(screen.getByTitle("Opp")).toBeInTheDocument();
       expect(screen.getByText("P1")).toBeInTheDocument();
     });
+
+    // A controllerless combat-damage entry: the wire `controller` is `null`, and
+    // with `details` present its `controller` is absent. Each test first renders a
+    // controlled sibling and asserts its badge and seat-1 colour (the paired
+    // positive), so the absence assertions below cannot pass on a component that
+    // never draws a badge or a seat colour at all.
+    const CARD_SIZE = { width: 120, height: 168 };
+    const SEAT_1_COLOR = "#F43F5E";
+    const NEUTRAL_COLOR = "#9CA3AF";
+
+    function seatBar(container: HTMLElement): HTMLElement {
+      const bar = container.querySelector<HTMLElement>(".w-\\[3px\\]");
+      if (!bar) throw new Error("the seat bar is not rendered");
+      return bar;
+    }
+
+    // The controller badge, found by its own class rather than by its title, so a
+    // badge drawn with no title still counts as drawn.
+    function seatBadge(container: HTMLElement): Element | null {
+      return container.querySelector(".min-w-4");
+    }
+
+    function renderControlledSibling() {
+      const sibling: StackEntryType = buildStackEntry({
+        id: 79,
+        source_id: 44,
+        controller: 1,
+        kind: { type: "Spell", data: { card_id: 3, actual_mana_spent: 0 } },
+      });
+      const gameState = createGameState({
+        objects: buildObjectMap(
+          buildGameObject({ id: 44, card_id: 3, name: "Opponent Spell", zone: "Stack" }),
+        ),
+        stack: [sibling],
+      });
+      act(() => {
+        useGameStore.setState({ gameState, waitingFor: gameState.waiting_for });
+      });
+      const view = render(<StackEntry entry={sibling} index={0} isTop cardSize={CARD_SIZE} />);
+      expect(screen.getByTitle("Opp")).toBeInTheDocument();
+      expect(seatBadge(view.container)).not.toBeNull();
+      expect(seatBar(view.container)).toHaveStyle({ backgroundColor: SEAT_1_COLOR });
+      view.unmount();
+    }
+
+    function controllerlessEntry(): StackEntryType {
+      return buildStackEntry({
+        id: 80,
+        source_id: 80,
+        controller: null,
+        kind: {
+          type: "CombatDamage",
+          data: {
+            sub_step: "Regular",
+            assignments: [
+              { source: { object_id: 45, incarnation: 0 }, target: { type: "Player", data: 1 }, amount: 2 },
+            ],
+          },
+        },
+      });
+    }
+
+    function storeStateFor(entry: StackEntryType) {
+      const gameState = createGameState({ stack: [entry] });
+      act(() => {
+        useGameStore.setState({ gameState, waitingFor: gameState.waiting_for });
+      });
+    }
+
+    it("a controllerless entry with details renders no badge and a neutral seat bar", () => {
+      renderControlledSibling();
+
+      const entry = controllerlessEntry();
+      storeStateFor(entry);
+      const { container } = render(
+        <StackEntry
+          entry={entry}
+          index={0}
+          isTop
+          cardSize={CARD_SIZE}
+          details={{ source_name: "Combat damage", kind_label: "Combat damage" }}
+        />,
+      );
+
+      expect(screen.queryByTitle("You")).not.toBeInTheDocument();
+      expect(screen.queryByTitle("Opp")).not.toBeInTheDocument();
+      expect(seatBadge(container)).toBeNull();
+      expect(seatBar(container)).toHaveStyle({ backgroundColor: NEUTRAL_COLOR });
+    });
+
+    it("a controllerless entry without details renders no badge and a neutral seat bar", () => {
+      renderControlledSibling();
+
+      const entry = controllerlessEntry();
+      storeStateFor(entry);
+      const { container } = render(<StackEntry entry={entry} index={0} isTop cardSize={CARD_SIZE} />);
+
+      expect(screen.queryByTitle("You")).not.toBeInTheDocument();
+      expect(screen.queryByTitle("Opp")).not.toBeInTheDocument();
+      expect(seatBadge(container)).toBeNull();
+      expect(seatBar(container)).toHaveStyle({ backgroundColor: NEUTRAL_COLOR });
+    });
   });
 
   // The stack must be a click surface for EVERY engine prompt whose legal set can

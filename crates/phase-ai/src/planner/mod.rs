@@ -378,6 +378,15 @@ pub struct PlannerEvaluation {
     pub value: ValueEstimate,
 }
 
+/// The word `quick_state_hash` folds for a stack entry with no by-default
+/// controller. A present controller writes one byte, its seat; this word's first
+/// byte is `0xFF`, which no seat writes, because `GameState::new` seats
+/// `PlayerId(0..player_count)` with a `u8` count, so no seat is `PlayerId(255)`.
+/// So two equal-length stacks that differ only in where absence sits cannot feed
+/// the hasher the same bytes, which writing nothing for absence would allow
+/// (`quick_state_hash_separates_an_absent_controller_from_every_seat_byte`).
+const ABSENT_CONTROLLER_KEY: u64 = u64::MAX;
+
 /// Compute a lightweight hash of the game-relevant fields of a GameState.
 /// This replaces the previous approach of serializing the entire state to JSON
 /// and hashing the string, which was O(megabytes) per call. This version hashes
@@ -447,18 +456,20 @@ pub fn quick_state_hash(state: &GameState) -> u64 {
     state.stack.len().hash(&mut hasher);
     for entry in &state.stack {
         entry.source_id.hash(&mut hasher);
-        // CTRL read 4 | absence=n/a in this phase | → a transposition cache key.
-        // `if let Some(c)` and NOT `.map(..)` + `unwrap`, and NOT a fold of the
-        // `Option` itself: `Hash for Option<T>` writes a DISCRIMINANT before the
-        // payload, so hashing the `Option` would move EVERY transposition key in
-        // the planner — a defect in the phase whose entire claim is behavioural
-        // identity. The `None` arm must write NOTHING here to keep the key value
-        // identical (MEASURED: `h(if let Some(c) = Some(p) { c.hash(h) }) ==
-        // h(p.hash(h))`). DEFERRED(phase 3): term 4's second obligation — that
-        // the key be DISTINGUISHING for an absent controller — needs the arm
-        // phase 3 adds, and there is no absent controller to distinguish yet.
-        if let Some(c) = entry.by_default_controller() {
-            c.hash(&mut hasher);
+        // CTRL read 4 | absence=n/a | → a transposition cache key.
+        // An exhaustive `match` with two arms, `Some` and `None`, and neither unwraps:
+        // absence is a value this key must tell apart, not a defect to assert away. NOT
+        // a fold of the `Option` itself: `Hash for Option<T>` writes a DISCRIMINANT
+        // before the payload, so hashing the `Option` would move EVERY transposition key
+        // in the planner. The `Some` arm folds the seat's payload, the bytes this key
+        // has always written for a present controller (MEASURED: `h(if let Some(c) =
+        // Some(p) { c.hash(h) }) == h(p.hash(h))`). The `None` arm folds
+        // `ABSENT_CONTROLLER_KEY`, whose rustdoc says why that word: writing nothing
+        // would let two stacks that differ only in where absence sits feed the hasher
+        // the same bytes.
+        match entry.by_default_controller() {
+            Some(c) => c.hash(&mut hasher),
+            None => ABSENT_CONTROLLER_KEY.hash(&mut hasher),
         }
     }
 
@@ -2487,7 +2498,7 @@ pub(crate) mod tests {
     use engine::types::counter::CounterType;
     use engine::types::display_only::DisplayOnly;
     use engine::types::game_state::{
-        ActiveSearchDecisionAuthority, CastPaymentMode, CommanderDamageEntry,
+        ActiveSearchDecisionAuthority, CastPaymentMode, CombatDamageSubStep, CommanderDamageEntry,
         NamedChoiceSourceBinding, PendingContinuation, PendingScopedLibrarySearch,
         ScopedLibrarySearchPhase, StackEntry, StackEntryKind, WaitingFor,
     };
@@ -2932,20 +2943,22 @@ pub(crate) mod tests {
 
     /// THE INSTRUMENT for phase-1 cache-key value identity. A DIFFERENTIAL
     /// assertion in the same build: production's `quick_state_hash` over a
-    /// fixture board must equal a test-local replica that folds the `PlayerId`
-    /// PAYLOAD directly.
+    /// fixture board must equal a test-local replica whose controller fold writes
+    /// the seat's `PlayerId` payload when the entry has a controller and the
+    /// all-ones word when it has none.
     ///
     /// THE REPLICA IS THE INSTRUMENT AND IS NEVER RE-SYNCHRONISED FROM
     /// PRODUCTION. A replica repaired by re-copying production copies the defect
-    /// in. If this reds, production started hashing the `Option`
-    /// (discriminant-first) and every transposition key in the planner moved — a
-    /// defect, in the phase whose entire claim is behavioural identity, not a
-    /// side effect.
+    /// in. If this reds on board `a` or `b`, production started hashing the
+    /// `Option` (discriminant-first) and every transposition key in the planner
+    /// moved; if it reds on board `c`, production's absent arm stopped writing the
+    /// all-ones word. Either is a defect, not a side effect.
     ///
-    /// IT PASSES AT BASE, AND THAT IS ITS DESIGN. Production already folds the
-    /// payload, so this is a REGRESSION GUARD on the term-4 narrowing — the only
-    /// edit that could make production hash the `Option` — not a discriminating
-    /// test for a separable mechanic.
+    /// ON THE TWO CONTROLLED BOARDS IT IS A REGRESSION GUARD. Production has folded
+    /// the seat's payload since phase 1, so boards `a` and `b` guard the term-4
+    /// fold against hashing the `Option`. On board `c` it discriminates: the
+    /// replica writes its own absent word, so a production absent arm that writes
+    /// anything else reds here.
     ///
     /// NO PINNED LITERAL DIGEST, here or on `search_position_hash`:
     /// `DefaultHasher`'s output is not stable across toolchains, a pinned literal
@@ -2957,9 +2970,12 @@ pub(crate) mod tests {
     /// `h(if let Some(c) = Some(p) { c.hash(..) }) == h(p.hash(..))`.
     ///
     /// `search_position_hash`'s phase-1 identity is a COROLLARY of this one: it
-    /// has no direct controller read and this phase changes neither the field's
-    /// type nor its serde spelling. Its shape-driven identity is phase 3's
-    /// claim 1.
+    /// has no direct controller read and a controlled entry's rules projection
+    /// (`rules_projection`, the value `search_position_hash` folds through
+    /// `hash_rules_projection`) is the same as before the field widened, so its
+    /// fold of that entry is unchanged;
+    /// `search_position_hash_projects_a_controlled_entry_as_at_base` pins that
+    /// projection.
     ///
     /// WHAT RESTS ON THIS: `cargo ai-gate` stays deferred to parent-charter 3d
     /// ("run once to confirm no change. No baseline refresh") ONLY because this
@@ -2976,35 +2992,39 @@ pub(crate) mod tests {
     ///
     /// THE STRENGTH AND THE WEAKNESS LIE ON DIFFERENT AXES, and naming the wrong
     /// one invites both reader errors. As a REGRESSION GUARD ON PRODUCTION this
-    /// differential is STRONG over every fold site that EXECUTES on this fixture —
-    /// all 34 of them — because deleting, reordering or retyping any of them moves
+    /// differential is STRONG over every fold site that EXECUTES on this fixture
+    /// because deleting, reordering or retyping any of them moves
     /// production's byte stream while the replica still writes it, so it reds. Its
     /// weakness as a regression guard is exactly the two enumerated cases below
-    /// and nothing wider: the **12** sites that write nothing, and same-typed
-    /// default substitution among the **24**. The axis along which the instrument
+    /// and nothing wider: the sites that write nothing, and same-typed default
+    /// substitution among the sites that write a type default. The axis along which the instrument
     /// genuinely IS weak is a different one, and this is the sentence that names
     /// it: **it asserts BYTE-STREAM IDENTITY WITH A REPLICA, and says nothing
     /// about whether `quick_state_hash` folds the RIGHT fields or discriminates
-    /// real positions.** The "10 DISCRIMINATING" figure below is a property of the
+    /// real positions.** The DISCRIMINATING bucket below is a property of the
     /// FIXTURE, not a measurement of key quality — so a reader must neither
     /// decline to rely on this as a regression guard for an unrelated
     /// `quick_state_hash` edit (the thing it is strong at) nor read it as having
     /// measured the key's correctness (which it has not).
     ///
     /// MEASURED STATICALLY over the fold and
-    /// `creature_spell_on_stack_state`'s defaults: **46 fold sites — 10
-    /// DISCRIMINATING, 24 writing a TYPE-DEFAULT (0 / false / `None` / empty),
-    /// 12 writing NOTHING AT ALL** (empty-iteration loops and false branches:
+    /// `creature_spell_on_stack_state`'s defaults, the fold sites fall into three
+    /// buckets: sites DISCRIMINATING on this fixture, sites writing a TYPE-DEFAULT
+    /// (0 / false / `None` / empty), and sites writing NOTHING AT ALL
+    /// (empty-iteration loops and false branches:
     /// the `day_night` Day/Night arms, the `hand` / `graveyard` /
     /// `mana_pool.units()` / `transient_continuous_effects` loop bodies, both
-    /// `combat` reads, the `resolution_stack` projection, and the three inside
-    /// the positive-counters `if`). Consequences differ per bucket and that is
+    /// `combat` reads, the `resolution_stack` projection, the three inside
+    /// the positive-counters `if`, and the stack loop's absent-controller arm,
+    /// because the fixture's one stack entry has a controller). Consequences differ per bucket and that is
     /// why the split is reported rather than a single "degenerate" count:
-    /// deleting any of the **12** from production is INVISIBLE here, while
-    /// deleting one of the 34 that execute is visible even when it writes a zero
+    /// deleting a site that writes nothing from production is INVISIBLE on the
+    /// fixture's board (board `c` below executes the absent-controller arm, so
+    /// that one is visible there), while deleting a site that executes is visible
+    /// even when it writes a zero
     /// (measured: a zero `u64` and an empty collection both move a
-    /// `DefaultHasher` digest); and among the **24**, substituting one
-    /// same-typed default site for another is invisible. REGENERATE the counts
+    /// `DefaultHasher` digest); and among the type-default sites, substituting one
+    /// same-typed default site for another is invisible. REGENERATE the buckets
     /// by enumerating the fold's sites, with the window ANCHORED ON THE FUNCTION
     /// AND NOT ON LINE NUMBERS — an absolute-line window drifts under any
     /// insertion above it and then counts a mixture of this fold and whatever
@@ -3014,25 +3034,26 @@ pub(crate) mod tests {
     /// `BUCKET_A_ROUTED` is keyed on spellings rather than coordinates):
     /// `awk '/^pub fn quick_state_hash/,/^}/' crates/phase-ai/src/planner/mod.rs
     /// | grep -vE '^\s*//' | grep -cE '\.hash\(&mut hasher\)|hash_rules_projection'`,
-    /// which yields exactly the **46**. The command and that number were produced
-    /// in the same breath, which is the only thing that makes a documented figure
-    /// durable, and the window is SELF-CHECKING: it opens on the
+    /// which counts the fold sites; the count is not written here, because any
+    /// edit to the fold moves it and the command is what stays true. The window is
+    /// SELF-CHECKING: it opens on the
     /// `pub fn quick_state_hash` signature and closes on the first column-0 `}`,
     /// so it brackets this fold or nothing. Then classify each site against the
     /// fixture builder plus the two constructors it bottoms out in
     /// (`Player::default`, `GameObject::new`). Swap `-c` for `-n` to list them;
-    /// add `|^\s*(for|if|match) ` to the alternation to see the 14 GATING
-    /// constructs too — **60** with them, measured in the same breath — which is
-    /// what decides the "writes nothing" bucket but is not itself a fold site.
+    /// add `|^\s*(for|if|match) ` to the alternation to see the GATING
+    /// constructs too, which are what decide the "writes nothing" bucket but are
+    /// not themselves fold sites.
     /// This limit is PRE-EXISTING and not a defect to repair: widening the
     /// fixture would strengthen the incidental guard and would change nothing
     /// about the claim above.
     #[test]
     fn quick_state_hash_folds_the_controller_payload_not_the_option() {
-        /// THE REPLICA. It folds the `PlayerId` PAYLOAD of each stack entry's
-        /// controller DIRECTLY, exactly as production did BEFORE the accessor
-        /// existed. NOT derived from production and never re-synchronised from
-        /// it.
+        /// THE REPLICA. Its controller fold is re-derived from the transposition
+        /// key's rule (the seat's payload when present, the all-ones word when
+        /// absent), bound through `Some(payload)` and never by folding the
+        /// `Option`. It is NOT derived from production and is never
+        /// re-synchronised from it.
         ///
         /// IT REPLICATES THE WHOLE OF `quick_state_hash` AND NOT JUST ITS STACK
         /// LOOP, AND THAT IS THE DIFFERENCE BETWEEN AN INSTRUMENT AND A
@@ -3046,12 +3067,12 @@ pub(crate) mod tests {
         /// stated subject.
         ///
         /// THE ONE DIVERGENCE FROM PRODUCTION'S TEXT IS DELIBERATE AND IS THE
-        /// INSTRUMENT: the stack loop below folds the controller's PAYLOAD,
-        /// through `StackEntry::controller_for_unwidened_instrument()`, where
-        /// production narrows an `Option`. Every other line is the same fold in
-        /// the same order, because the digest is order-dependent. The payload
-        /// reader folds the identical bytes the raw field did, so phase 1's
-        /// routing moved the SPELLING and not the instrument.
+        /// INSTRUMENT: the stack loop below re-derives the controller fold from
+        /// the transposition key's rule, binding `Some(payload)` from
+        /// `by_default_controller()` and writing its own all-ones literal when the
+        /// controller is absent, where production matches on the accessor and
+        /// folds a named const. Every other line is the same fold in
+        /// the same order, because the digest is order-dependent.
         ///
         /// # THE REPAIR PROTOCOL ON DRIFT — READ THIS BEFORE EDITING ANYTHING
         /// HERE, BECAUSE THE OBVIOUS REPAIR DESTROYS THE INSTRUMENT
@@ -3064,21 +3085,32 @@ pub(crate) mod tests {
         /// must never be made. Re-copying makes the replica a *derivative* of
         /// production, after which the two agree **by construction** and the
         /// assertion is a tautology: it would then pass even if production had
-        /// started folding the `Option`, which is the single thing it exists to
-        /// refuse. **That is the same circularity that makes this test's own
-        /// controller fold un-routable THROUGH THE `Option`-RETURNING
-        /// ACCESSOR** — an instrument repaired from its subject stops being an
-        /// instrument. It is routable through a PAYLOAD reader, which is what
-        /// phase 1 did, because that reader changes no byte of the digest.
+        /// started folding the `Option`, which is what its controlled boards exist
+        /// to refuse (its controllerless board also refuses an absent arm that
+        /// stops writing the all-ones word). An instrument repaired from its
+        /// subject stops being an instrument. The controller fold may read through
+        /// `by_default_controller()` only because it binds the payload and writes
+        /// its own absent word, both derived from the key's rule. It must never
+        /// fold the `Option` that the accessor returns.
+        ///
+        /// When the field widened, four repairs of this fold were on the table, and
+        /// it takes none of them. It does not fold the `Option` that
+        /// `by_default_controller()` returns, which would be step 2's defect; it
+        /// binds `Some(payload)` and folds the payload, so it still refuses what it
+        /// exists to catch. It does not delete this replica and re-instrument the
+        /// key some other way: the replica and its byte-equality assertion stay. It
+        /// totals nothing, so it needs no named term-5 warrant, and it moves no
+        /// code between crates, so it needs no change to the crate topology.
         ///
         /// So, on a red here, in this order:
         ///
         /// 1. **Identify WHICH field diverged** — bisect by commenting fields out
         ///    of both sides, or diff the two bodies. Do not guess.
         /// 2. **If the diverging field is the stack-entry CONTROLLER FOLD, STOP.
-        ///    This is not drift.** It is the defect this test exists to catch:
-        ///    production has begun hashing the `Option`, every transposition key
-        ///    in the planner has moved, and the repair belongs in
+        ///    This is not drift.** It is a defect this test exists to catch:
+        ///    production has begun hashing the `Option` (every transposition key
+        ///    in the planner has moved), or its absent arm has stopped writing the
+        ///    all-ones word, and the repair belongs in
         ///    `quick_state_hash`, not here. Per this test's own doc comment,
         ///    `cargo ai-gate`'s deferral to parent-charter 3d rests on this
         ///    claim, so if it cannot be made to hold that is a **DECISION
@@ -3091,57 +3123,18 @@ pub(crate) mod tests {
         ///    something that would agree with production *because both are
         ///    correct*, not because one was copied from the other.
         /// 4. **Never touch the controller line while repairing an unrelated
-        ///    field.** It is the only line here that is not a replica of anything
-        ///    current — it replicates what production did BEFORE the accessor
-        ///    existed, on purpose.
+        ///    field.** It is the one statement whose form deliberately differs
+        ///    from production's: it binds the payload and writes its own absent
+        ///    word, both re-derived from the key's rule.
         /// 5. **If the controller line stops COMPILING rather than disagreeing,
         ///    that is a FIELD-SHAPE change and not drift — and step 4 is not
-        ///    licence to leave it alone.** Steps 1-4 all address DIGEST
-        ///    divergence; this is the one divergence that is certain to arrive,
-        ///    and it is a compile error.
+        ///    licence to leave it alone.** Steps 1-4 address DIGEST divergence; a
+        ///    field-shape change shows up as a compile error instead.
         ///
-        ///    **PRIVATIZATION is no longer that arrival, and the record of why
-        ///    is kept rather than erased.** An earlier draft of this step said
-        ///    the arrival was PHASE 2's privatization, and that the design
-        ///    problem was phase 2's to solve. It is not, for a reason phase 2's
-        ///    own charter supplies: routing a read requires accessor vocabulary,
-        ///    which is settled in phase 1 and out of bounds for phase 2, and the
-        ///    choice between the two options below is a JUDGEMENT, which phase 2
-        ///    carries none of. So the landing phase is PHASE 1, and phase 1 took
-        ///    it: this line now reads
-        ///    `entry.controller_for_unwidened_instrument()`, a payload-level
-        ///    reader whose sole admissible caller class is an instrument that
-        ///    must observe the payload. Privatizing the field cannot reach a
-        ///    routed call, so phase 2 reds nothing here.
-        ///
-        ///    **The next certain arrival is PHASE 3's WIDENING of the field to
-        ///    `Option<PlayerId>`**, at which point the payload reader's
-        ///    `-> PlayerId` body stops type-checking in `engine` (the force that
-        ///    member's own rustdoc records as `E0308`) and the design problem
-        ///    RECURS — as a phase-3 question, in one body rather than at this
-        ///    call site.
-        ///
-        ///    **Neither obvious repair of THIS LINE was, or is, admissible,** and
-        ///    that is what made a new member necessary rather than optional:
-        ///    `.by_default_controller()` makes the replica fold the `Option`,
-        ///    which is step 2's defect wearing a repair's clothes and reds for the
-        ///    wrong reason; `.by_default_controller().expect(..)` restores the
-        ///    payload fold but mints an after-chained assert-present on a
-        ///    reader-key member, which the census's no-totaling arm reds unless a
-        ///    NAMED term-5 warrant licenses it — and no construct in a test-local
-        ///    replica excludes the controllerless kind, so the only warrant
-        ///    available would be `5-P`, carrying `FIVE_P_ROSTER` membership and
-        ///    parent-charter 3c's re-adjudication duty.
-        ///
-        ///    **The second option the design problem offered — move this replica
-        ///    into `engine` beside the type — is NOT available to any phase of
-        ///    this charter, measured:** this replica exists to be asserted
-        ///    byte-equal to production's `quick_state_hash` in THIS crate, and
-        ///    `crates/engine/Cargo.toml`'s `[dev-dependencies]` does not list
-        ///    `phase-ai`. Reaching it from an `engine` target would need a
-        ///    reverse dev-dependency or a production relocation, both outside
-        ///    every phase's scope. It becomes the structural answer at phase 3
-        ///    only if the parent charter admits the topology change.
+        ///    Widening the field to `Option<PlayerId>` made the earlier
+        ///    `-> PlayerId` body in `StackEntry`'s impl fail to type-check
+        ///    (`E0308`), so that body was deleted rather than kept, and this fold
+        ///    now reads `by_default_controller()` and binds the payload.
         ///
         ///    This site's record now lives in `BUCKET_A_ROUTED` in
         ///    `stack_entry_controller_classification_census.rs`, keyed on the
@@ -3194,19 +3187,15 @@ pub(crate) mod tests {
             state.stack.len().hash(&mut hasher);
             for entry in &state.stack {
                 entry.source_id.hash(&mut hasher);
-                // THE INSTRUMENT'S ONE LINE. A PAYLOAD fold, held independent of
-                // production BY CONSTRUCTION — it is what production's
-                // `if let Some(c) = entry.by_default_controller()` must remain
-                // byte-equal to. Routing it through the `Option`-returning
-                // accessor would make it fold `Option<PlayerId>`, which is the
-                // exact thing this test exists to prove production does NOT do,
-                // after which the assertion passes for the wrong reason. So it
-                // is routed through the PAYLOAD reader, which folds the
-                // identical bytes the raw field folded: the encapsulation is
-                // satisfied and the instrument is untouched.
-                entry
-                    .controller_for_unwidened_instrument()
-                    .hash(&mut hasher);
+                // CTRL read 4 | absence=n/a | → the replica's transposition-key fold, re-derived
+                // from the key's rule rather than copied: the seat's payload when present, the
+                // all-ones word when absent. Bound through `Some(payload)`, never by folding
+                // the `Option`, which is the defect this test exists to refuse.
+                if let Some(payload) = entry.by_default_controller() {
+                    payload.hash(&mut hasher);
+                } else {
+                    u64::MAX.hash(&mut hasher);
+                }
             }
 
             if let Some(combat) = &state.combat {
@@ -3318,6 +3307,193 @@ pub(crate) mod tests {
             replica_quick_state_hash(&b),
             "and for the second board too, so the identity is not an accident of \
              one seat"
+        );
+
+        // BOARD `c`: board `a` with its one stack entry replaced by a
+        // controllerless one at the same id and source, so production's absent
+        // arm executes. The reach guard shows the arm is load-bearing in the key;
+        // the differential shows production writes the replica's own absent word.
+        let mut c = a.clone();
+        let top = c
+            .stack
+            .pop_back()
+            .expect("reach guard 1 established a stack entry");
+        c.stack
+            .push_back(controllerless_entry(top.id, top.source_id));
+        assert_ne!(
+            quick_state_hash(&a),
+            quick_state_hash(&c),
+            "reach guard: an absent controller must move the key off the controlled board's"
+        );
+        assert_eq!(
+            quick_state_hash(&c),
+            replica_quick_state_hash(&c),
+            "production's absent arm must write the all-ones word the replica re-derives"
+        );
+    }
+
+    /// A rostered controllerless fixture: `CONTROLLERLESS_FIXTURE_AUTHORITIES` in the
+    /// census keys it by this file and this fn's name.
+    fn controllerless_entry(id: ObjectId, source_id: ObjectId) -> StackEntry {
+        StackEntry::combat_damage(id, source_id, CombatDamageSubStep::Regular, Vec::new())
+    }
+
+    /// V-TR1: where absence sits on the stack must reach the transposition key.
+    ///
+    /// Boards X and Y hold two entries each, with the same entry ids, and differ
+    /// only in their (source, controller) pairs: X is `[(1, P1), (5, absent)]` and
+    /// Y is `[(1, absent), (shifted, P0)]`, where `shifted`'s native-endian bytes
+    /// are `01 05 00 00 00 00 00 00`. A fold that wrote NOTHING for an absent
+    /// controller would feed the hasher the same bytes for both, which the
+    /// premise below proves on a byte-recording hasher fed from the tuples, not
+    /// from the entries. The premise is ENDIAN-DEPENDENT (`from_ne_bytes`, and
+    /// `Hash for u64` writes native-endian bytes): it holds on little-endian
+    /// targets, which x86_64 and wasm32 are; on a big-endian target the premise
+    /// assertion reds first rather than letting the `assert_ne!` pass vacuously.
+    #[test]
+    fn quick_state_hash_separates_an_absent_controller_from_every_seat_byte() {
+        /// Records every byte written to it, so the premise is a byte comparison.
+        #[derive(Default)]
+        struct ByteRecorder(Vec<u8>);
+        impl Hasher for ByteRecorder {
+            fn finish(&self) -> u64 {
+                0
+            }
+            fn write(&mut self, bytes: &[u8]) {
+                self.0.extend_from_slice(bytes);
+            }
+        }
+
+        let shifted = ObjectId(u64::from_ne_bytes([1, 5, 0, 0, 0, 0, 0, 0]));
+        let x_rows = [(ObjectId(1), Some(P1)), (ObjectId(5), None)];
+        let y_rows = [(ObjectId(1), None), (shifted, Some(P0))];
+
+        let write_nothing_bytes = |rows: &[(ObjectId, Option<PlayerId>)]| {
+            let mut recorder = ByteRecorder::default();
+            rows.len().hash(&mut recorder);
+            for (source, controller) in rows {
+                source.hash(&mut recorder);
+                if let Some(seat) = controller {
+                    seat.hash(&mut recorder);
+                }
+            }
+            recorder.0
+        };
+        assert_eq!(
+            write_nothing_bytes(&x_rows),
+            write_nothing_bytes(&y_rows),
+            "premise: writing nothing for absence feeds the hasher identical bytes for X \
+             and Y (little-endian targets only)"
+        );
+
+        let fixture = creature_spell_on_stack_state();
+        let spell_kind = fixture
+            .stack
+            .back()
+            .expect("the fixture has a stack entry")
+            .kind
+            .clone();
+        let board = |rows: &[(ObjectId, Option<PlayerId>)]| {
+            let mut state = fixture.clone();
+            state.stack.clear();
+            for (index, (source, controller)) in rows.iter().enumerate() {
+                let id = ObjectId(900 + index as u64);
+                state.stack.push_back(match controller {
+                    Some(seat) => StackEntry::new(id, *source, *seat, spell_kind.clone()),
+                    None => controllerless_entry(id, *source),
+                });
+            }
+            state
+        };
+        let x = board(&x_rows);
+        let y = board(&y_rows);
+        assert_ne!(
+            quick_state_hash(&x),
+            quick_state_hash(&y),
+            "an absent controller must not collide with a seat byte at another position"
+        );
+    }
+
+    /// V-TR2: at one source, a controlled entry and a controllerless entry give
+    /// different keys on BOTH planner hashes, for each seat, so an absent arm that
+    /// wrote either seat's byte reds here. On `quick_state_hash` the pair differs
+    /// only in presence (it reads source and controller, not kind), so that leg is
+    /// attributive. On `search_position_hash` the kinds differ too, because a
+    /// controlled comparison entry is never a combat-damage kind, so that leg is
+    /// existential. The reach guard that a seat change moves the key is the
+    /// differential test's reach guard 2.
+    #[test]
+    fn both_planner_hashes_separate_controller_presence_at_one_source() {
+        let a = creature_spell_on_stack_state();
+        let top = a
+            .stack
+            .back()
+            .expect("the fixture has a stack entry")
+            .clone();
+        let mut absent = a.clone();
+        absent.stack.pop_back();
+        absent
+            .stack
+            .push_back(controllerless_entry(top.id, top.source_id));
+
+        for seat in [P0, P1] {
+            let mut controlled = a.clone();
+            controlled.stack.pop_back();
+            controlled.stack.push_back(StackEntry::new(
+                top.id,
+                top.source_id,
+                seat,
+                top.kind.clone(),
+            ));
+            assert_ne!(
+                quick_state_hash(&controlled),
+                quick_state_hash(&absent),
+                "quick_state_hash: an absent controller must not hash as seat {seat:?}"
+            );
+            assert_ne!(
+                search_position_hash(&controlled),
+                search_position_hash(&absent),
+                "search_position_hash: a controllerless entry must not hash as a seat \
+                 {seat:?} entry"
+            );
+        }
+    }
+
+    /// V-TR3's search half: the fixture's controlled top entry projects, and
+    /// serializes, exactly as it did before the field widened. The literal was
+    /// captured at this phase's base from `rules_projection` and from
+    /// `serde_json::to_value` (the two printed the same JSON), and nothing in it is
+    /// computed from the entry or from code under test. `rules_projection` is the
+    /// value `search_position_hash` folds, through `hash_rules_projection`; that
+    /// fold sorts object keys and `serde_json::Value` equality ignores key order,
+    /// so field order reaches neither the key nor this test.
+    #[test]
+    fn search_position_hash_projects_a_controlled_entry_as_at_base() {
+        let state = creature_spell_on_stack_state();
+        let e = state.stack.back().expect("the fixture has a stack entry");
+        let at_base = serde_json::json!({
+            "controller": 0,
+            "id": 2,
+            "kind": {
+                "data": {
+                    "actual_mana_spent": 0,
+                    "card_id": 200,
+                    "casting_variant": "Normal"
+                },
+                "type": "Spell"
+            },
+            "source_id": 2
+        });
+        assert_eq!(
+            rules_projection(e).unwrap(),
+            at_base,
+            "the rules projection `search_position_hash` folds is unchanged for a \
+             controlled entry"
+        );
+        assert_eq!(
+            serde_json::to_value(e).unwrap(),
+            at_base,
+            "a controlled entry's wire shape is unchanged"
         );
     }
 

@@ -35,7 +35,9 @@ use engine::game::stack::apply_resolved_stack_push;
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
-use engine::types::game_state::{CastPaymentMode, GameState, StackEntryKind, WaitingFor};
+use engine::types::game_state::{
+    CastPaymentMode, CombatDamageSubStep, GameState, StackEntry, StackEntryKind, WaitingFor,
+};
 use engine::types::identifiers::{ObjectId, ObjectIncarnationRef};
 use engine::types::mana::{ManaColor, ManaCost};
 use engine::types::phase::Phase;
@@ -142,7 +144,7 @@ fn real_cast_journals_an_exact_put_stack_push() {
     // the stack. Every spell has a controller." Both sides read the snapshotted
     // by-default fact through the accessor, so the equality is `Option`-vs-
     // `Option`; the presence assertion is what keeps `None == None` from
-    // satisfying it once phase 3 makes an absent controller representable.
+    // satisfying it, now that an absent controller is representable.
     let landed_controller = landed.by_default_controller();
     assert!(
         landed_controller.is_some(),
@@ -257,12 +259,40 @@ fn real_cast_journals_an_exact_put_stack_push() {
     // phase 3-i, and its `#[error("… {0:?}")]` template renders the payload's
     // `Debug`, so the widening moved this string. Pinned here so a change to
     // either the template or the payload's render reds this test. The
-    // `UnknownController(None)` leg is DEFERRED(phase 3-ii): no board at this
-    // phase can record an absent controller.
+    // `UnknownController(None)` leg follows: a push whose entry
+    // `StackEntry::combat_damage` built records no controller, and the applier
+    // refuses it the same way.
     assert_eq!(
         refusal.unwrap_err().to_string(),
         "stack-push command references an unknown controller Some(PlayerId(99))",
         "the replay refusal's rendered text is operator-facing and pinned"
+    );
+
+    // V-RC, absent leg: the same push, its entry rebuilt controllerless at the
+    // same id and source, on a fresh state with the stack cleared.
+    let mut absent = push.clone();
+    *absent.entry = StackEntry::combat_damage(
+        push.entry.id,
+        push.entry.source_id,
+        CombatDamageSubStep::Regular,
+        Vec::new(),
+    );
+    let mut fresh = runner.state().clone();
+    fresh.stack.clear();
+    let refusal = apply_resolved_stack_push(&mut fresh, &absent);
+    assert!(
+        matches!(
+            &refusal,
+            Err(ResolvedStackPushReplayInvariantError::UnknownController(
+                None
+            ))
+        ),
+        "the applier must refuse a push whose entry records no controller"
+    );
+    assert_eq!(
+        refusal.unwrap_err().to_string(),
+        "stack-push command references an unknown controller None",
+        "the absent leg's rendered text is operator-facing and pinned"
     );
 }
 

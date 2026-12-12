@@ -21338,17 +21338,19 @@ impl<'de> Deserialize<'de> for StackResolutionBudget {
 }
 
 /// Deserializes the fence's captured controller as a REQUIRED
-/// `Option<PlayerId>`: `null` is the legal CONTROLLERLESS state (first
-/// producible in phase 3-ii), a seat number is the controlled one, and an
-/// ABSENT field is a hard error.
+/// `Option<PlayerId>`: `null` is the legal CONTROLLERLESS state (`capture` yields
+/// it for an entry built by `StackEntry::combat_damage`), a seat number is the
+/// controlled one, and an ABSENT field is a hard error.
 ///
 /// WHY THE MISSING KEY IS REFUSED — and this is NOT a CR rule.
 /// `matches_captured_entry` is `self == &Self::capture(entry)` under a
-/// whole-struct DERIVED `PartialEq`, so from phase 3-ii onward — when `capture`
-/// can produce `None` — a payload that OMITS the controller would compare EQUAL
+/// whole-struct DERIVED `PartialEq`, so, because `capture` yields `None` for an
+/// entry built by `StackEntry::combat_damage`, a payload that OMITS the controller would compare EQUAL
 /// to a legitimately controllerless capture. Refusing the omitted key keeps the
 /// forgeable class out and admits only the class the legitimate producer emits.
-/// The chartered 3-ii row V-RT3 is the assertion that depends on it. (CR 400.7
+/// `a_controllerless_fence_capture_round_trips_and_its_omitted_key_is_refused` (in
+/// `crates/engine/tests/integration/stack_entry_controller_absence.rs`) is the
+/// assertion that depends on it. (CR 400.7
 /// is cited on the STRUCT below, for this fence's entry-locality; it says
 /// nothing about what a decoder admits, and is deliberately not cited here.)
 ///
@@ -21365,7 +21367,7 @@ impl<'de> Deserialize<'de> for StackResolutionBudget {
 /// `deserialize_with` on `range_of_influence`.
 ///
 /// D-FENCE-ADMIT branch (γ): the MISSING-key admission is PRESERVED; the `null`
-/// admission widens, and that is the sub-phase's one stated decode widening. The
+/// admission widens, and that is phase 3-i's one stated decode widening. The
 /// enforcing restore-admission gate is DEFERRED(phase 4).
 fn deserialize_fence_controller<'de, D>(deserializer: D) -> Result<Option<PlayerId>, D::Error>
 where
@@ -21819,7 +21821,13 @@ impl ActionDisposition {
 pub struct StackEntry {
     pub id: ObjectId,
     pub source_id: ObjectId,
-    controller: PlayerId,
+    /// The CR 112.2 / CR 113.8 by-default controller. Among constructors only
+    /// `StackEntry::combat_damage` writes `None`. An omitted or `null` key also
+    /// decodes to `None`, deliberately unlike `StackResolutionEntryFence`'s
+    /// controller, which refuses the omitted key; whether a decoded `None`
+    /// agrees with the entry's kind is the phase-4 restore gate already named
+    /// on `StackEntry::new`.
+    controller: Option<PlayerId>,
     pub kind: StackEntryKind,
 }
 
@@ -21875,11 +21883,12 @@ pub const ABSENT_CONTROLLER_FINGERPRINT: &str = "none";
 
 impl StackEntry {
     /// CR 112.2: "A spell's controller is, by default, the player who put it on
-    /// the stack." The single PUBLIC construction authority for that field.
+    /// the stack." The PUBLIC construction authority for a CONTROLLED entry;
+    /// `StackEntry::combat_damage` is the controllerless one.
     ///
     /// Arguments are in DECLARATION ORDER (`id`, `source_id`, `controller`,
-    /// `kind`) so a literal rewrites positionally, which is what keeps this
-    /// phase's sweep mechanical and what the diff-equivalence check asserts.
+    /// `kind`) so a literal rewrites positionally, which is what kept phase 2's
+    /// construction sweep mechanical and what its diff-equivalence check asserted.
     ///
     /// NOT the single RUNTIME construction authority, and that is a limit rather
     /// than an oversight: `StackEntry`'s derived `Deserialize` expands inside
@@ -21889,20 +21898,14 @@ impl StackEntry {
     /// kind<->controller gate. `ActiveLibrarySearch` in this file shows the
     /// shape that closes it (a `*Wire` struct plus a hand-written
     /// `impl Deserialize` routing through the constructor); adopting it here
-    /// would change how a serialized payload is admitted, which this phase is
-    /// out of bounds for.
+    /// would change how a serialized payload is admitted, which is the phase-4
+    /// restore gate's to decide.
     ///
     /// Infallible BY DESIGN. The kind<->controller agreement is an invariant, and
     /// DEFERRED(phase 4) owns it at the write authority and at the two admission
     /// boundaries. A fallible constructor here would push an error return into
-    /// every call site — judgement this phase is chartered to carry none of.
-    ///
-    /// DEFERRED(phase 3): the controllerless sibling. Phase 3 creates the second
-    /// constructor that takes the combat-damage payload directly and is the only
-    /// way to produce an absent controller. Its spelling is already declared, in
-    /// `PUSH_AUTHORITY_NEEDLES` in
-    /// `crates/engine/tests/integration/stack_entry_controller_classification_census.rs`,
-    /// so THIS constructor must not take that name.
+    /// every call site — judgement phase 2's construction sweep was chartered to
+    /// carry none of.
     pub fn new(
         id: ObjectId,
         source_id: ObjectId,
@@ -21912,8 +21915,44 @@ impl StackEntry {
         StackEntry {
             id,
             source_id,
-            controller,
+            controller: Some(controller),
             kind,
+        }
+    }
+
+    /// The CONTROLLERLESS construction authority, and the only CONSTRUCTOR that writes an
+    /// absent by-default controller: a pre-M10 combat-damage object. (Decoding a payload
+    /// whose key is omitted or `null` also yields `None`; checking that it agrees with
+    /// the entry's kind is the phase-4 restore gate's job.)
+    ///
+    /// CR 112.1: "A spell is a card on the stack." CR 113.3b: "Activated abilities
+    /// have a cost and an effect." CR 113.3c: "Triggered abilities have a trigger
+    /// condition and an effect." This object is none of those. CR 112.2 gives every
+    /// spell a controller and CR 113.8 gives one to every activated or triggered
+    /// ability on the stack (with CR 603.7d-g for delayed triggers); neither reaches
+    /// it, so it has none.
+    ///
+    /// Takes the kind's payload, not a `StackEntryKind`, so "no controller" and
+    /// "combat damage" are one fact at one construction site. Production does not
+    /// call it until the phase that pushes combat damage onto the stack;
+    /// `no_undeclared_controllerless_push_authority` in the census reds a
+    /// `StackEntry::combat_damage(` call in the source roots it walks that is
+    /// neither a declared authority nor a rostered test fixture; its rustdoc
+    /// names the spellings and positions it does not see.
+    pub fn combat_damage(
+        id: ObjectId,
+        source_id: ObjectId,
+        sub_step: CombatDamageSubStep,
+        assignments: Vec<AssignedCombatDamage>,
+    ) -> Self {
+        StackEntry {
+            id,
+            source_id,
+            controller: None,
+            kind: StackEntryKind::CombatDamage {
+                sub_step,
+                assignments,
+            },
         }
     }
 
@@ -21950,121 +21989,19 @@ impl StackEntry {
     /// CR 112.2: "A spell's controller is, by default, the player who put it on
     /// the stack. Every spell has a controller." CR 113.8 (with CR 603.7d-g for
     /// delayed triggers) assigns an ability's controller unconditionally, so the
-    /// `None` this signature admits is reachable only for a stack object that is
-    /// neither a spell nor an ability.
+    /// `None` this signature admits belongs, under those rules, only to a stack
+    /// object that is neither a spell nor an ability; a decoded payload can also
+    /// carry it (see below).
     ///
     /// Rules state, **snapshotted**: deliberately NOT revised by a later
     /// CR 613.1b control-changing effect. For "who controls this right now", use
     /// `game::stack::stack_object_controller`.
     ///
-    /// In this phase the field's type makes this total — `Some` for every entry.
-    /// The `Option` shape is what makes each call site's narrowing writable now;
-    /// the `None` arm becomes reachable in phase 3.
+    /// It answers `None` for an entry built by `StackEntry::combat_damage` (until
+    /// `replace_controller` writes a seat to it, a write phase 4 refuses by kind),
+    /// and for a decoded payload whose key is omitted or `null` (the restore gate's
+    /// concern, already deferred on `new`). No other constructor writes `None`.
     pub fn by_default_controller(&self) -> Option<PlayerId> {
-        Some(self.controller)
-    }
-
-    /// The by-default controller's PAYLOAD, for a DECLARED INSTRUMENT whose own
-    /// behaviour requires the payload because observing the `Option` destroys the
-    /// instrument.
-    ///
-    /// CR 112.2: "A spell's controller is, by default, the player who put it on
-    /// the stack. Every spell has a controller." CR 113.8 assigns an ability's
-    /// controller unconditionally. This member hands back the seat those rules
-    /// assign and asks NONE of the narrowing vocabulary's six questions — which
-    /// is exactly why it is not a general reader and why no ordinary read site
-    /// may use it.
-    ///
-    /// **THE ONE ADMISSIBLE CALLER CLASS, stated as a CLASS and not as a list.**
-    /// An instrument whose own declared behaviour requires observing the
-    /// **payload**, because observing the `Option` would destroy the instrument:
-    /// a replica that must fold the `PlayerId` bytes production folds, and an
-    /// assertion whose `Some(..)` LITERAL is the mechanism that pins its
-    /// left-hand side to `Some` and pins that side's payload. **Any further
-    /// caller is an ADJUDICATION against that class, never a routing.** A site
-    /// that merely finds a bare `PlayerId` convenient is not in the class.
-    /// Phase 1's goal — every read site becomes `Option`-shaped — governs every
-    /// other read of this field, unchanged.
-    ///
-    /// **DELIBERATELY NOT AN ENUMERATION OF THE CALLERS, and that is a repair
-    /// rather than an omission.** A rustdoc list of coordinates has no
-    /// regenerability arm, so the next caller falsifies it SILENTLY — the defect
-    /// class this run has already paid for repeatedly. What is ARMED instead is
-    /// the census's register: `BUCKET_A_ROUTED` in
-    /// `crates/engine/tests/integration/stack_entry_controller_classification_census.rs`
-    /// carries this member's call SPELLING with its measured occupancy per named
-    /// file, and `bucket_a_is_empty_of_undeclared_members` reds when an occupancy
-    /// moves. **Reach of that arm, declared:** it is keyed per NAMED FILE, so a
-    /// caller added in a file the register does not name is outside it.
-    /// Direction: **fail-open** — and it is the census's already-declared
-    /// reader-key blindness residual rather than a new one, because this
-    /// member's spelling is deliberately NOT a `READER_NEEDLES` member.
-    ///
-    /// **WHY ITS SPELLING IS NOT A READER-KEY NEEDLE, measured rather than
-    /// preferred.** Reader-key membership obliges a classification from the
-    /// census's CLOSED six-term vocabulary, and every term there classifies a
-    /// NARROWING of the `Option`. This member bypasses the `Option`, so no term
-    /// fits: the one term a bare-`PlayerId` reader currently carries is term 3,
-    /// "a representation surface that must SHOW absence rather than decide with
-    /// it", which `every_term_3_tag_names_its_surface_and_why_it_must_show`
-    /// enforces and which no member of this caller class is. Adding the needle
-    /// would mint members the vocabulary cannot classify, forcing either a
-    /// seventh term — which the census refuses in terms, "there is deliberately
-    /// no seventh question and no term for totaling the Option back into a seat"
-    /// — or a suppression.
-    ///
-    /// **NOT THE TERM-3 REPRESENTATION BRIDGE.** That sibling — the other
-    /// bare-`PlayerId` reader of this field, which served the representation
-    /// destinations — was DELETED in phase 3-i once the last of those
-    /// destinations widened, which is the deletion its own rustdoc declared as
-    /// its only admissible repair. **So the cross-reference this paragraph used
-    /// to make is no longer mutual, and the distinction is restated here in its
-    /// own terms rather than pointed at a name that no longer exists** (and
-    /// deliberately WITHOUT respelling that name, which would plant the orphan
-    /// reference the bridge's own closure check exists to catch): no member of
-    /// THIS class is a representation destination, and none widens the way
-    /// those destinations did, because widening the replica's fold is precisely
-    /// the defect the replica exists to detect. This member is therefore not
-    /// that bridge's overflow and never was.
-    ///
-    /// **It may NOT be spelled as an assertion on the `Option`.**
-    /// `by_default_controller().expect(..)` restores the payload but mints an
-    /// after-chained assert-present on a reader-key member, which the census's
-    /// no-totaling arm reds absent a NAMED term-5 warrant; the in-code protocol
-    /// in `phase-ai/src/planner/mod.rs` refuses that spelling for the replica by
-    /// name. Reading the field directly here is what keeps phase 3's widening a
-    /// COMPILE ERROR rather than a silent totaling.
-    ///
-    /// DEFERRED(phase 3): in phase 3 the field widens to `Option<PlayerId>`, at
-    /// which point a `-> PlayerId` body cannot type-check without a totaling.
-    /// **The measurement is RELOCATED here in its own terms in phase 3-i**,
-    /// because it used to be a citation to the term-3 bridge's rustdoc and that
-    /// rustdoc was deleted with the bridge: widening the field makes a
-    /// `-> PlayerId` body in this impl fail to type-check — MEASURED: `E0308`.
-    /// This member's widening or deletion is therefore
-    /// phase 3's, inside phase 3's existing scope entries for this file and for
-    /// `crates/phase-ai/src/planner/mod.rs`; and at that point the replica's
-    /// recorded design problem RECURS as a phase-3 question, where "move the
-    /// replica into `engine` beside the type" becomes the structural answer if
-    /// the parent charter admits the topology change. **That option is NOT
-    /// available to any phase of this charter, measured:**
-    /// `crates/engine/Cargo.toml`'s `[dev-dependencies]` does not list
-    /// `phase-ai`, and the replica exists to be asserted byte-equal to
-    /// `phase-ai`'s production `quick_state_hash`.
-    ///
-    /// **GATED ON `test-support`, which is why phase 1's goal needs NO exception
-    /// in a production build.** The caller class is test instruments, and
-    /// `crates/phase-ai/Cargo.toml`'s `[dev-dependencies]` already builds
-    /// `engine` with this feature, so no manifest edit is required. The claim is
-    /// deliberately NOT "every production build": `combo-verify =
-    /// ["test-support"]` here and `scenario-benches = ["engine/test-support"]` in
-    /// `phase-ai` reach it from non-test configurations. The honest claim is
-    /// **every build that does not enable `test-support` directly or through
-    /// those two features** — in which this engine's API carries no
-    /// bare-`PlayerId` payload reader of this field at all, so there is no goal
-    /// exception there to make.
-    #[cfg(feature = "test-support")]
-    pub fn controller_for_unwidened_instrument(&self) -> PlayerId {
         self.controller
     }
 
@@ -22076,8 +22013,8 @@ impl StackEntry {
     /// it takes no term from the narrowing vocabulary.
     ///
     /// DEFERRED(phase 4): the exhaustive `StackEntryKind` match that refuses a
-    /// write for a kind whose existence warrant forbids a controller. In this
-    /// phase the kind warrant lives at the production call site
+    /// write for a kind whose existence warrant forbids a controller. Until
+    /// phase 4 the kind warrant lives at the production call site
     /// (`game::planechase`'s phenomenon handoff, guarded on
     /// `StackEntryKind::TriggeredAbility`), and **that handoff is the ONLY routed
     /// call site that carries a call-site kind guard — every other routed site
@@ -22109,13 +22046,13 @@ impl StackEntry {
     /// population were a single site — a count without its population, the shape
     /// repaired elsewhere in this run. **A LATER DRAFT THEN SUPPLIED AN
     /// ENUMERATION OF THE UNGUARDED POPULATION, WHICH IS A COUNT IN LIST FORM,
-    /// AND THIS PHASE'S OWN ROUTING ROUND FALSIFIED IT** by routing sites the
+    /// AND PHASE 1'S OWN ROUTING ROUND FALSIFIED IT** by routing sites the
     /// list did not name — which is why the population above is now a rule plus
     /// the command that regenerates it, and carries neither a list nor a figure.
     /// The conclusion those drafts drew is unchanged and holds all the more
     /// strongly across every unguarded site.
     pub fn replace_controller(&mut self, controller: PlayerId) {
-        self.controller = controller;
+        self.controller = Some(controller);
     }
 }
 
@@ -22159,11 +22096,11 @@ impl StackEntry {
 /// that distinguishes 1b from term 2. Behaviour is unchanged; only the cited rule
 /// is.
 ///
-/// In this phase every controller is present, so this is equivalent to the `!=`
-/// each call site spelled before. Its absent-controller verdict is nonetheless
-/// pinned NOW, at the value level, by the unit assertion in this file's test
-/// module — the one instrument that discriminates this spelling before a
-/// controllerless object exists.
+/// For a present controller this is equivalent to the `!=` each call site
+/// spelled before. Its absent-controller verdict is pinned at the value level by
+/// the unit assertion in this file's test module, and on a constructed entry by
+/// `constructors_write_presence_exactly_by_kind`
+/// (`crates/engine/tests/integration/stack_entry_controller_absence.rs`).
 pub fn controlled_by_other_seat(controller: Option<PlayerId>, seat: PlayerId) -> bool {
     controller.is_some_and(|c| c != seat)
 }
@@ -22299,7 +22236,7 @@ pub enum StackEntryKind {
     /// holding every assignment made in that step.
     ///
     /// Neither a spell (CR 112.1: a spell is a card on the stack) nor an
-    /// ability (CR 113.3b), which is why [`StackEntryKind::class`] answers with
+    /// ability (CR 113.3b, CR 113.3c), which is why [`StackEntryKind::class`] answers with
     /// its own [`StackObjectClass`] variant rather than joining either. The
     /// 1999–2009 rules called this an object that "can't be countered" and put
     /// all of a step's assignments on the stack as a single one; those rule
@@ -22311,9 +22248,9 @@ pub enum StackEntryKind {
     /// rather than a bare `ObjectId`: dealing-time identity turns on whether the
     /// source or recipient is still the same object (CR 400.7).
     ///
-    /// RUNTIME: type-only in this phase — nothing constructs this variant in
-    /// production. It is pushed and resolved in the combat-damage-timing phase
-    /// that follows; see `docs/proposals/custom-format-engine/`.
+    /// RUNTIME: `StackEntry::combat_damage` constructs this variant; no production
+    /// code calls that constructor until the combat-damage-timing phase pushes and
+    /// resolves it; see `docs/proposals/custom-format-engine/`.
     CombatDamage {
         sub_step: CombatDamageSubStep,
         assignments: Vec<AssignedCombatDamage>,
@@ -47799,17 +47736,18 @@ mod tests {
     ///
     /// WHY THE OMITTED KEY IS REFUSED, and this is NOT a CR rule.
     /// `matches_captured_entry` is `self == &Self::capture(entry)` under a
-    /// whole-struct DERIVED `PartialEq`, so from phase 3-ii onward — when
-    /// `capture` can itself produce `None` — a payload OMITTING the controller
+    /// whole-struct DERIVED `PartialEq`, so, because `capture` yields `None` for
+    /// an entry built by `StackEntry::combat_damage`, a payload OMITTING the controller
     /// would compare EQUAL to a legitimately controllerless capture. Refusing
     /// the omitted key keeps that forgeable class out while leaving the
-    /// legitimate capture's own round-trip intact. The chartered 3-ii row V-RT3
+    /// legitimate capture's own round-trip intact.
+    /// `a_controllerless_fence_capture_round_trips_and_its_omitted_key_is_refused`
+    /// (in `crates/engine/tests/integration/stack_entry_controller_absence.rs`)
     /// is the assertion that depends on it.
     ///
-    /// DEFERRED(phase 3-ii): the first board on which `capture` produces `None`
-    /// rather than only admitting it. `by_default_controller()` is total while
-    /// `StackEntry.controller` is a bare `PlayerId`, so the controllerless fence
-    /// below is constructed directly.
+    /// This test constructs its controllerless fence directly; the capture of a
+    /// real controllerless entry is pinned by
+    /// `a_controllerless_fence_capture_round_trips_and_its_omitted_key_is_refused`.
     #[test]
     fn stack_resolution_entry_fence_admits_null_controller_and_refuses_an_omitted_key() {
         let entry = StackEntry::new(
@@ -59725,9 +59663,9 @@ mod by_default_controller_accessor_family {
     /// The by-default reader's verdict for "mine" and "another's", PINNED
     /// TOGETHER IN ONE TEST so neither can drift.
     ///
-    /// DEFERRED(phase 3): the CONTROLLERLESS leg. The field is `PlayerId` in this
-    /// phase, so `by_default_controller()` is unconditionally `Some` and no BOARD
-    /// can supply `None`. That leg is named here rather than silently absent.
+    /// Its CONTROLLERLESS leg is `constructors_write_presence_exactly_by_kind`
+    /// (`crates/engine/tests/integration/stack_entry_controller_absence.rs`), whose
+    /// entry is built by `StackEntry::combat_damage`.
     #[test]
     fn by_default_controller_answers_the_stored_seat_for_both_seats() {
         // CTRL read 1a | absence=false | "mine?" — absence ⇒ false ⇒ reds
@@ -59752,9 +59690,10 @@ mod by_default_controller_accessor_family {
         assert_eq!(e.by_default_controller(), Some(THEIRS));
     }
 
-    /// Term 1b's absent-controller answer, pinned at the VALUE level because no
-    /// phase-1 BOARD can supply it: `by_default_controller()` is unconditionally
-    /// `Some` until phase 3. CR 112.2 + CR 113.8 are the authority for the
+    /// Term 1b's absent-controller answer, pinned at the VALUE level here; on a
+    /// constructed entry it is pinned by `constructors_write_presence_exactly_by_kind`
+    /// (`crates/engine/tests/integration/stack_entry_controller_absence.rs`).
+    /// CR 112.2 + CR 113.8 are the authority for the
     /// `Option`'s PRESENCE and ABSENCE — CR 112.2's "Every spell has a
     /// controller", and CR 113.8's activated/triggered-ability controller with its
     /// owner fallback — so a stack object outside those two rules' subjects is
@@ -59771,7 +59710,8 @@ mod by_default_controller_accessor_family {
     ///
     /// THIS IS THE DISCRIMINATOR. Respell the predicate as the boolean negation
     /// of term 1a (`!matches!(controller, Some(c) if c == seat)`) and the first
-    /// assertion reds — the one separation available in this phase.
+    /// assertion reds; the integration test named above is the second separation,
+    /// on a constructed entry.
     ///
     /// **ITS REACH, MEASURED RATHER THAN CLAIMED: 10 of the 11 canonical
     /// term-1b sites, not "every" one.** The walked roots carry **11** term-1b

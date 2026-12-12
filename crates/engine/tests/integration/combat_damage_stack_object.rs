@@ -1,6 +1,6 @@
 //! Phase 3a: `StackEntryKind::CombatDamage` exists, is classified as neither a
-//! spell nor an ability, and renders — while nothing constructs it in
-//! production.
+//! spell nor an ability, and renders; `StackEntry::combat_damage` constructs it,
+//! and no production code calls that constructor yet.
 //!
 //! The rules premise is the pre-M10 procedure (Classic Sixth Edition 1999
 //! through Magic 2010, July 2009): all of a combat damage step's assignments go
@@ -9,8 +9,10 @@
 //! deliberately named only in prose — the current CR reuses 310 for Battles, so
 //! citing them as `CR` annotations would point at the wrong rule.
 //!
-//! Every entry here is hand-built. That is the point of the phase: the variant
-//! has no push authority yet, so a test is the only thing that can produce one.
+//! Every combat-damage entry here is built by `StackEntry::combat_damage`, the
+//! variant's constructor. The variant has no push authority before the
+//! combat-damage-timing phase, so a test is still the only thing that produces
+//! one.
 //!
 //! A restored state cannot seat one. An earlier revision left `resolve_top`
 //! panicking on this kind, reasoning that nothing constructs one — but the
@@ -52,18 +54,15 @@ fn combat_damage_entry(
     recipient: ObjectId,
     amount: u32,
 ) -> StackEntry {
-    StackEntry::new(
+    StackEntry::combat_damage(
         entry_id,
         entry_id,
-        P0,
-        StackEntryKind::CombatDamage {
-            sub_step,
-            assignments: vec![AssignedCombatDamage {
-                source: ObjectIncarnationRef::of(source, 0),
-                target: AssignedDamageRecipient::Object(ObjectIncarnationRef::of(recipient, 0)),
-                amount,
-            }],
-        },
+        sub_step,
+        vec![AssignedCombatDamage {
+            source: ObjectIncarnationRef::of(source, 0),
+            target: AssignedDamageRecipient::Object(ObjectIncarnationRef::of(recipient, 0)),
+            amount,
+        }],
     )
 }
 
@@ -291,28 +290,22 @@ fn legal_targets_of(state: &GameState) -> Vec<engine::types::ability::TargetRef>
 /// loads through the existing compat shim.
 #[test]
 fn combat_damage_entry_round_trips_and_accepts_legacy_incarnations() {
-    let entry = StackEntry::new(
+    let entry = StackEntry::combat_damage(
         ObjectId(11),
         ObjectId(11),
-        P0,
-        StackEntryKind::CombatDamage {
-            sub_step: CombatDamageSubStep::FirstStrike,
-            assignments: vec![
-                AssignedCombatDamage {
-                    source: ObjectIncarnationRef::of(ObjectId(3), 7),
-                    target: AssignedDamageRecipient::Object(ObjectIncarnationRef::of(
-                        ObjectId(4),
-                        2,
-                    )),
-                    amount: 3,
-                },
-                AssignedCombatDamage {
-                    source: ObjectIncarnationRef::of(ObjectId(5), 1),
-                    target: AssignedDamageRecipient::Player(P1),
-                    amount: 2,
-                },
-            ],
-        },
+        CombatDamageSubStep::FirstStrike,
+        vec![
+            AssignedCombatDamage {
+                source: ObjectIncarnationRef::of(ObjectId(3), 7),
+                target: AssignedDamageRecipient::Object(ObjectIncarnationRef::of(ObjectId(4), 2)),
+                amount: 3,
+            },
+            AssignedCombatDamage {
+                source: ObjectIncarnationRef::of(ObjectId(5), 1),
+                target: AssignedDamageRecipient::Player(P1),
+                amount: 2,
+            },
+        ],
     );
 
     let json = serde_json::to_string(&entry).expect("serializes");
@@ -452,8 +445,9 @@ fn the_resolution_fence_captures_a_combat_damage_entry() {
 ///
 /// Routed through the auto-pass recommendation, which consults
 /// `is_priority_yielded` with **no** controller conjunct — unlike the session
-/// gate, which short-circuits on `top.controller != player` and would make this
-/// row decided by the entry's seat. The two boards below differ only in the top
+/// gate, which short-circuits on the top entry's by-default controller and so
+/// would decide this row by the controller, which a combat-damage entry does not
+/// have, rather than by the kind. The two boards below differ only in the top
 /// stack entry.
 #[test]
 fn combat_damage_is_never_priority_yielded() {
@@ -494,8 +488,8 @@ fn combat_damage_is_never_priority_yielded() {
         state.is_priority_yielded(P0, &control),
         "reach guard: the stored yield must match the control ability"
     );
-    // The combat-damage entry shares that source and that seat, and is still
-    // never yielded, because it is not an ability (CR 117.3d).
+    // The combat-damage entry shares that source and has no controller, and is
+    // still never yielded, because it is not an ability (CR 117.3d).
     assert!(
         !state.is_priority_yielded(P0, &entry),
         "combat damage is not an ability and can never be yielded"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { GameEvent, GameObject, GameState, ManaColor, TargetRef, Zone } from "../../../../adapter/types.ts";
+import type { GameEvent, GameObject, GameState, ManaColor, PlayerId, TargetRef, Zone } from "../../../../adapter/types.ts";
 import { normalizeEvents } from "../../../../animation/eventNormalizer.ts";
 import type { AnimationEvent } from "../../../../animation/types.ts";
 import { buildObjectMap, gameObjectFactory } from "../../../../test/factories/gameObjectFactory.ts";
@@ -544,15 +544,16 @@ describe("a sweep", () => {
   });
   const destroyedEvent = (objectId: number, sourceId: number | null = SPELL): AnimationEvent => ({ type: "CreatureDestroyed", data: { object_id: objectId, source_id: sourceId } });
 
-  /** A spell of `color` its controller, player 1, is resolving, over two creatures. */
-  function sweepContext(color: ManaColor[], step: readonly AnimationEvent[], to: Zone) {
+  /** A spell of `color` that `controller` (player 1 unless given; `null` for a
+   *  controllerless entry) is resolving, over two creatures. */
+  function sweepContext(color: ManaColor[], step: readonly AnimationEvent[], to: Zone, controller: PlayerId | null = 1) {
     const pre = buildGameState({
       objects: buildObjectMap(
         gameObjectFactory.withId(SPELL).named("Evacuation").instant().controlledBy(1).params({ zone: "Stack", color }).build(),
         visible(card.onBattlefield().build()),
         visible(other.onBattlefield().build()),
       ),
-      stack: [buildStackEntry({ id: SPELL, source_id: SPELL, controller: 1 })],
+      stack: [buildStackEntry({ id: SPELL, source_id: SPELL, controller })],
     });
     const post = stateWith(visible(card.params({ zone: to }).build()), visible(other.params({ zone: to }).build()));
     return context(pre, post, 1, step);
@@ -568,6 +569,15 @@ describe("a sweep", () => {
     // A spell of another colour, or a lone bounce, sends no wave; the batch keeps its stagger.
     expect(cardFlightSpecFor(step[1], sweepContext(["Red"], step, "Hand"))).toMatchObject({ delayMs: 90, sweep: null });
     expect(cardFlightSpecFor(step[0], sweepContext(["Blue"], [step[0]], "Hand"))?.sweep).toBeNull();
+  });
+
+  it("V-SWEEP: a resolving entry with no controller sends no wave", () => {
+    const step = [bounced(X), bounced(OTHER)];
+    // Paired positive: the same blue bounce from a controlled entry sends its wave.
+    expect(cardFlightSpecFor(step[1], sweepContext(["Blue"], step, "Hand"))).toMatchObject({
+      sweep: { look: "tsunami", casterId: 1, memberIds: [X, OTHER] },
+    });
+    expect(cardFlightSpecFor(step[1], sweepContext(["Blue"], step, "Hand", null))?.sweep).toBeNull();
   });
 
   it("V17-3: destruction follows its source's colours and controller, apart from the top stack spell and other deaths", () => {

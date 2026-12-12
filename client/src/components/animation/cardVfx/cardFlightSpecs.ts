@@ -87,8 +87,9 @@ export interface SweepSpec {
 
 /** CR 608.1 + CR 608.2c: the spell on top of the stack resolves, and its
  *  controller follows its instructions; a front sweeps the permanents one of
- *  them moves or destroys together, when there are several and the spell's
- *  colours give it a look. */
+ *  them moves or destroys together, when there are several, the spell's
+ *  colours give it a look, and the entry has a controller (a controllerless
+ *  combat-damage entry sends no front). */
 export function sweepOf(
   memberIds: readonly ObjectId[],
   lookFor: (colors: readonly ManaColor[]) => SweepLook | null,
@@ -96,9 +97,12 @@ export function sweepOf(
 ): SweepSpec | null {
   if (memberIds.length < 2 || !pre) return null;
   const entry = resolvingEntry(pre);
-  const source = entry && pre.objects[entry.source_id];
+  if (!entry) return null;
+  const casterId = entry.controller;
+  if (casterId === null) return null;
+  const source = pre.objects[entry.source_id];
   const look = source ? lookFor(source.color) : null;
-  return entry && look ? { look, casterId: entry.controller, memberIds } : null;
+  return look ? { look, casterId, memberIds } : null;
 }
 
 const tsunamiLook = (colors: readonly ManaColor[]): SweepLook | null => (colors.includes("Blue") ? "tsunami" : null);

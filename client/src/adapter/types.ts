@@ -2245,7 +2245,8 @@ export type SyntheticTriggerProvenance =
 export interface StackEntry {
   id: ObjectId;
   source_id: ObjectId;
-  controller: PlayerId;
+  /** The by-default controller; `null` for a controllerless object (the engine always emits the key). */
+  controller: PlayerId | null;
   kind: StackEntryKind;
 }
 
@@ -2307,7 +2308,8 @@ export interface StackEntryDisplay {
   trigger_context?: TriggerContextDisplay[];
   provenance?: SyntheticTriggerProvenance;
   /** The live controller (CR 112.2 + CR 613.1b). `StackEntry.controller` stays the
-   * by-default caster; optional because THE ENGINE CAN ANSWER *NO CONTROLLER* — the
+   * by-default caster (`null` for a controllerless combat-damage entry); optional
+   * because THE ENGINE CAN ANSWER *NO CONTROLLER* — the
    * engine field is `Option<PlayerId>` and serializes `None` as an absent key, which
    * is what this `?` expresses. (Before phase 3-i the stated reason was that
    * `PlayerId::default()` is a real seat rather than a sentinel, so a missing value

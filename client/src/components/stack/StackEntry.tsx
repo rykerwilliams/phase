@@ -204,9 +204,10 @@ export function StackEntry({ entry, choiceObjectId = entry.id, groupedObjectIds,
       : undefined;
   // The engine computes the live controller (CR 112.2 + CR 613.1b) into
   // `details.controller`; `entry.controller` is the wire entry's by-default
-  // controller and answers only when `details` is absent. A controllerless object
-  // has neither: `details.controller` is absent and `entry.controller` is `null`,
-  // so `liveController` is `null`, and the chrome shows no badge and a neutral bar.
+  // controller and answers whenever `details.controller` is absent (no `details`,
+  // or an engine answer of no controller). A controllerless object has neither:
+  // `details.controller` is absent and `entry.controller` is `null`, so
+  // `liveController` is `null`, and the chrome shows no badge and a neutral bar.
   const liveController = details?.controller ?? entry.controller;
   const seatColor = useSeatColor(liveController);
   const controllerLabel =

@@ -37,7 +37,7 @@ fn activated_entry(id: ObjectId, source: ObjectId, controller: PlayerId) -> Stac
     )
 }
 
-/// One frozen assignment, so a dropped or reordered payload is visible.
+/// One frozen assignment, so a dropped payload is visible.
 fn frozen_assignments() -> Vec<AssignedCombatDamage> {
     vec![AssignedCombatDamage {
         source: ObjectIncarnationRef::of(ObjectId(3), 1),

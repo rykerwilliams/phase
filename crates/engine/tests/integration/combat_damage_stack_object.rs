@@ -443,12 +443,11 @@ fn the_resolution_fence_captures_a_combat_damage_entry() {
 
 /// Row 6 — a player can never pre-yield priority to combat damage (CR 117.3d).
 ///
-/// Routed through the auto-pass recommendation, which consults
-/// `is_priority_yielded` with **no** controller conjunct — unlike the session
-/// gate, which short-circuits on the top entry's by-default controller and so
-/// would decide this row by the controller, which a combat-damage entry does not
-/// have, rather than by the kind. The two boards below differ only in the top
-/// stack entry.
+/// Asks `GameState::is_priority_yielded` directly: the yield rung that
+/// `priority::standing_priority_pass` checks before any controller arm, for the
+/// session gate and the auto-pass recommendation alike. That rung gates on the
+/// entry's kind and never reads its controller. The two entries below are never
+/// pushed; they share one stored yield's source and differ in kind.
 #[test]
 fn combat_damage_is_never_priority_yielded() {
     // NOTE: `combat_damage_entry` sets `source_id` to the ENTRY id (a

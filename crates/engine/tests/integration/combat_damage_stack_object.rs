@@ -9,10 +9,10 @@
 //! deliberately named only in prose — the current CR reuses 310 for Battles, so
 //! citing them as `CR` annotations would point at the wrong rule.
 //!
-//! Every combat-damage entry here is built by `StackEntry::combat_damage`, the
-//! variant's constructor. The variant has no push authority before the
-//! combat-damage-timing phase, so a test is still the only thing that produces
-//! one.
+//! Every combat-damage entry this file builds is built by
+//! `StackEntry::combat_damage`; the round-trip and persisted-admission tests
+//! also decode them. The variant has no push authority before the
+//! combat-damage-timing phase.
 //!
 //! A restored state cannot seat one. An earlier revision left `resolve_top`
 //! panicking on this kind, reasoning that nothing constructs one — but the

@@ -462,13 +462,13 @@ pub fn quick_state_hash(state: &GameState) -> u64 {
         // An exhaustive `match` with two arms, `Some` and `None`, and neither unwraps:
         // absence is a value this key must tell apart, not a defect to assert away. NOT
         // a fold of the `Option` itself: `Hash for Option<T>` writes a DISCRIMINANT
-        // before the payload, so hashing the `Option` would move EVERY transposition key
-        // in the planner. The `Some` arm folds the seat's payload, the bytes this key
-        // has always written for a present controller (MEASURED: `h(if let Some(c) =
-        // Some(p) { c.hash(h) }) == h(p.hash(h))`). The `None` arm folds
-        // `ABSENT_CONTROLLER_KEY`, whose rustdoc says why that word: writing nothing
-        // would let two stacks that differ only in where absence sits feed the hasher
-        // the same bytes.
+        // before the payload, so hashing the `Option` would move the transposition key
+        // of every position with a stack entry. The `Some` arm folds the seat's payload,
+        // the bytes this key wrote for a present controller before the field widened
+        // (MEASURED: `h(if let Some(c) = Some(p) { c.hash(h) }) == h(p.hash(h))`). The
+        // `None` arm folds `ABSENT_CONTROLLER_KEY`, whose rustdoc says why that word:
+        // writing nothing would let two stacks that differ only in where absence sits
+        // feed the hasher the same bytes.
         match entry.by_default_controller() {
             Some(c) => c.hash(&mut hasher),
             None => ABSENT_CONTROLLER_KEY.hash(&mut hasher),
@@ -2951,16 +2951,18 @@ pub(crate) mod tests {
     ///
     /// THE REPLICA IS THE INSTRUMENT AND IS NEVER RE-SYNCHRONISED FROM
     /// PRODUCTION. A replica repaired by re-copying production copies the defect
-    /// in. If this reds on board `a` or `b`, production started hashing the
-    /// `Option` (discriminant-first) and every transposition key in the planner
-    /// moved; if it reds on board `c`, production's absent arm stopped writing the
-    /// all-ones word. Either is a defect, not a side effect.
+    /// in. If the controller fold is what diverged on board `a` or `b`, production
+    /// started hashing the `Option` (discriminant-first) and the key of every
+    /// position with a stack entry moved; if it diverged on board `c`, production's
+    /// absent arm stopped writing the all-ones word. Either is a defect, not a side
+    /// effect.
     ///
-    /// ON THE TWO CONTROLLED BOARDS IT IS A REGRESSION GUARD. Production has folded
-    /// the seat's payload since phase 1, so boards `a` and `b` guard the term-4
-    /// fold against hashing the `Option`. On board `c` it discriminates: the
-    /// replica writes its own absent word, so a production absent arm that writes
-    /// anything else reds here.
+    /// ON THE TWO CONTROLLED BOARDS IT IS A REGRESSION GUARD. Production's `Some`
+    /// arm folds the seat's payload, the bytes the raw-field fold wrote before
+    /// phase 1, so boards `a` and `b` guard the term-4 fold against hashing the
+    /// `Option`. On board `c` it discriminates: the replica writes its own absent
+    /// word, so a production absent arm that feeds the hasher any other bytes reds
+    /// here.
     ///
     /// NO PINNED LITERAL DIGEST, here or on `search_position_hash`:
     /// `DefaultHasher`'s output is not stable across toolchains, a pinned literal
@@ -2977,7 +2979,7 @@ pub(crate) mod tests {
     /// `hash_rules_projection`) is the same as before the field widened, so its
     /// fold of that entry is unchanged;
     /// `search_position_hash_projects_a_controlled_entry_as_at_base` pins that
-    /// projection.
+    /// projection for the fixture's entry.
     ///
     /// WHAT RESTS ON THIS: `cargo ai-gate` stays deferred to parent-charter 3d
     /// ("run once to confirm no change. No baseline refresh") ONLY because this
@@ -2986,20 +2988,23 @@ pub(crate) mod tests {
     ///
     /// THE BOUND ON WHAT THIS GUARANTEES, because the natural assumption is
     /// wider than the truth: **this differential's claim is the CONTROLLER FOLD,
-    /// not `quick_state_hash` generally.** That one site is discriminating on
-    /// this fixture AND separately reach-guarded (guard 1 forces the stack
-    /// non-empty so the fold executes; guard 2 forces two boards differing only
-    /// in that controller to different digests), so nothing here rests on the
-    /// rest of the fold.
+    /// not `quick_state_hash` generally.** That fold is two arm sites. The present
+    /// arm is discriminating on this fixture AND separately reach-guarded (guard 1
+    /// forces the stack non-empty so the fold executes; guard 2 forces two boards
+    /// differing only in that controller to different digests). The absent arm
+    /// executes only on board `c`, where the differential against the replica's
+    /// own absent word discriminates it. So nothing here rests on the rest of the
+    /// fold.
     ///
     /// THE STRENGTH AND THE WEAKNESS LIE ON DIFFERENT AXES, and naming the wrong
     /// one invites both reader errors. As a REGRESSION GUARD ON PRODUCTION this
-    /// differential is STRONG over every fold site that EXECUTES on this fixture
-    /// because deleting, reordering or retyping any of them moves
-    /// production's byte stream while the replica still writes it, so it reds. Its
-    /// weakness as a regression guard is exactly the two enumerated cases below
-    /// and nothing wider: the sites that write nothing, and same-typed default
-    /// substitution among the sites that write a type default. The axis along which the instrument
+    /// differential is STRONG over every fold site that EXECUTES on this fixture:
+    /// deleting any of them drops bytes from production's stream while the replica
+    /// still writes them, so it reds, and reordering or retyping one reds too
+    /// unless the bytes written come out the same. Its weakness as a regression
+    /// guard is the two enumerated cases below: the sites that write nothing, and
+    /// same-typed default substitution among the sites that write a type default.
+    /// The axis along which the instrument
     /// genuinely IS weak is a different one, and this is the sentence that names
     /// it: **it asserts BYTE-STREAM IDENTITY WITH A REPLICA, and says nothing
     /// about whether `quick_state_hash` folds the RIGHT fields or discriminates
@@ -3110,8 +3115,8 @@ pub(crate) mod tests {
         ///    of both sides, or diff the two bodies. Do not guess.
         /// 2. **If the diverging field is the stack-entry CONTROLLER FOLD, STOP.
         ///    This is not drift.** It is a defect this test exists to catch:
-        ///    production has begun hashing the `Option` (every transposition key
-        ///    in the planner has moved), or its absent arm has stopped writing the
+        ///    production has begun hashing the `Option` (the key of every position
+        ///    with a stack entry has moved), or its absent arm has stopped writing the
         ///    all-ones word, and the repair belongs in
         ///    `quick_state_hash`, not here. Per this test's own doc comment,
         ///    `cargo ai-gate`'s deferral to parent-charter 3d rests on this
@@ -3143,9 +3148,9 @@ pub(crate) mod tests {
         ///    SPELLING and its measured occupancy rather than on a line, so no
         ///    coordinate here can drift out from under it.
         ///
-        /// The token-level identity of the two bodies is therefore evidence that
-        /// the replica is FAITHFUL TODAY, and is **not** a licence to maintain it
-        /// by re-copying tomorrow.
+        /// The token-level identity of the two bodies outside the controller fold is
+        /// therefore evidence that the replica is FAITHFUL TODAY, and is **not** a
+        /// licence to maintain it by re-copying tomorrow.
         fn replica_quick_state_hash(state: &GameState) -> u64 {
             let mut hasher = DefaultHasher::new();
 
@@ -3192,7 +3197,7 @@ pub(crate) mod tests {
                 // CTRL read 4 | absence=n/a | → the replica's transposition-key fold, re-derived
                 // from the key's rule rather than copied: the seat's payload when present, the
                 // all-ones word when absent. Bound through `Some(payload)`, never by folding
-                // the `Option`, which is the defect this test exists to refuse.
+                // the `Option`, which is a defect this test exists to refuse.
                 if let Some(payload) = entry.by_default_controller() {
                     payload.hash(&mut hasher);
                 } else {
@@ -3313,8 +3318,9 @@ pub(crate) mod tests {
 
         // BOARD `c`: board `a` with its one stack entry replaced by a
         // controllerless one at the same id and source, so production's absent
-        // arm executes. The reach guard shows the arm is load-bearing in the key;
-        // the differential shows production writes the replica's own absent word.
+        // arm executes. The reach guard shows board `c` keys differently from board
+        // `a`, so the differential below is not a re-run of `a`'s; the differential
+        // is what shows production writes the replica's own absent word.
         let mut c = a.clone();
         let top = c
             .stack
@@ -3423,10 +3429,10 @@ pub(crate) mod tests {
     /// different keys on BOTH planner hashes, for each seat, so an absent arm that
     /// wrote either seat's byte reds here. On `quick_state_hash` the pair differs
     /// only in presence (it reads source and controller, not kind), so that leg is
-    /// attributive. On `search_position_hash` the kinds differ too, because a
-    /// controlled comparison entry is never a combat-damage kind, so that leg is
-    /// existential. The reach guard that a seat change moves the key is the
-    /// differential test's reach guard 2.
+    /// attributive. On `search_position_hash` the kinds differ too, because the
+    /// controlled comparison entry here carries the fixture's spell kind, so that
+    /// leg is existential. The reach guard that a seat change moves
+    /// `quick_state_hash` is the differential test's reach guard 2.
     #[test]
     fn both_planner_hashes_separate_controller_presence_at_one_source() {
         let a = creature_spell_on_stack_state();
@@ -3492,13 +3498,13 @@ pub(crate) mod tests {
         assert_eq!(
             rules_projection(e).unwrap(),
             at_base,
-            "the rules projection `search_position_hash` folds is unchanged for a \
-             controlled entry"
+            "the rules projection `search_position_hash` folds is unchanged for the \
+             fixture's controlled entry"
         );
         assert_eq!(
             serde_json::to_value(e).unwrap(),
             at_base,
-            "a controlled entry's wire shape is unchanged"
+            "the fixture's controlled entry's wire shape is unchanged"
         );
     }
 

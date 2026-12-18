@@ -2308,7 +2308,7 @@ export interface StackEntryDisplay {
   trigger_context?: TriggerContextDisplay[];
   provenance?: SyntheticTriggerProvenance;
   /** The live controller (CR 112.2 + CR 613.1b). `StackEntry.controller` stays the
-   * by-default caster (`null` for a controllerless combat-damage entry); optional
+   * by-default controller (`null` for a controllerless entry); optional
    * because THE ENGINE CAN ANSWER *NO CONTROLLER* — the
    * engine field is `Option<PlayerId>` and serializes `None` as an absent key, which
    * is what this `?` expresses. (Before phase 3-i the stated reason was that

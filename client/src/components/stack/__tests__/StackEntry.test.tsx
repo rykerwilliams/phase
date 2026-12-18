@@ -616,8 +616,8 @@ describe("StackEntry", () => {
     // A controllerless combat-damage entry: the wire `controller` is `null`, and
     // with `details` present its `controller` is absent. Each test first renders a
     // controlled sibling and asserts its badge and seat-1 colour (the paired
-    // positive), so the absence assertions below cannot pass on a component that
-    // never draws a badge or a seat colour at all.
+    // positive), so these tests cannot pass on a component that never draws a
+    // badge or a seat colour at all.
     const CARD_SIZE = { width: 120, height: 168 };
     const SEAT_1_COLOR = "#F43F5E";
     const NEUTRAL_COLOR = "#9CA3AF";

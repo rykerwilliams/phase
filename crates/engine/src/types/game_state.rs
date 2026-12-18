@@ -21998,7 +21998,8 @@ impl StackEntry {
     /// `game::stack::stack_object_controller`.
     ///
     /// It answers `None` for an entry built by `StackEntry::combat_damage` (until
-    /// `replace_controller` writes a seat to it, a write phase 4 refuses by kind),
+    /// `replace_controller` writes a seat to it; refusing that write by kind is
+    /// deferred to phase 4),
     /// and for a decoded payload whose key is omitted or `null` (the restore gate's
     /// concern, already deferred on `new`). No other constructor writes `None`.
     pub fn by_default_controller(&self) -> Option<PlayerId> {
@@ -22009,8 +22010,8 @@ impl StackEntry {
     /// controller — "Abilities from phenomena owned by a player who left the game
     /// remain on the stack controlled by the new planar controller."
     ///
-    /// The only write path. A write asks nothing of a controller; it sets one, so
-    /// it takes no term from the narrowing vocabulary.
+    /// The only write path after construction. A write asks nothing of a
+    /// controller; it sets one, so it takes no term from the narrowing vocabulary.
     ///
     /// DEFERRED(phase 4): the exhaustive `StackEntryKind` match that refuses a
     /// write for a kind whose existence warrant forbids a controller. Until
@@ -22248,9 +22249,9 @@ pub enum StackEntryKind {
     /// rather than a bare `ObjectId`: dealing-time identity turns on whether the
     /// source or recipient is still the same object (CR 400.7).
     ///
-    /// RUNTIME: `StackEntry::combat_damage` constructs this variant; no production
-    /// code calls that constructor until the combat-damage-timing phase pushes and
-    /// resolves it; see `docs/proposals/custom-format-engine/`.
+    /// RUNTIME: `StackEntry::combat_damage` builds an entry of this variant with no
+    /// controller; no production code calls it until the combat-damage-timing phase
+    /// pushes and resolves the variant; see `docs/proposals/custom-format-engine/`.
     CombatDamage {
         sub_step: CombatDamageSubStep,
         assignments: Vec<AssignedCombatDamage>,
@@ -59721,8 +59722,8 @@ mod by_default_controller_accessor_family {
     /// `ai_support/mod.rs`'s declared absent-controller test guard, whose own
     /// comment records that it is deliberately not converted.
     ///
-    /// (It was 9 of 11 until this round routed `game/triggers.rs`'s ward-tax
-    /// check, which hand-spelled the question as
+    /// (It was 9 of 11 until phase 1's fix round 3 routed `game/triggers.rs`'s
+    /// ward-tax check, which hand-spelled the question as
     /// `if let Some(src_ctrl) = … { if src_ctrl != controller … }` — a clean
     /// substitution, `src_ctrl` having had exactly one use.)
     ///

@@ -108,17 +108,17 @@
 //!   falsified both halves in one edit — it bound further receivers sharing a
 //!   type with one already rostered, which staled the roster and refuted the
 //!   universal together. The type universal had in fact never held: rostered
-//!   receiver spellings denoting `GameObject` were already present at this
-//!   phase's base, so that half was false before any phase-3-i edit and the
+//!   receiver spellings denoting `GameObject` were already present at phase
+//!   3-i's base, so that half was false before any phase-3-i edit and the
 //!   roster merely concealed it. The identity and the rule above are what the
 //!   precision claim actually rests on, and no one of these events moves
 //!   either.
 //!
 //!   **THE WHITELIST'S RECALL IS NOW A NUMBER RATHER THAN AN ESTIMATE, measured
 //!   against a population whose membership is independently known.** Run the
-//!   same receiver rule over the three coordinates `BUCKET_A_DECLARED` held at
-//!   this phase's BASE — governed-field reads established by adjudication, not
-//!   by this rule — and it finds **1 of the 3**. It matched
+//!   same receiver rule over the three coordinates `BUCKET_A_DECLARED` held
+//!   before phase 1 routed them — governed-field reads established by
+//!   adjudication, not by this rule — and it finds **1 of the 3**. It matched
 //!   `entry.controller.hash(` and missed BOTH `Some(announcement.controller)`
 //!   sites, because `announcement` is not a whitelisted receiver name. So the
 //!   recall gap is not hypothetical and not small: on the one population where
@@ -278,12 +278,12 @@
 //!   Direction: **fail-OPEN.** What is RECORDED of this blind spot is the UNION
 //!   of `BUCKET_A_DECLARED` (un-routable survivors — empty, phase 1
 //!   having routed all three) and `BUCKET_A_ROUTED`'s
-//!   pinned spellings, and **that union is this phase's ROUTING-PASS BOOKKEEPING
+//!   pinned spellings, and **that union is phase 1's ROUTING-PASS BOOKKEEPING
 //!   RESIDUE: the sites the pass happened to encounter and decide about. IT IS
 //!   NOT A CARDINALITY OF THIS BLIND SPOT, and no cardinality of this blind spot
 //!   may be inferred from it** — nor from how the union happens to SPLIT between
 //!   the two lists, which moves whenever a site routes. The class is strictly
-//!   larger — measured at the phase base, with its
+//!   larger — measured at phase 1's base, with its
 //!   bounds and their instruments, in
 //!   `bucket_a_is_empty_of_undeclared_members`'s rustdoc — and sizing it needs
 //!   the receiver's TYPE, which no key here can see. A phase 2 or phase 3 planner
@@ -797,8 +797,10 @@ const FIVE_K_CALLER_COMPOSED: &[(&str, &str, usize, &str)] = &[
 /// names the `FIVE_P_ROSTER` and 3c's re-adjudication obligation.
 ///
 /// **Direction, named rather than implied:** fail-CLOSED for the push spelling
-/// the charter assigns 3c, and fail-OPEN for a novel push spelling — a push
-/// assembled from a struct literal or a raw `kind` write is outside this arm,
+/// the charter assigns 3c, apart from the fixture roster's residuals (named in
+/// `no_undeclared_controllerless_push_authority`'s rustdoc), and fail-OPEN for a
+/// novel push spelling — a push assembled from a struct literal or a raw `kind`
+/// write is outside this arm,
 /// partially covered by the defining-module and writer keys and otherwise
 /// carried by the named residuals above. **The constructor landed in phase 3-ii-a
 /// under the spelling `PUSH_AUTHORITY_NEEDLES` already carried**, so the needle
@@ -809,7 +811,7 @@ const CONTROLLERLESS_PUSH_AUTHORITIES: &[(&str, &str)] = &[];
 /// fixtures, keyed (file, enclosing fn, declared occupancy count, reason). It is NOT the
 /// production roster: parent-charter 3c must not mistake it for
 /// `CONTROLLERLESS_PUSH_AUTHORITIES`. A row is honoured only at a line after the file's last
-/// `#[cfg(test)]` attribute. Its named fail-open residual is that line guard's: a non-test
+/// `#[cfg(test)]` attribute. The line guard's fail-open residual: a non-test
 /// item placed after a file's last `#[cfg(test)]` passes it, so a production occupancy there
 /// whose file and `fn` match a row is admitted as a fixture. It and the arm's other residuals
 /// are named in `no_undeclared_controllerless_push_authority`'s rustdoc.
@@ -857,11 +859,11 @@ const WRITER_KEY_TYPED_EXEMPT: &[(&str, usize, &str)] = &[(
 /// prose reason that has to survive a reader who disagrees. Each is a body of the
 /// accessor family or of the write authority, and that IDENTITY is the
 /// membership rule; `exempt_defining_module_bodies_hold_their_declared_occurrence_count`
-/// asserts each body's observed count against its declared one, so a second read
-/// slipped into an exempt body reds. **Stated as the rule and not as a cardinality:** an earlier
-/// draft read "exactly three", and phase 1 added a fourth reader to the family
-/// in the same change that routed the declared instruments, which is precisely
-/// how a count in this file goes stale.
+/// asserts each body's observed count against its declared one, so a second
+/// field-token occurrence slipped into an exempt body reds. **Stated as the rule
+/// and not as a cardinality:** an earlier draft read "exactly three", and phase 1
+/// added a fourth reader to the family in the same change that routed the
+/// declared instruments, which is precisely how a count in this file goes stale.
 const EXEMPT_DEFINING_MODULE: &[(&str, usize, &str)] = &[
     (
         "by_default_controller",
@@ -954,20 +956,21 @@ const BUCKET_A_ROUTED: &[(&str, &str, usize)] = &[
         1,
     ),
     // ROUTED IN PHASE 1, RESPELLED IN PHASE 3-ii-a. These three were
-    // `BUCKET_A_DECLARED` members at phase 1's base. Each is a destination whose
-    // declared behaviour requires the PAYLOAD because observing the `Option`
-    // destroys the instrument. Phase 1 routed them through a test-support reader
-    // that returned the seat itself; widening the field deleted that reader, and
-    // each is now spelled without it. The two `tactical_gate.rs` sites compare
-    // against a literal `Some(P0)`, which pins the assertion's left-hand side to
-    // `Some` and pins that side's payload, so the register's stated fail-open —
+    // `BUCKET_A_DECLARED` members before phase 1 routed them, each declared there
+    // because its obvious accessor spelling (folding the `Option`, or comparing
+    // two `Option` reads) destroys the instrument. Phase 1 routed them through a
+    // test-support reader that returned the seat itself; widening the field
+    // deleted that reader, and each is now spelled without it. The two
+    // `tactical_gate.rs` sites compare against a literal `Some(P0)`, which pins
+    // the assertion's left-hand side to `Some` and pins that side's payload, so
+    // the register's stated fail-open —
     // "replace it with a second `Option`-returning accessor call and `None ==
     // None` satisfies the assertion" — does not arise. The replica binds
     // `Some(payload)` from `by_default_controller()` and folds the payload, so the
     // digest fold still folds the payload. Keyed on the SPELLING and its measured
     // occupancy, never on a line. What this list exists to detect is DE-ROUTING —
     // a member that lost its accessor — and the spelling at its measured
-    // occupancy detects exactly that. The fold's own shape is pinned by the test
+    // occupancy detects that. The fold's own shape is pinned by the test
     // the site belongs to, whose assertion is a digest equality against
     // production.
     (
@@ -1296,7 +1299,7 @@ fn raw_write_occurrences(code_half: &str) -> usize {
     n
 }
 
-/// One occupancy of a controllerless-push constructor spelling in a walked file.
+/// One occupancy of a controllerless-push constructor spelling in a file's text.
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct PushOccupancy {
     /// Root-prefixed path, as the walk names it (`phase-ai/src/planner/mod.rs`).
@@ -1312,9 +1315,10 @@ struct PushOccupancy {
     last_cfg_test_line: Option<usize>,
 }
 
-/// EVERY occupancy of a controllerless-push constructor spelling in one file's
-/// text, production or test, each a `PushOccupancy` carrying what
-/// `push_occupancy_class` decides on.
+/// The occupancies of a controllerless-push constructor spelling in one file's
+/// text, production or test: one per line whose code half carries the spelling
+/// (a second call on the same line adds none), each a `PushOccupancy` carrying
+/// what `push_occupancy_class` decides on.
 ///
 /// AT MODULE SCOPE SO THE PLANTED ARM EXERCISES THE SAME DETECTOR, and that is a
 /// requirement rather than a tidiness: no production occupancy exists before
@@ -2103,8 +2107,8 @@ fn every_population_member_carries_a_classification() {
 
 /// Item 1: each `EXEMPT_DEFINING_MODULE` body holds exactly its declared count
 /// of field-token occurrences. The classification arm admits any occurrence
-/// inside an exempt body by NAME, so without this a second read slipped into an
-/// exempt body would be admitted silently.
+/// inside an exempt body by NAME, so without this a second field-token occurrence
+/// slipped into an exempt body would be admitted silently.
 #[test]
 fn exempt_defining_module_bodies_hold_their_declared_occurrence_count() {
     let src = std::fs::read_to_string(defining_module_file()).expect("read declaring file");
@@ -4109,15 +4113,16 @@ fn caller_composed_5k_rosters_still_match_the_tree() {
 /// in any walked `src` root must be a declared push authority
 /// (`CONTROLLERLESS_PUSH_AUTHORITIES`) or a rostered test fixture
 /// (`CONTROLLERLESS_FIXTURE_AUTHORITIES`), and each rostered fixture `fn` must
-/// hold exactly its declared count of occurrences.
+/// hold exactly its declared count of occupancies.
 ///
 /// No **production** occupancy exists before parent-charter 3c, so the arm's
 /// verdict on a production push is witnessed by planted input:
 /// `planted_inputs_discriminate_every_arm` runs the same
 /// `push_occupancies_in_source` detector and the same `push_occupancy_class`
-/// decision this arm runs, one plant per class, beside the rostered fixture the
-/// real walk finds. Without those plants a production push could red nowhere and
-/// the assertion below would pass with its predicate inverted. It reds in
+/// decision this arm runs, at least one plant per class, beside the rostered
+/// fixture the real walk finds. Without those plants nothing here would show that
+/// a production push reds, and the assertion below could pass with its predicate
+/// inverted. It reds in
 /// **parent-charter 3c itself**, at build/test time
 /// — which is the gap it exists to close, because the roster's own arms fire on
 /// roster GROWTH (phase 1 or phase 3) and never in 3c, leaving 3c with
@@ -4133,7 +4138,8 @@ fn caller_composed_5k_rosters_still_match_the_tree() {
 /// outside the needle, the existing novel-spelling residual. A test-only file
 /// with no `#[cfg(test)]` of its own (its module gated at its `mod` declaration
 /// in another file) has no line after one, so a fixture there is refused
-/// (fail-closed).
+/// (fail-closed). Occupancies are counted per line, so a second call added on a
+/// line that already holds one does not move a rostered `fn`'s count (fail-open).
 #[test]
 fn no_undeclared_controllerless_push_authority() {
     let census = walk_census();
@@ -4275,16 +4281,16 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 /// **WHAT THE SEVEN ARE, AND WHAT THEY ARE NOT.** This arm pins SEVEN: the
 /// routed occurrences plus the declarations, summed. **The SUM is what is
 /// pinned; the SPLIT is not, and must not be restated as a pair of figures** —
-/// at the phase base it was four routed and three declared, and phase 1 then
-/// routed all three declared instruments, making it seven routed and none
-/// declared with the sum unmoved; phase 3-ii-a respelled those three without
-/// moving the split. That is the pair of
-/// lists working as designed. That seven is the size of the phase's own
-/// ROUTING-PASS BOOKKEEPING — the sites the pass encountered in inline test
-/// modules and decided about — and it is **not** the cardinality of the class
-/// the sentence above describes. **Read as that cardinality, the seven is wrong
-/// about the MAGNITUDE and wrong about the ROOT** — a planner who sizes its own
-/// work from it under-reads both — and the measurements below are what say so:
+/// before phase 1's routing round it was four routed and three declared, and
+/// phase 1 then routed all three declared instruments, making it seven routed
+/// and none declared with the sum unmoved; phase 3-ii-a respelled those three
+/// without moving the split. That is the pair of lists working as designed.
+/// That seven is the size of phase 1's own ROUTING-PASS BOOKKEEPING — the sites
+/// the pass encountered in inline test modules and decided about — and it is
+/// **not** the cardinality of the class the sentence above describes. **Read as
+/// that cardinality, the seven is wrong about the MAGNITUDE and wrong about the
+/// ROOT** — a planner who sizes its own work from it under-reads both — and the
+/// measurements below are what say so:
 ///
 /// * Narrowed to the governed field by THIS CENSUS'S OWN receiver rule — the
 ///   `entry`/`top`/`stack_entry` whitelist plus `raw_write_occurrences`'s
@@ -4296,10 +4302,11 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   never by that function.) So narrowed, the class
 ///   held **28** members at phase 1's base — **12 of them in `engine/src`**,
 ///   16 in `phase-ai/src` — so the root is wrong too, not only the count: this is
-///   not a `phase-ai`-only class. At phase 1's candidate the same rule finds **1**.
+///   not a `phase-ai`-only class. At a phase-1 candidate the same rule finds
+///   **1**.
 /// * That 28 is itself a **LOWER BOUND**, and the demonstration is this bucket's
-///   own membership at the phase BASE: the receiver rule found only ONE of the
-///   three coordinates `BUCKET_A_DECLARED` held there, missing both
+///   own membership: the receiver rule found only ONE of the three coordinates
+///   `BUCKET_A_DECLARED` held before phase 1 routed them, missing both
 ///   `Some(announcement.controller)` sites because `announcement` is not a
 ///   whitelisted receiver name. Recall **1 of 3** against a known population —
 ///   which is the header's "receiver-spelling recall is not measured" residual,
@@ -4307,12 +4314,12 @@ fn every_line_keyed_coordinate_still_matches_its_reason() {
 ///   when the register empties:** phase 1 has since routed all three, but a
 ///   recall figure is a property of the RULE against a known population, not of
 ///   the list that named it.
-/// * Receiver-agnostic, the field token occupies **1341** such lines at phase 1's base
-///   and **1308** at phase 1's candidate. The true governed subset lies between that
-///   and the 28, and NO instrument in this file resolves it — deciding it needs
-///   the receiver's TYPE, which is precisely why the header considered and
-///   refused a fourth field-token key (bare-token dominance by receivers this run
-///   does not touch).
+/// * Receiver-agnostic, the field token occupies **1341** such lines at phase 1's
+///   base and **1308** at a phase-1 candidate. The true governed subset lies
+///   between that and the 28, and NO instrument in this file resolves it —
+///   deciding it needs the receiver's TYPE, which is precisely why the header
+///   considered and refused a fourth field-token key (bare-token dominance by
+///   receivers this run does not touch).
 ///
 /// So: this arm holds BOTH halves of the union — the routed spellings at their
 /// measured occupancies and the declarations' count — because "declare all
@@ -5322,9 +5329,9 @@ fn planted_inputs_discriminate_every_arm() {
     // lands the first production push, and `CONTROLLERLESS_PUSH_AUTHORITIES` is
     // empty — so the real walk gives `no_undeclared_controllerless_push_authority`
     // the rostered planner fixture and nothing it must red, and without this plant
-    // the arm WOULD PASS WITH ITS PREDICATE INVERTED on a production push. It is
-    // one of the planted inputs that arm's rustdoc names; the fixture-roster
-    // plants are the others. The needle is assembled at runtime so the census
+    // an arm whose predicate were INVERTED for a production push would still pass.
+    // It is one of the plants in this test that the arm's rustdoc points to; the
+    // fixture-roster plants are the others. The needle is assembled at runtime so the census
     // cannot count this file's own text.
     let push_needle = format!("StackEntry{}combat_damage(", "::");
     let planted_push = format!("    let e = {push_needle}id, PlayerId(0));\n");
@@ -5371,7 +5378,7 @@ fn planted_inputs_discriminate_every_arm() {
         "the declaration is keyed on the occupancy's OWN file"
     );
 
-    // ---- F5, THE FIXTURE ROSTER'S GUARDS, over the same detector and decision.
+    // ---- F5, THE FIXTURE ROSTER'S GUARDS, over the same functions the arm runs.
     // Guard 1 is the file + enclosing `fn` key, guard 2 the line after the file's
     // LAST `#[cfg(test)]`, guard 3 the rostered `fn`'s declared occupancy count.
     const PLANTED_FIXTURES: &[(&str, &str, usize, &str)] = &[(
@@ -5446,7 +5453,7 @@ fn planted_inputs_discriminate_every_arm() {
             observed: 2,
             declared: 1,
         }],
-        "guard 3: a rostered `fn` holding a second call reds"
+        "guard 3: a rostered `fn` holding a second call on its own line reds"
     );
     // Guard 3's paired positive: the declared count passes.
     assert_eq!(

@@ -1,7 +1,7 @@
 //! An absent by-default controller (CR 112.2, CR 113.8) on a stack entry:
 //! `StackEntry::combat_damage` is the constructor that writes it, and the
 //! entry's wire form, its decode, a whole-state round trip and the resolution
-//! fence's capture each keep it apart from every seat.
+//! fence's capture each keep it absent rather than turning it into a seat.
 
 use engine::types::ability::{Effect, ResolvedAbility};
 use engine::types::game_state::{
@@ -15,8 +15,8 @@ use serde_json::{json, Value};
 const P0: PlayerId = PlayerId(0);
 const P1: PlayerId = PlayerId(1);
 
-/// The seat inside every controlled entry's `ResolvedAbility`, held fixed so
-/// the entry's own seat is the only seat that varies between entries.
+/// The seat inside every controlled entry's `ResolvedAbility`, a constant that
+/// does not follow the entry's own `controller` argument.
 const ABILITY_SEAT: PlayerId = PlayerId(0);
 
 /// A controlled ACTIVATED-ability entry: CR 113.8 gives it a controller.

@@ -815,15 +815,42 @@ const CONTROLLERLESS_PUSH_AUTHORITIES: &[(&str, &str)] = &[];
 /// item placed after a file's last `#[cfg(test)]` passes it, so a production occupancy there
 /// whose file and `fn` match a row is admitted as a fixture. It and the arm's other residuals
 /// are named in `no_undeclared_controllerless_push_authority`'s rustdoc.
-const CONTROLLERLESS_FIXTURE_AUTHORITIES: &[(&str, &str, usize, &str)] = &[(
-    "phase-ai/src/planner/mod.rs",
-    "controllerless_entry",
-    1,
-    "The planner's controllerless fixture, inside its file-end test module: the \
-     transposition-key tests need a stack entry with no by-default controller to show that \
-     the key's absent arm separates absence from every seat byte, and the constructor is the \
-     authority that builds one.",
-)];
+const CONTROLLERLESS_FIXTURE_AUTHORITIES: &[(&str, &str, usize, &str)] = &[
+    (
+        "phase-ai/src/planner/mod.rs",
+        "controllerless_entry",
+        1,
+        "The planner's controllerless fixture, inside its file-end test module: the \
+         transposition-key tests need a stack entry with no by-default controller to show \
+         that the key's absent arm separates absence from every seat byte, and the \
+         constructor is the authority that builds one.",
+    ),
+    (
+        "manabrew-compat/src/lib.rs",
+        "build_stack_encodes_a_controllerless_entry_as_the_empty_default",
+        1,
+        "The manabrew stack encode's controllerless fixture, inside its file-end test module: \
+         the test asserts the `controller_id` `build_stack` writes for a stack entry with no \
+         by-default controller, and the constructor is the authority that builds one.",
+    ),
+    (
+        "phase-llm/src/game_decision.rs",
+        "fingerprint_shows_an_absent_controller_beside_a_present_one",
+        1,
+        "The LLM decision fingerprint's controllerless fixture, inside its file-end test \
+         module: the test asserts the part `stack_entry_fingerprint_part` writes for a stack \
+         entry with no by-default controller, and the constructor is the authority that \
+         builds one.",
+    ),
+    (
+        "phase-llm/src/render/game.rs",
+        "stack_render_labels_a_controllerless_entry",
+        1,
+        "The LLM board render's controllerless fixture, inside its file-end test module: the \
+         test asserts the line `push_stack` writes for a stack entry with no by-default \
+         controller, and the constructor is the authority that builds one.",
+    ),
+];
 
 /// The constructor spellings arm 6 is keyed on. See the note above on why this
 /// list, not a construction-position discriminator, is phase 1's instrument.
@@ -4120,7 +4147,7 @@ fn caller_composed_5k_rosters_still_match_the_tree() {
 /// `planted_inputs_discriminate_every_arm` runs the same
 /// `push_occupancies_in_source` detector and the same `push_occupancy_class`
 /// decision this arm runs, at least one plant per class, beside the rostered
-/// fixture the real walk finds. Without those plants nothing here would show that
+/// fixtures the real walk finds. Without those plants nothing here would show that
 /// a production push reds, and the assertion below could pass with its predicate
 /// inverted. It reds in
 /// **parent-charter 3c itself**, at build/test time
@@ -5328,7 +5355,7 @@ fn planted_inputs_discriminate_every_arm() {
     // No production occupancy of the constructor exists before parent-charter 3c
     // lands the first production push, and `CONTROLLERLESS_PUSH_AUTHORITIES` is
     // empty — so the real walk gives `no_undeclared_controllerless_push_authority`
-    // the rostered planner fixture and nothing it must red, and without this plant
+    // the rostered test fixtures and nothing it must red, and without this plant
     // an arm whose predicate were INVERTED for a production push would still pass.
     // It is one of the plants in this test that the arm's rustdoc points to; the
     // fixture-roster plants are the others. The needle is assembled at runtime so the census

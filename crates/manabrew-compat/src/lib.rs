@@ -3621,10 +3621,8 @@ fn build_stack(state: &GameState, derived: &DerivedViews) -> Vec<StackObjectDto>
             // the intervening lines is stated: the hoist itself moved it.
             let controller_id = match entry.by_default_controller() {
                 Some(seat) => encode_player_id(seat),
-                // DEFERRED(phase 3-ii): unreachable at this phase —
-                // `by_default_controller()` returns `Some(_)` unconditionally while
-                // `StackEntry.controller` is a bare `PlayerId`; the first board that
-                // can reach this arm is phase 3-ii's.
+                // An entry with no by-default controller. Asserted by
+                // `build_stack_encodes_a_controllerless_entry_as_the_empty_default`.
                 None => ABSENT_CONTROLLER_ID.to_string(),
             };
             StackObjectDto {
@@ -9531,11 +9529,12 @@ mod tests {
     ///
     /// REACH, STATED EXACTLY: this pins the CONSTANT'S VALUE and the present
     /// arm's encoding. It does NOT pin that the encode still consumes the
-    /// constant on the absent arm — that board does not exist until phase 3-ii,
-    /// so the absent arm's BEHAVIOURAL assertion is DEFERRED(phase 3-ii).
-    /// `ABSENT_CONTROLLER_ID` is file-private, so an unused-const warning is
-    /// what catches its consumer disappearing, and `cargo clippy -D warnings`
-    /// is what runs that warning.
+    /// constant on the absent arm. The absent arm's behavioural assertion is
+    /// `build_stack_encodes_a_controllerless_entry_as_the_empty_default`,
+    /// which reds if the arm's output stops equalling the constant's value.
+    /// `ABSENT_CONTROLLER_ID` is file-private, so an unused-const warning in a
+    /// build without tests is what catches its consumer disappearing, and
+    /// `cargo clippy -D warnings` is what runs that warning.
     #[test]
     fn absent_controller_id_is_the_empty_protocol_default_and_no_seat_encodes_to_it() {
         // D-ABSENT-PROPERTY, satisfied BY EMPTINESS rather than by a non-digit
@@ -9612,5 +9611,50 @@ mod tests {
                 "no seat may encode to the absent default"
             );
         }
+    }
+
+    /// V-MANABREW: on one stack, `build_stack` encodes a controlled entry's seat
+    /// and gives an entry with no by-default controller (built by
+    /// `StackEntry::combat_damage`) `ABSENT_CONTROLLER_ID`.
+    #[test]
+    fn build_stack_encodes_a_controllerless_entry_as_the_empty_default() {
+        use engine::types::game_state::CombatDamageSubStep;
+
+        let mut state = GameState::new_two_player(42);
+        let source = ObjectId(7);
+        state.stack.push_back(StackEntry::new(
+            ObjectId(6),
+            source,
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
+                source_id: source,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::NoOp,
+                    Vec::new(),
+                    source,
+                    PlayerId(1),
+                )),
+            },
+        ));
+        state.stack.push_back(StackEntry::combat_damage(
+            ObjectId(8),
+            ObjectId(9),
+            CombatDamageSubStep::Regular,
+            Vec::new(),
+        ));
+        let rows = build_stack(&state, &DerivedViews::default());
+        let [controlled, controllerless] = rows.as_slice() else {
+            panic!("reach: the encode must emit both stack rows");
+        };
+        assert_eq!(
+            controlled.controller_id,
+            encode_player_id(PlayerId(1)),
+            "reach guard: a controlled entry on the same stack encodes its seat"
+        );
+        assert_eq!(
+            controllerless.controller_id, ABSENT_CONTROLLER_ID,
+            "an entry with no by-default controller encodes as the protocol's \
+             empty default"
+        );
     }
 }

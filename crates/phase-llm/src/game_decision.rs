@@ -10,7 +10,7 @@ use engine::ai_support::AiDecisionContract;
 use engine::database::CardDatabase;
 use engine::game::visibility::filter_state_for_viewer;
 use engine::types::actions::GameAction;
-use engine::types::game_state::{GameState, ABSENT_CONTROLLER_FINGERPRINT};
+use engine::types::game_state::{GameState, StackEntry, ABSENT_CONTROLLER_FINGERPRINT};
 use engine::types::log::GameLogEntry;
 use engine::types::player::PlayerId;
 use phase_ai::config::AiDifficulty;
@@ -169,25 +169,7 @@ pub fn information_fingerprint(state: &GameState, contract: &AiDecisionContract)
     }
 
     for entry in &visible.stack {
-        // CTRL read 3 | absence=n/a | → an LLM decision FINGERPRINT prompt
-        // string, a representation surface that must SHOW absence rather than
-        // decide with it — it shows what the state IS and may not invent a
-        // seat; widened in phase 3-i, which names this file in its
-        // own scope rule for discoverability.
-        let controller_token = match entry.by_default_controller() {
-            Some(seat) => seat.0.to_string(),
-            // DEFERRED(phase 3-ii): unreachable at this phase —
-            // `by_default_controller()` returns `Some(_)` unconditionally while
-            // `StackEntry.controller` is a bare `PlayerId`; the first board that
-            // can reach this arm is phase 3-ii's. Deliberately NOT
-            // `ABSENT_CONTROLLER_LABEL`: this is a `:`-delimited memo-key VALUE,
-            // so the token must carry no space and no `:`.
-            None => ABSENT_CONTROLLER_FINGERPRINT.to_string(),
-        };
-        parts.push(format!(
-            "stack:{}:src={}:ctrl={}",
-            entry.id.0, entry.source_id.0, controller_token
-        ));
+        parts.push(stack_entry_fingerprint_part(entry));
     }
 
     if let Some(combat) = visible.combat.as_ref() {
@@ -228,6 +210,29 @@ pub fn information_fingerprint(state: &GameState, contract: &AiDecisionContract)
     }
 
     fingerprint_of(parts.iter().map(String::as_str))
+}
+
+/// One stack entry's part of [`information_fingerprint`]: the entry's id, its
+/// source's id, and its by-default controller's seat number, or
+/// [`ABSENT_CONTROLLER_FINGERPRINT`] for an entry with none.
+fn stack_entry_fingerprint_part(entry: &StackEntry) -> String {
+    // CTRL read 3 | absence=n/a | → an LLM decision FINGERPRINT prompt
+    // string, a representation surface that must SHOW absence rather than
+    // decide with it — it shows what the state IS and may not invent a
+    // seat; widened in phase 3-i, which names this file in its
+    // own scope rule for discoverability.
+    let controller_token = match entry.by_default_controller() {
+        Some(seat) => seat.0.to_string(),
+        // An entry with no by-default controller. Deliberately NOT
+        // `ABSENT_CONTROLLER_LABEL`: this is a `:`-delimited memo-key VALUE,
+        // so the token must carry no space and no `:`. Asserted by
+        // `fingerprint_shows_an_absent_controller_beside_a_present_one`.
+        None => ABSENT_CONTROLLER_FINGERPRINT.to_string(),
+    };
+    format!(
+        "stack:{}:src={}:ctrl={}",
+        entry.id.0, entry.source_id.0, controller_token
+    )
 }
 
 /// Engine-owned memory of prior LLM decisions.
@@ -1789,13 +1794,15 @@ mod tests {
     /// properties asserted over the PRODUCTION constant, with the production
     /// fingerprint as the paired positive.
     ///
-    /// REACH, STATED EXACTLY: this pins the CONSTANT'S VALUE and the present
-    /// arm's byte-identity. It does NOT pin that the fingerprint still consumes
-    /// the constant — `ABSENT_CONTROLLER_FINGERPRINT` is `pub`, so no dead-code
-    /// diagnostic fires if it stops being consumed. The absent arm's
-    /// BEHAVIOURAL assertion, including the two-entries-one-stack collision
-    /// hostile, is DEFERRED(phase 3-ii): no board reachable here can carry a
-    /// controllerless stack entry.
+    /// REACH, STATED EXACTLY: this pins the CONSTANT'S VALUE, and that an
+    /// entry's controller reaches the fingerprint. It does NOT pin that the
+    /// fingerprint still consumes the constant — `ABSENT_CONTROLLER_FINGERPRINT`
+    /// is `pub`, so no dead-code diagnostic fires if it stops being consumed.
+    /// The absent arm's behavioural assertion, the two-entries-one-stack hostile
+    /// and the present arm's byte-identity are
+    /// `fingerprint_shows_an_absent_controller_beside_a_present_one`. Its text
+    /// leg reds if the absent token stops equalling the constant's value,
+    /// though not if the arm writes a literal equal to it.
     #[test]
     fn absent_controller_fingerprint_is_delimiter_safe_and_no_seat_renders_it() {
         // D-ABSENT-PROPERTY over the production constant: not an element of
@@ -1829,13 +1836,14 @@ mod tests {
         // PAIRED POSITIVE, through the PRODUCTION fingerprint.
         //
         // `information_fingerprint` returns an FNV-1a HASH of the parts, not the
-        // joined parts themselves, so a substring assertion on `:ctrl=` is not
-        // available and the reach has to be shown DIFFERENTIALLY: two boards
-        // differing ONLY in the stack entry's controller must fingerprint
-        // differently. That is what proves the `:ctrl=` field is live in the
-        // memo value at all — if the widened read were dropped on the floor, or
-        // if both seats rendered one token, these two would COLLIDE and a
-        // standing pass taken for one seat would be reused for the other.
+        // joined parts themselves, so this test shows the reach DIFFERENTIALLY:
+        // two boards differing ONLY in the stack entry's controller must
+        // fingerprint differently. That is what proves the `:ctrl=` field is live
+        // in the memo value at all — if the widened read were dropped on the
+        // floor, or if both seats rendered one token, these two would COLLIDE and
+        // a standing pass taken for one seat would be reused for the other. The
+        // part's own text is asserted on `stack_entry_fingerprint_part` by
+        // `fingerprint_shows_an_absent_controller_beside_a_present_one`.
         // THE CONTROLLER COMPARISON VARIES EXACTLY ONE FIELD, BY CONSTRUCTION.
         // The inner `ResolvedAbility` also carries a `controller` (4th parameter
         // of `ResolvedAbility::new`), so it is pinned to a FIXED seat here and
@@ -1910,6 +1918,110 @@ mod tests {
             fingerprint_of_board(&board_with(PlayerId(0), ObjectId(7))),
             "two stacks differing ONLY in the entry's controller must not share a \
              fingerprint: the controller must reach the memo value"
+        );
+    }
+
+    /// V-LLM-FP. Text leg, on `stack_entry_fingerprint_part`: an entry with no
+    /// by-default controller (built by `StackEntry::combat_damage`) has the part
+    /// `stack:<id>:src=<source>:ctrl=` followed by exactly
+    /// `ABSENT_CONTROLLER_FINGERPRINT`, and a controlled entry's part is the
+    /// literal `information_fingerprint` wrote for it before the part was
+    /// extracted. Two entries, one stack: their `ctrl=` fields differ. Public
+    /// leg: that stack fingerprints differently from the same stack with its
+    /// second entry replaced by a controlled entry with the same id and source,
+    /// controlled by the first entry's seat, under one contract.
+    /// On these two boards, which hold no objects, and under this one contract
+    /// (`PassPriority`, whose option line names no object), the stack reaches
+    /// the hash only through each entry's part, and a part carries only id,
+    /// source and controller, so the difference is the controller's.
+    #[test]
+    fn fingerprint_shows_an_absent_controller_beside_a_present_one() {
+        use engine::types::ability::{Effect, ResolvedAbility};
+        use engine::types::game_state::{CombatDamageSubStep, StackEntryKind};
+
+        // The seat inside every controlled entry's `ResolvedAbility`, fixed so
+        // it does not follow the entry's own controller.
+        const ABILITY_SEAT: PlayerId = PlayerId(0);
+        let controlled = |id: ObjectId, source: ObjectId, seat: PlayerId| {
+            StackEntry::new(
+                id,
+                source,
+                seat,
+                StackEntryKind::ActivatedAbility {
+                    source_id: source,
+                    ability: Box::new(ResolvedAbility::new(
+                        Effect::NoOp,
+                        Vec::new(),
+                        source,
+                        ABILITY_SEAT,
+                    )),
+                },
+            )
+        };
+        let ctrl_field = |entry: &StackEntry| {
+            let part = stack_entry_fingerprint_part(entry);
+            let (_, field) = part
+                .rsplit_once(":ctrl=")
+                .expect("every stack part ends in a `ctrl=` field");
+            field.to_string()
+        };
+        let absent = StackEntry::combat_damage(
+            ObjectId(8),
+            ObjectId(9),
+            CombatDamageSubStep::Regular,
+            Vec::new(),
+        );
+
+        // Text leg.
+        let absent_part = stack_entry_fingerprint_part(&absent);
+        assert_eq!(
+            absent_part.strip_prefix("stack:8:src=9:ctrl="),
+            Some(ABSENT_CONTROLLER_FINGERPRINT),
+            "an entry with no by-default controller must end its part in exactly \
+             the absence token, got {absent_part:?}"
+        );
+        assert_eq!(
+            stack_entry_fingerprint_part(&controlled(ObjectId(6), ObjectId(7), PlayerId(1))),
+            "stack:6:src=7:ctrl=1",
+            "reach guard: a controlled entry's part must be the bytes the \
+             fingerprint wrote before the extraction"
+        );
+
+        // Two entries, one stack. Compare the `ctrl=` fields, not the parts: the
+        // parts differ in their ids whatever `ctrl=` says.
+        let mut mixed = GameState::new(FormatConfig::modern(), 2, 1);
+        mixed
+            .stack
+            .push_back(controlled(ObjectId(6), ObjectId(7), PlayerId(1)));
+        mixed.stack.push_back(absent);
+        let fields: Vec<String> = mixed.stack.iter().map(ctrl_field).collect();
+        assert_eq!(fields.len(), 2, "reach: both entries must be on the stack");
+        assert_ne!(
+            fields[0], fields[1],
+            "a controlled and a controllerless entry on one stack must not share a \
+             `ctrl=` field"
+        );
+
+        // Public leg.
+        let fixed_contract = contract(vec![GameAction::PassPriority]);
+        let mut all_controlled = GameState::new(FormatConfig::modern(), 2, 1);
+        all_controlled
+            .stack
+            .push_back(controlled(ObjectId(6), ObjectId(7), PlayerId(1)));
+        all_controlled
+            .stack
+            .push_back(controlled(ObjectId(8), ObjectId(9), PlayerId(1)));
+        assert_eq!(
+            information_fingerprint(&mixed, &fixed_contract),
+            information_fingerprint(&mixed, &fixed_contract),
+            "the fingerprint must be deterministic for one board"
+        );
+        assert_ne!(
+            information_fingerprint(&mixed, &fixed_contract),
+            information_fingerprint(&all_controlled, &fixed_contract),
+            "a stack whose second entry has no controller and the same stack with \
+             that entry controlled by the first entry's seat must not share a \
+             fingerprint"
         );
     }
 }

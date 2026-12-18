@@ -4579,13 +4579,13 @@ impl GameSnapshot {
                 // standing-class addition at phase 3's scope-freeze.
                 let controller_phrase = match entry.by_default_controller() {
                     Some(seat) => format!("by P{}", seat.0),
-                    // DEFERRED(phase 3-ii): unreachable at this phase —
-                    // `by_default_controller()` returns `Some(_)` unconditionally
-                    // while `StackEntry.controller` is a bare `PlayerId`; the first
-                    // board that can reach this arm is phase 3-ii's. The whole
-                    // parenthetical is replaced rather than just the digit slot:
-                    // `"Bolt (by P)"` would assert a by-relationship that does not
-                    // exist and read as a truncation bug.
+                    // An entry with no by-default controller. The label is the
+                    // whole phrase inside the parentheses, not a value in the
+                    // seat-digit slot: `"Bolt (by P)"` would assert a
+                    // by-relationship that does not exist and read as a
+                    // truncation bug. Asserted by
+                    // `scenario_snapshot_labels_a_controllerless_entry`, in the
+                    // integration module `stack_entry_controller_absence_spellings`.
                     None => ABSENT_CONTROLLER_LABEL.to_string(),
                 };
                 StackSnapshot {
@@ -6965,11 +6965,12 @@ mod tests {
     /// REACH, STATED EXACTLY: the property assertion pins the CONSTANT'S VALUE
     /// and nothing more. It does NOT pin that any render still consumes the
     /// constant — `ABSENT_CONTROLLER_LABEL` is `pub`, so no dead-code
-    /// diagnostic fires if a render stops consuming it. The CONSUMPTION
-    /// assertion and the absent arm's BEHAVIOURAL assertion are both
-    /// DEFERRED(phase 3-ii): `by_default_controller()` is total while
-    /// `StackEntry.controller` is a bare `PlayerId`, so no board reachable here
-    /// can render the absent arm at all.
+    /// diagnostic fires if a render stops consuming it. For the scenario
+    /// snapshot's render, the absent arm's behavioural assertion is
+    /// `scenario_snapshot_labels_a_controllerless_entry`, in the integration
+    /// module `stack_entry_controller_absence_spellings`. That test reds if the
+    /// arm's output stops equalling the constant's value, though not if the arm
+    /// writes a literal equal to it.
     #[test]
     fn scenario_stack_render_shows_a_seat_and_the_absence_label_is_not_one() {
         // The property: `ABSENT_CONTROLLER_LABEL` is not an element of

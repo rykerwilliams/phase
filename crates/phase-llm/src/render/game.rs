@@ -158,14 +158,13 @@ fn push_stack(out: &mut String, state: &GameState, viewer: PlayerId) {
         // which `ABSENT_CONTROLLER_LABEL` is in neither of.
         let controller_phrase = match entry.by_default_controller() {
             Some(seat) => format!("controlled by {}", seat_label(seat, viewer)),
-            // DEFERRED(phase 3-ii): unreachable at this phase —
-            // `by_default_controller()` returns `Some(_)` unconditionally while
-            // `StackEntry.controller` is a bare `PlayerId`; the first board that
-            // can reach this arm is phase 3-ii's. The whole parenthetical is
-            // replaced rather than just the seat slot, mirroring the sibling
-            // render in `game/scenario.rs`: `"(controlled by no controller)"`
-            // would assert a controlled-by relationship this very arm exists to
-            // deny, on the one surface whose consumer is a language model.
+            // An entry with no by-default controller. The label is the whole
+            // phrase inside the parentheses rather than a value in the seat
+            // slot, as in the sibling render in `game/scenario.rs`:
+            // `"(controlled by no controller)"` would assert a controlled-by
+            // relationship this very arm exists to deny, on the one surface
+            // whose consumer is a language model. Asserted by
+            // `stack_render_labels_a_controllerless_entry`.
             None => ABSENT_CONTROLLER_LABEL.to_string(),
         };
         out.push_str(&format!(
@@ -897,8 +896,9 @@ mod tests {
     /// arm's render. It does NOT pin that this render still consumes the
     /// constant — `ABSENT_CONTROLLER_LABEL` is `pub`, so no dead-code
     /// diagnostic fires if it stops being consumed. The absent arm's
-    /// BEHAVIOURAL assertion is DEFERRED(phase 3-ii), which is the first phase
-    /// on which a board can carry a controllerless stack entry.
+    /// behavioural assertion is `stack_render_labels_a_controllerless_entry`,
+    /// which reds if the arm's output stops equalling the constant's value,
+    /// though not if the arm writes a literal equal to it.
     #[test]
     fn stack_render_labels_a_present_seat_and_the_absence_label_is_not_in_seat_labels_image() {
         // D-ABSENT-PROPERTY over the production constant: not an element of
@@ -960,6 +960,56 @@ mod tests {
         assert!(
             !out.contains(ABSENT_CONTROLLER_LABEL),
             "a present controller must not render the absence label, got {out:?}"
+        );
+    }
+
+    /// V-LLM-RENDER: on one stack, an entry with no by-default controller (built
+    /// by `StackEntry::combat_damage`) is labelled with `ABSENT_CONTROLLER_LABEL`
+    /// as the whole phrase inside its parentheses, and a controlled entry is
+    /// labelled with its seat.
+    #[test]
+    fn stack_render_labels_a_controllerless_entry() {
+        use engine::types::ability::{Effect, ResolvedAbility};
+        use engine::types::game_state::{CombatDamageSubStep, StackEntry, StackEntryKind};
+
+        let mut state = GameState::new_two_player(42);
+        let source = ObjectId(7);
+        state.stack.push_back(StackEntry::new(
+            ObjectId(6),
+            source,
+            PlayerId(1),
+            StackEntryKind::ActivatedAbility {
+                source_id: source,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::NoOp,
+                    Vec::new(),
+                    source,
+                    PlayerId(1),
+                )),
+            },
+        ));
+        state.stack.push_back(StackEntry::combat_damage(
+            ObjectId(8),
+            ObjectId(9),
+            CombatDamageSubStep::Regular,
+            Vec::new(),
+        ));
+        let mut out = String::new();
+        push_stack(&mut out, &state, PlayerId(0));
+        // The top of the stack is listed first, so the entry pushed last is line
+        // 1. No object row exists under any of these ids, so both are `unknown`.
+        assert!(
+            out.contains(&format!("\n1. unknown ({ABSENT_CONTROLLER_LABEL})\n")),
+            "an entry with no by-default controller must be labelled with the \
+             absence label alone, got {out:?}"
+        );
+        assert!(
+            out.contains(&format!(
+                "\n2. unknown (controlled by {})\n",
+                seat_label(PlayerId(1), PlayerId(0))
+            )),
+            "reach guard: a controlled entry on the same stack must be labelled \
+             with its seat, got {out:?}"
         );
     }
 }

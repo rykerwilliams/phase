@@ -912,9 +912,10 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
         return Some(obj.controller);
     }
     // CR 109.4 + CR 601.2a + CR 608.2h: an object that is live on the stack is
-    // in the zone it was expected to be in, so it uses its current controller
-    // (the spell's caster, or a stack ability's controller) — never a stale
-    // battlefield snapshot left in the LKI cache by an earlier incarnation.
+    // answered by `stack_object_controller`: its object row's controller under
+    // its id, in whatever zone that row is, else its entry's by-default
+    // controller — never a record from the LKI cache, which this rung returns
+    // before reading. That answer is `None` for an entry with neither.
     // Matched by the stack object's OWN id (`entry.id`): a spell's entry id is
     // its object id, and a targeted ability is recorded by its entry id. An
     // entry whose `source_id` names this object is a different object — an
@@ -926,12 +927,12 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
         //
         // MEANING OBLIGATION, with the subject class the `None` is indexed to
         // NAMED, which is what this disposition requires: that `None` means "no
-        // last-known controller is recorded for this object IN ANY ZONE" — the
-        // meaning borne by the tail rung's `None`, which is the only `None` this
-        // function can produce at this base (WHAT THE DELEGATION LEAVES BEHIND,
-        // below, states what the routed rung's `None` would mean instead and why
-        // it cannot arrive). So the class of things it answers for is OBJECTS
-        // ANYWHERE, including objects off the battlefield and off the stack.
+        // controller is known for this object", and the class of things it
+        // answers for is OBJECTS ANYWHERE, including objects off the battlefield
+        // and off the stack. Two rungs produce it: this one, for a stack entry
+        // with no object row under its id and no by-default controller, and
+        // the tail rung, for an object with no last-known record and no object
+        // row.
         // That subject class LEAVES the governed field's class
         // (a stack entry's controller), so the NARROWER, QUALIFIED form of the
         // meaning sentence is UNAVAILABLE here and is deliberately not written —
@@ -950,11 +951,10 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
         // destination's own name to JOIN the reader key, and
         // `last_known_permanent_controller` is not in it. Its named inner
         // authority IS (`stack_object_controller(`), which is what makes this
-        // site pass legitimately rather than by exception.
-        //
-        // DEFERRED(phase 2): limb (i)'s STANDING enforcement. Privacy makes any
-        // NEW governed-field read in this body a reader-key member there; phase 1
-        // establishes soleness by MEASUREMENT, not by a standing detector.
+        // site pass legitimately rather than by exception. Limb (i)'s standing
+        // enforcement is the field's privacy, which phase 2 landed: a new read
+        // of the field in this body has to go through `by_default_controller`,
+        // which makes it a reader-key member that must carry its own tag.
         //
         // WHAT THE DELEGATION LEAVES BEHIND, STATED BECAUSE A RE-EXPORT IS
         // EASILY READ AS A FALLBACK CHAIN AND THE TWO ARE DIFFERENT. This rung
@@ -962,21 +962,18 @@ pub(crate) fn last_known_permanent_controller(state: &GameState, id: ObjectId) -
         // RE-EXPORTS it for an object found on the stack. So a `None` arriving
         // from that authority is returned straight out of this function — the
         // `lki_cache` rung and the live-row rung, both stated after this
-        // `if let`, are NOT consulted on that path, and such a `None` would
-        // therefore NOT carry the in-any-zone exhaustion the meaning sentence
-        // above states. Only the tail rung's `None` carries it.
-        // CANNOT ARRIVE AT THIS BASE, and the ground is this phase's identity
-        // warrant rather than anything local to this body: the inner authority's
-        // own absence arm IS the by-default controller read on `StackEntry`,
-        // which is total while that field is `PlayerId`, so the authority answers
-        // for every entry it is handed and this rung cannot return `None` at all.
-        // Which is exactly why the behavioural choice is NOT made here.
-        // DEFERRED(phase 3): whether an entry carrying no controller should
-        // SHORT-CIRCUIT — what this rung does, unobservably, today — or FALL
-        // THROUGH to the `lki_cache` rung as an object off the stack does. Phase
-        // 3 widens the field and so is the first phase at which that branch is
-        // expressible at all; deciding it before then would be a behaviour change
-        // in a phase whose whole claim is behavioural identity.
+        // `if let`, are NOT consulted on that path.
+        //
+        // THE DECISION (phase 3-ii-b): this rung SHORT-CIRCUITS. The inner
+        // authority answers `None` only for an entry with no object row under
+        // its id and no by-default controller. The one constructor that builds
+        // such an entry builds a combat-damage object. No card represents it
+        // (the constructor takes none and its kind carries no card id; CR 108.2
+        // says what "card" means), and it was never in another zone. A
+        // `lki_cache` record is captured as an object leaves a zone, so a
+        // record under this entry's id was left by a different object
+        // (CR 400.7), and falling through to it would name that object's
+        // controller for this one.
         return stack_object_controller(state, entry);
     }
     // CR 608.2h: off the battlefield and off the stack — last known
@@ -1019,7 +1016,11 @@ pub(crate) fn incarnation_controller(
 /// "its controller" / "that creature's controller" relative to a previously
 /// chosen target. Returns the player target directly, or the controller of an
 /// object target (CR 109.4 — controller of an object), in target-list order.
-/// Returns `None` if the ability has no targets.
+/// An object target that `last_known_permanent_controller` answers `None` for
+/// — a stack object with no controller among them — is passed over for the
+/// next target. When no target answers, the controller recorded in
+/// `effect_context_object` answers, and the result is `None` when that is
+/// absent too.
 pub fn parent_target_controller(ability: &ResolvedAbility, state: &GameState) -> Option<PlayerId> {
     if let Some(player) = ability.targets.iter().find_map(|t| match t {
         // CR 608.2h (issue #1582): If the parent target has left the

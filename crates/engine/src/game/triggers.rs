@@ -795,18 +795,30 @@ impl TriggerCollectionSession {
         self.overlay
             .targeting_source_controller(source_id)
             .or_else(|| {
-                state
-                    .stack
-                    .iter()
-                    .rev()
-                    .find(|entry| entry.id == source_id || entry.source_id == source_id)
+                use crate::types::game_state::StackObjectClass;
+                let row = |id: ObjectId| state.objects.get(&id).map(|obj| obj.controller);
+                // CR 115.1: targets are chosen for spells and abilities, so only
+                // a spell or ability entry from the source can be the object
+                // that targeted. A combat-damage entry is neither, so it is
+                // never a candidate, whatever its source or its controller.
+                let candidate = |entry: &&StackEntry| {
+                    (entry.id == source_id || entry.source_id == source_id)
+                        && match entry.kind.class() {
+                            StackObjectClass::Spell | StackObjectClass::Ability(_) => true,
+                            StackObjectClass::CombatDamage => false,
+                        }
+                };
+                match state.stack.iter().rev().find(candidate) {
                     // CTRL read 6 | absence=n/a | → this method's own
                     // `-> Option<PlayerId>` return; meaning: that destination's
-                    // `None` ALREADY means "no controller for this source" (it is
-                    // produced when no overlay source, no stack entry and no object
-                    // row answers), which is the SAME meaning as an absent
-                    // controller, so term 6's meaning obligation holds and the
-                    // charter's decision-revision trigger does not fire. Closure
+                    // `None` means "no controller for this source": no overlay
+                    // source answers, and either the topmost spell or ability
+                    // entry from the source has no by-default controller and no
+                    // object row under its own id, or no such entry exists and no
+                    // object row exists under the source's id. That is the SAME
+                    // meaning as an absent controller, so term 6's meaning
+                    // obligation holds and the charter's decision-revision
+                    // trigger does not fire. Closure
                     // shape `keyed(targeting_source_controller)`: the destination is
                     // a function return rather than a struct field, so what joins the
                     // reader key is that NAME — spelled in the tag so the census
@@ -816,21 +828,21 @@ impl TriggerCollectionSession {
                     // (term 1b, absence ⇒ false ⇒ no ward trigger fires for a source
                     // whose controller is unknown — fail-closed).
                     //
-                    // THE PREDICATE IS SPLIT FROM THE PROJECTION DELIBERATELY. The
-                    // naive `.then_some(entry.by_default_controller()).flatten()`
-                    // makes `find_map` SKIP a controllerless MATCHING entry and fall
-                    // through to a DEEPER entry's seat — inventing a seat from the
-                    // wrong object, which is strictly worse than answering `None`.
-                    // `.find(..)` then `.and_then(..)` makes the FIRST matching entry
-                    // decide, so a controllerless one yields `None` rather than
-                    // deferring to its successor.
-                    .and_then(|entry| entry.by_default_controller())
-            })
-            .or_else(|| {
-                state
-                    .objects
-                    .get(&source_id)
-                    .map(|source| source.controller)
+                    // THE TOPMOST CANDIDATE DECIDES (phase 3-ii-b). CR 702.21a asks
+                    // for the controller of the "spell or ability" that targeted. A
+                    // candidate with a by-default controller answers with it and
+                    // never with an object row, as before. One with none answers
+                    // from the object row under its own id, else `None`, and is
+                    // not skipped for a deeper candidate, which is an earlier
+                    // object. For a spell entry matched by its own id that row is
+                    // the spell's. For an ability entry the arm reads the row
+                    // under the entry's id, not the row under `source_id`, which
+                    // is the ability's source's, an object the ability exists
+                    // independently of (CR 113.7a). The row under `source_id`
+                    // answers for the source itself only when no candidate exists.
+                    Some(entry) => entry.by_default_controller().or_else(|| row(entry.id)),
+                    None => row(source_id),
+                }
             })
     }
 

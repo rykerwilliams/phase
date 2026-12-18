@@ -1456,9 +1456,9 @@ fn move_prevented_permanent_spell_to_graveyard_if_still_on_stack(
 ///
 /// The return is `Option`-shaped as of phase 1 of the controller-privatization
 /// run, because its fallback arm IS the by-default read and so widens with it.
-/// `None` is UNREACHABLE in this phase: `StackEntry::controller` is still
-/// `PlayerId`, so `by_default_controller()` is total. The arm becomes reachable
-/// in phase 3.
+/// It is `None` only for an entry with no object row under its id and no
+/// by-default controller. No other object is consulted for such an entry: not
+/// a last-known record under its id and not the entry's source.
 pub fn stack_object_controller(state: &GameState, entry: &StackEntry) -> Option<PlayerId> {
     state
         .objects
@@ -1529,11 +1529,12 @@ pub(crate) fn resolving_object_controller(state: &GameState, entry: &StackEntry)
             // the FALLBACK expression rather than hoisted above the chain, so it
             // no longer also evaluates on the sub-path where
             // `incarnation_controller` answers `Some` and the by-default value
-            // is never used. Value-identical at this base
-            // (`StackEntry::controller` is `PlayerId`, so
-            // `by_default_controller()` is total and the `expect` cannot fire),
-            // and it narrows what parent-charter 3c inherits to exactly the
-            // expression the warrant covers.
+            // is never used. That narrows what parent-charter 3c inherits to
+            // exactly the expression the warrant covers. The `expect` fires only
+            // for an entry with no by-default controller, and no production code
+            // pushes one before parent-charter 3c (the warrant above). A decoded
+            // state can still hold one, because an omitted or `null` controller
+            // decodes to `None`; that window is phase 4's.
             state
                 .resolving_stack_object
                 .filter(|object| object.object_id == entry.id)
@@ -2665,16 +2666,18 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
         StackEntryKind::KeywordAction { .. } => unreachable!(
             "KeywordAction stack entries are resolved via the early-return branch above"
         ),
-        // Nothing constructs a `CombatDamage` entry in production yet: it has no
-        // push authority until combat-damage-on-the-stack timing lands, and at
-        // that point it gains its own early-return resolver ahead of this match,
-        // exactly as `KeywordAction` has. Until then no state can reach here.
-        // Unreachable on two independent grounds, and the second is what an
-        // earlier revision of this arm was missing: no phase before the pushing
-        // one constructs this kind, AND `PersistedGameState::prepare_for_restore`
-        // refuses to admit a decoded state that carries one. Without that second
-        // guard a deserialized entry could reach here, which is why "nothing
-        // constructs one" was not sufficient on its own.
+        // No production code pushes a `CombatDamage` entry yet:
+        // `StackEntry::combat_damage` builds one, and only tests call it. The
+        // kind gets a push authority when combat-damage-on-the-stack timing
+        // lands, and at that point it gains its own early-return resolver ahead
+        // of this match, exactly as `KeywordAction` has. Until then no
+        // production path reaches here, on two independent grounds, and the
+        // second is what an earlier revision of this arm was missing: no
+        // production code pushes this kind before that phase, AND
+        // `PersistedGameState::prepare_for_restore` refuses to admit a decoded
+        // state that carries one. Without that second guard a deserialized
+        // entry could reach here, which is why "nothing constructs one" was not
+        // sufficient on its own.
         StackEntryKind::CombatDamage { .. } => unreachable!(
             "CombatDamage stack entries are refused at persisted admission and never pushed in this phase"
         ),

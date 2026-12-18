@@ -3867,8 +3867,11 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
             if obj.zone == Zone::Stack {
                 // The limb-(ii) enumerated WRITE. No term (preamble (i)).
                 // Absence behaviour SKIP: a controllerless entry seeds no seat.
-                // CR 112.2 — "Every spell has a controller", so an entry with
-                // none is not a spell and there is no CR 112.2 seat to write.
+                // CR 112.2 gives a spell a controller, by default the player
+                // who put it on the stack. An entry with no by-default
+                // controller supplies no such seat, so there is none to write.
+                // That includes a decoded spell entry whose controller key is
+                // omitted or `null`: it is still a spell, with no seat recorded.
                 // NOT a totaling and NOT an assertion; both are forbidden here by
                 // term 6's `local` shape, whose admissible absence behaviours are
                 // closed at drop / skip / propagate. (`rustc`'s own `help` at
@@ -3891,16 +3894,17 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
                 // stack enumeration. (`seed_live_characteristics_from_base`,
                 // which that authority calls, writes no controller at all.) So
                 // nothing downstream of a skip restores the CR 112.2 default.
-                // UNREACHABLE AT THIS BASE — `StackEntry::controller` is
-                // `PlayerId`, so `base` is always `Some` and this branch cannot
-                // be taken — which is exactly why the behavioural choice is NOT
-                // made here. CONSIDERED AND REFUSED ON SCOPE: choosing an
-                // absence behaviour that CLEARS (to the owner fallback, as the
-                // zone-exit path does) is a real behaviour change, and this
-                // phase's whole claim is behavioural identity. PHASE 3 owns the
-                // choice, being the phase that widens the field and so makes the
-                // branch expressible at all; PARENT-CHARTER 3c is the first
-                // phase at which a production board can supply the input.
+                // SKIP IS THE DECISION, CONFIRMED IN PHASE 3-ii-b. The alternative
+                // CLEARS to the owner fallback, as the zone-exit path does, and no
+                // rule supports it here: CR 108.4a substitutes the owner only for a
+                // card that is not a permanent or spell. A card on the stack is a
+                // spell (CR 112.1), which CR 112.2 gives a controller, and no card
+                // represents a combat-damage object, so neither reaches that
+                // clause. So the pass writes no seat for an entry that has none.
+                // The first production push of a combat-damage entry is
+                // PARENT-CHARTER 3c's. A decoded state can supply a spell entry
+                // with no by-default controller before then, because an omitted
+                // or `null` controller decodes to `None`; that window is phase 4's.
                 if let Some(base) = base {
                     obj.controller = base; // NEW
                 }

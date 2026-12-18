@@ -2848,8 +2848,10 @@ fn stack_entry_detail(state: &GameState, entry: &StackEntry) -> StackEntryDispla
 /// controller-privatization run: as an inline expression this authority had no
 /// signature to widen and no callers to enumerate, so extraction is a
 /// PRECONDITION of widening rather than a second mechanic. The return is
-/// `Option`-shaped because its fallback arm IS the by-default read. `None` is
-/// UNREACHABLE in this phase and becomes reachable in phase 3.
+/// `Option`-shaped because its fallback arm IS the by-default read. For an
+/// entry with no by-default controller and no `Zone::Stack` object row under
+/// its id it is `None`, and `StackEntryDisplay.controller` is `None`, which
+/// serialization omits.
 fn announcement_window_controller(state: &GameState, entry: &StackEntry) -> Option<PlayerId> {
     state
         .objects

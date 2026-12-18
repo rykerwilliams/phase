@@ -3307,7 +3307,7 @@ pub(crate) mod tests {
             replica_quick_state_hash(&a),
             "production must fold the PlayerId PAYLOAD, not the Option: \
              `Hash for Option<T>` writes a discriminant first, so routing the fold \
-             through the Option would move EVERY transposition key in the planner"
+             through the Option would move the key of every position with a stack entry"
         );
         assert_eq!(
             quick_state_hash(&b),

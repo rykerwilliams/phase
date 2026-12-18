@@ -383,8 +383,10 @@ pub struct PlannerEvaluation {
 /// byte is `0xFF`, which no seat writes, because `GameState::new` seats
 /// `PlayerId(0..player_count)` with a `u8` count, so no seat is `PlayerId(255)`.
 /// So two equal-length stacks that differ only in where absence sits cannot feed
-/// the hasher the same bytes, which writing nothing for absence would allow
-/// (`quick_state_hash_separates_an_absent_controller_from_every_seat_byte`).
+/// the hasher the same bytes, which writing nothing for absence would allow. The
+/// test `quick_state_hash_separates_an_absent_controller_from_every_seat_byte`
+/// pins one concrete collision that writing nothing would allow: a fold that wrote
+/// nothing for absence would feed the hasher identical bytes for its two boards.
 const ABSENT_CONTROLLER_KEY: u64 = u64::MAX;
 
 /// Compute a lightweight hash of the game-relevant fields of a GameState.
@@ -3340,16 +3342,19 @@ pub(crate) mod tests {
 
     /// V-TR1: where absence sits on the stack must reach the transposition key.
     ///
-    /// Boards X and Y hold two entries each, with the same entry ids, and differ
-    /// only in their (source, controller) pairs: X is `[(1, P1), (5, absent)]` and
-    /// Y is `[(1, absent), (shifted, P0)]`, where `shifted`'s native-endian bytes
-    /// are `01 05 00 00 00 00 00 00`. A fold that wrote NOTHING for an absent
-    /// controller would feed the hasher the same bytes for both, which the
-    /// premise below proves on a byte-recording hasher fed from the tuples, not
-    /// from the entries. The premise is ENDIAN-DEPENDENT (`from_ne_bytes`, and
-    /// `Hash for u64` writes native-endian bytes): it holds on little-endian
-    /// targets, which x86_64 and wasm32 are; on a big-endian target the premise
-    /// assertion reds first rather than letting the `assert_ne!` pass vacuously.
+    /// Boards X and Y hold two entries each, with the same entry ids. Their kinds
+    /// differ too (a controlled row is a spell, an absent row is combat damage), but
+    /// `quick_state_hash` reads each entry's source and controller, not its kind, so
+    /// as it reads them the boards differ only in their (source, controller) pairs:
+    /// X is `[(1, P1), (5, absent)]` and Y is `[(1, absent), (shifted, P0)]`, where
+    /// `shifted`'s native-endian bytes are `01 05 00 00 00 00 00 00`. A fold that
+    /// wrote NOTHING for an absent controller would feed the hasher the same bytes
+    /// for both, which the premise below proves on a byte-recording hasher fed from
+    /// the tuples, not from the entries. The premise is ENDIAN-DEPENDENT
+    /// (`from_ne_bytes`, and `Hash for u64` writes native-endian bytes): it holds
+    /// on little-endian targets, which x86_64 and wasm32 are; on a big-endian
+    /// target the premise assertion reds first rather than letting the
+    /// `assert_ne!` pass vacuously.
     #[test]
     fn quick_state_hash_separates_an_absent_controller_from_every_seat_byte() {
         /// Records every byte written to it, so the premise is a byte comparison.

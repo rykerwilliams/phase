@@ -58,7 +58,7 @@ compile anything and needs no lock.
 
 **Current holder:** `none` (released by hosted-matches-2c-ii at 2026-12-20T10:20:31Z)
 
-**Released 2026-12-20T10:20:31Z by `hosted-matches-2c-ii` (host WAR-HOM-FWLAPTOP).** PR #12067 round 7 at 8cbd2f5cc: clippy -D warnings clean (lobby-broker, server-core, phase-server); lobby-broker 359, server-core 673 (+29, +8), phase-server 882 (9 ignored); negative controls bite. No cargo processes left running.
+**Released 2026-12-20T10:20:31Z by `hosted-matches-2c-ii` (host WAR-HOM-FWLAPTOP).** PR #12067 round 7 at eb0f223e2: clippy -D warnings clean (lobby-broker, server-core, phase-server); lobby-broker 359, server-core 673 (+29, +8), phase-server 882 (9 ignored); negative controls bite. No cargo processes left running.
 
 **Released 2026-12-12T00:41:13Z by `hosted-matches-2c-ii` (host WAR-HOM-FWLAPTOP).** PR #12067 round-3 follow-up fixes at 3b198b39b: clippy -D warnings clean (server-core, phase-server); tests green: server-core 626 (+29, +8), phase-server 628 (9 ignored). No cargo processes left running.
 

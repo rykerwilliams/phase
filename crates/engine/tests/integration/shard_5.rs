@@ -178,6 +178,7 @@ mod stack_bulk_token_executor;
 mod stack_entry_controller_absence;
 mod stack_entry_controller_absence_authorities;
 mod stack_entry_controller_absence_spellings;
+mod stack_entry_controller_elimination;
 mod stack_entry_declared_targets;
 mod stack_entry_node_reach;
 mod stack_object_keyword_grants;

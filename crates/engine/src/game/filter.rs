@@ -28851,3 +28851,96 @@ mod parser_oracle_trigger_tests {
         assert!(!super::source_has_chosen_name(None, None, "Toil"));
     }
 }
+
+/// Phase 3-iii's term-2 leg at the stack-entry filter: a `Typed` filter with no type
+/// constraint answers "whose is it?" from the stack entry.
+#[cfg(test)]
+mod controllerless_stack_filter_tests {
+    use super::{matches_stack_target_filter, FilterContext};
+    use crate::game::zones::create_object;
+    use crate::types::ability::{
+        ControllerRef, Effect, QuantityExpr, ResolvedAbility, TargetFilter, TypedFilter,
+    };
+    use crate::types::game_state::{CombatDamageSubStep, GameState, StackEntry, StackEntryKind};
+    use crate::types::identifiers::{CardId, ObjectId};
+    use crate::types::player::PlayerId;
+    use crate::types::zones::Zone;
+
+    const MINE: PlayerId = PlayerId(0);
+    const THEIRS: PlayerId = PlayerId(1);
+
+    /// An entry with no by-default controller, from the constructor that writes none.
+    fn controllerless_entry(id: ObjectId) -> StackEntry {
+        StackEntry::combat_damage(id, id, CombatDamageSubStep::Regular, Vec::new())
+    }
+
+    /// An activated ability `controller` controls (CR 113.8), with no object row.
+    /// Hand-built: its source is its own id and has no object; only the entry's
+    /// controller is under test.
+    fn activated_entry(id: ObjectId, controller: PlayerId) -> StackEntry {
+        StackEntry::new(
+            id,
+            id,
+            controller,
+            StackEntryKind::ActivatedAbility {
+                source_id: id,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::Draw {
+                        count: QuantityExpr::Fixed { value: 1 },
+                        target: TargetFilter::Controller,
+                    },
+                    Vec::new(),
+                    id,
+                    controller,
+                )),
+            },
+        )
+    }
+
+    /// V-2-BN: "an opponent's" is false for an entry with no controller, pinned in one
+    /// assertion beside "mine" being false for it, while each answers true for the
+    /// entry it names. CR 112.2 + CR 113.8 are the presence authority: with no
+    /// controller, the arm's controller-constrained narrowing has no PlayerId to compare
+    /// and answers false for "an opponent's" and for "mine" alike. A filter that
+    /// constrains no controller still matches it: absence narrows only a question that
+    /// is asked.
+    ///
+    /// REVERT-FAILING: respell the `Typed` arm's narrowing with `is_none_or` in place
+    /// of `is_some_and` and both controller-constrained filters match the
+    /// controllerless entry.
+    #[test]
+    fn a_controllerless_entry_is_neither_an_opponents_nor_mine_and_an_unconstrained_filter_matches_it(
+    ) {
+        let mut state = GameState::new_two_player(42);
+        let source = create_object(
+            &mut state,
+            CardId(9_200),
+            MINE,
+            "Filter Source".to_string(),
+            Zone::Battlefield,
+        );
+        let ids = [ObjectId(9_201), ObjectId(9_202), ObjectId(9_203)];
+        state.stack.push_back(controllerless_entry(ids[0]));
+        state.stack.push_back(activated_entry(ids[1], THEIRS));
+        state.stack.push_back(activated_entry(ids[2], MINE));
+        let ctx = FilterContext::from_source_with_controller(source, MINE);
+        let verdicts = |filter: &TargetFilter| {
+            ids.map(|id| matches_stack_target_filter(&state, id, filter, &ctx))
+        };
+        let opponents =
+            TargetFilter::Typed(TypedFilter::default().controller(ControllerRef::Opponent));
+        let mine = TargetFilter::Typed(TypedFilter::default().controller(ControllerRef::You));
+        let unconstrained = TargetFilter::Typed(TypedFilter::default());
+        assert_eq!(
+            [verdicts(&opponents), verdicts(&mine)],
+            [[false, true, false], [false, false, true]],
+            "with no controller the entry is neither an opponent's nor mine; each filter \
+             matches the entry it names"
+        );
+        assert_eq!(
+            verdicts(&unconstrained),
+            [true, true, true],
+            "a filter asking nothing of the controller matches every entry"
+        );
+    }
+}

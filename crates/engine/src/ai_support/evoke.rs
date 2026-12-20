@@ -411,3 +411,78 @@ fn qualifies_immediate_replacement(replacement: &ReplacementDefinition) -> bool 
     ) && replacement.valid_card == Some(TargetFilter::SelfRef)
         && replacement.destination_zone == Some(Zone::Battlefield)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::candidate_is_opponent_stack_object;
+    use crate::game::casting::targets_commit_crime;
+    use crate::types::ability::{Effect, QuantityExpr, ResolvedAbility, TargetFilter, TargetRef};
+    use crate::types::game_state::{CombatDamageSubStep, GameState, StackEntry, StackEntryKind};
+    use crate::types::identifiers::ObjectId;
+    use crate::types::player::PlayerId;
+
+    const MINE: PlayerId = PlayerId(0);
+    const THEIRS: PlayerId = PlayerId(1);
+
+    /// An entry with no by-default controller, from the constructor that writes none.
+    fn controllerless_entry(id: ObjectId) -> StackEntry {
+        StackEntry::combat_damage(id, id, CombatDamageSubStep::Regular, Vec::new())
+    }
+
+    /// An activated ability `controller` controls (CR 113.8), with no object row.
+    /// Hand-built: its source is its own id and has no object; only the entry's
+    /// controller is under test.
+    fn activated_entry(id: ObjectId, controller: PlayerId) -> StackEntry {
+        StackEntry::new(
+            id,
+            id,
+            controller,
+            StackEntryKind::ActivatedAbility {
+                source_id: id,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::Draw {
+                        count: QuantityExpr::Fixed { value: 1 },
+                        target: TargetFilter::Controller,
+                    },
+                    Vec::new(),
+                    id,
+                    controller,
+                )),
+            },
+        )
+    }
+
+    /// V-2-RH: the opponent-scoped stack-object query does not match an entry with
+    /// no controller, on the same board as an opponent's entry that it does match and
+    /// my own that it does not. CR 102.2 + CR 102.3: `opponent` is a relation between
+    /// players, and with no controller there is no player to stand in it.
+    ///
+    /// The second assertion asks another of the engine's term-2 authorities over
+    /// stack objects, `casting::targets_commit_crime` (CR 700.13: targeting a spell or
+    /// ability an opponent controls is a crime), the same question on the same board,
+    /// so a drift between the two authorities reds one assertion or the other.
+    ///
+    /// REVERT-FAILING: respell `candidate_is_opponent_stack_object`'s narrowing as
+    /// `.is_none_or(..)` and the controllerless entry counts as an opponent's.
+    #[test]
+    fn the_opponent_stack_object_query_skips_a_controllerless_entry() {
+        let mut state = GameState::new_two_player(42);
+        let ids = [ObjectId(9_301), ObjectId(9_302), ObjectId(9_303)];
+        state.stack.push_back(controllerless_entry(ids[0]));
+        state.stack.push_back(activated_entry(ids[1], THEIRS));
+        state.stack.push_back(activated_entry(ids[2], MINE));
+        let candidates = ids.map(TargetRef::Object);
+        assert_eq!(
+            candidates
+                .clone()
+                .map(|candidate| candidate_is_opponent_stack_object(&state, MINE, &candidate)),
+            [false, true, false],
+            "the entry with no controller is not an opponent's; the opponent's entry is"
+        );
+        assert_eq!(
+            candidates.map(|candidate| targets_commit_crime(&state, &[candidate], MINE)),
+            [false, true, false],
+            "the crime authority agrees, entry by entry"
+        );
+    }
+}

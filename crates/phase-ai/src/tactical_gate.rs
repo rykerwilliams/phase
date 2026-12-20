@@ -12069,4 +12069,112 @@ mod tests {
             );
         }
     }
+
+    /// `entry` decoded from its own wire form with the controller key set to `null`,
+    /// which decodes to no by-default controller.
+    fn decoded_without_controller(entry: StackEntry) -> StackEntry {
+        let mut wire = serde_json::to_value(entry).expect("an entry serializes");
+        wire.as_object_mut()
+            .expect("an entry serializes as a JSON object")
+            .insert("controller".to_string(), serde_json::Value::Null);
+        serde_json::from_value(wire).expect("a `null` controller decodes")
+    }
+
+    /// `counter_reaches_nothing_foreign` for casting `spell` (in P0's hand) at
+    /// priority, on the context `gate_cast` builds. For an unannounced X counter
+    /// everything after the "the AI owns the whole stack" shortcut defers to the
+    /// announcement walk and answers `false`, so on such a board this is the
+    /// shortcut's answer.
+    fn counter_shortcut_holds(state: &GameState, spell: ObjectId) -> bool {
+        let config = create_config(AiDifficulty::VeryHard, Platform::Wasm);
+        let decision = AiDecisionContext {
+            waiting_for: WaitingFor::Priority { player: P0 },
+            candidates: Vec::new(),
+        };
+        let card_id = state.objects[&spell].card_id;
+        let candidate = CandidateAction {
+            action: GameAction::CastSpell {
+                object_id: spell,
+                card_id,
+                targets: Vec::new(),
+                payment_mode: CastPaymentMode::Auto,
+            },
+            metadata: ActionMetadata::for_actor(Some(P0), TacticalClass::Spell),
+        };
+        let context = AiContext::empty(&config.weights);
+        let ctx = PolicyContext {
+            state,
+            decision: &decision,
+            candidate: &candidate,
+            ai_player: P0,
+            config: &config,
+            context: &context,
+            cast_facts: None,
+            search_depth: crate::policies::context::SearchDepth::Root,
+        };
+        counter_reaches_nothing_foreign(&ctx)
+    }
+
+    /// V-1a, the AI's two "is it mine?" reads of a stack object's live controller:
+    /// `is_own_stack_spell`, and the "the AI owns the whole stack" shortcut in
+    /// `counter_reaches_nothing_foreign`. The entry with no controller is a clone of
+    /// the AI's own spell entry with no object row, decoded with no controller (a
+    /// payload no rule produces; CR 112.2): the live reader answers from the object
+    /// row first, so only an entry with no row answers "no controller", and only a
+    /// SPELL entry passes the shortcut's kind conjunct.
+    ///
+    /// The board is `x_counter_keeps_the_independent_all_own_spell_and_empty_stack_proof`'s:
+    /// the AI's own creature spell on the stack and an unannounced X counter in hand.
+    /// The shortcut holds on that board (the positive control) and, with the clone on
+    /// the stack, does not: "mine?" is false for the clone and still true for the AI's
+    /// spell, and the shortcut, a universally quantified affirmative, goes false
+    /// (fail-closed). The gate's overall verdict is not asserted: when the shortcut is
+    /// not taken, `assess_pre_cast` goes on to `assess_counter_announcement`, which this
+    /// test does not call.
+    ///
+    /// REVERT-FAILING: let absence count as the AI's (`.is_none_or`) in
+    /// `is_own_stack_spell` and the second verdict of the "mine?" assertion turns
+    /// true; in the shortcut, and the second verdict of the shortcut assertion turns
+    /// true.
+    #[test]
+    fn a_controllerless_spell_entry_is_not_the_ais_own() {
+        let mut scenario = GameScenario::new();
+        let blast = spell_blast_in_hand(&mut scenario);
+        scenario.with_mana_pool(P0, pooled_mana(ManaType::Blue, 3));
+        let (own, victim) = counter_response_board(scenario, P0);
+        let clone_id = ObjectId(9_501);
+        let mut cloned = own
+            .stack
+            .iter()
+            .find(|entry| entry.id == victim)
+            .expect("reach: the AI's spell is on the stack")
+            .clone();
+        cloned.id = clone_id;
+        let mut with_controllerless = own.clone();
+        with_controllerless
+            .stack
+            .push_back(decoded_without_controller(cloned));
+        assert!(
+            !with_controllerless.objects.contains_key(&clone_id),
+            "reach: the clone has no object row"
+        );
+        assert_eq!(
+            [
+                is_own_stack_spell(&with_controllerless, P0, victim),
+                is_own_stack_spell(&with_controllerless, P0, clone_id),
+            ],
+            [true, false],
+            "the AI's spell is its own; the clone with no controller is not"
+        );
+        assert_unannounced_x_counter(&own.objects[&blast].abilities[0], blast);
+        assert_eq!(
+            [
+                counter_shortcut_holds(&own, blast),
+                counter_shortcut_holds(&with_controllerless, blast),
+            ],
+            [true, false],
+            "the AI owns a stack holding only its own spell; with an entry it does not \
+             control on the stack, the shortcut is not taken"
+        );
+    }
 }

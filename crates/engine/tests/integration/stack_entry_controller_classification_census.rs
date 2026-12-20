@@ -850,6 +850,40 @@ const CONTROLLERLESS_FIXTURE_AUTHORITIES: &[(&str, &str, usize, &str)] = &[
          test asserts the line `push_stack` writes for a stack entry with no by-default \
          controller, and the constructor is the authority that builds one.",
     ),
+    (
+        "engine/src/game/engine.rs",
+        "controllerless_entry",
+        1,
+        "The term-1a legs' controllerless fixture, inside the file-end test \
+         module: the standing-pass rung and the turn-boundary auto-pass interrupt are \
+         asserted for a top with no by-default controller, and the constructor is the \
+         authority that builds one.",
+    ),
+    (
+        "engine/src/game/filter.rs",
+        "controllerless_entry",
+        1,
+        "The term-2 leg's controllerless fixture at the stack-entry filter, inside the \
+         file-end test module: the `Typed` arm is asserted for a stack entry with no \
+         by-default controller, and the constructor is the authority that builds one.",
+    ),
+    (
+        "engine/src/ai_support/evoke.rs",
+        "controllerless_entry",
+        1,
+        "The term-2 leg's controllerless fixture at the opponent stack-object query, inside \
+         the file's only test module: the query and the crime authority are asserted for a \
+         stack entry with no by-default controller, and the constructor is the authority \
+         that builds one.",
+    ),
+    (
+        "engine/src/types/game_state.rs",
+        "controllerless_entry",
+        1,
+        "The write-authority leg's fixture, inside the file-end accessor-family test module: \
+         `replace_controller` is driven against an entry of a kind no rule gives a \
+         controller, and the constructor is the authority that builds one.",
+    ),
 ];
 
 /// The constructor spellings arm 6 is keyed on. See the note above on why this
@@ -4055,41 +4089,40 @@ fn every_writer_key_member_goes_through_the_authority() {
         }
     }
     // REACH-GUARD, and the whole of this arm's non-vacuity on the EMPTINESS
-    // axis: without it, "8 writes, every one correctly tagged" and "0 writes
-    // detected" are indistinguishable to `failures.is_empty()`, and the arm
-    // would report green over an empty set while charter limb (ii)'s standing
-    // guarantee — that EVERY write goes through the single authority — had
-    // quietly stopped being asserted about anything.
+    // axis: without it, "every write correctly tagged" and "no write detected"
+    // are indistinguishable to `failures.is_empty()`, and the arm would report
+    // green over an empty set while charter limb (ii)'s standing guarantee —
+    // that EVERY write goes through the single authority — had quietly stopped
+    // being asserted about anything.
     //
-    // THE FLOOR IS THE MEASUREMENT, not a round number. Measured at this
-    // candidate over exactly these four `reader_roots()`, the key's population
-    // is EIGHT, enumerated: `analysis/resource.rs` (2),
-    // `game/effects/epic_tests.rs`, `game/planechase.rs`,
-    // `types/game_state.rs` (2), `phase-ai/src/planner/mod.rs`,
-    // `phase-ai/src/tactical_gate.rs`. Independently corroborated by
-    // partitioning `CTRL ` over the same four roots into `CTRL read ` and
-    // `CTRL write ` (whole-pattern control `CTRLZZ ` 0): the `CTRL write ` share
-    // equals the key's population — so the eight members and
-    // the eight write tags are in exact correspondence and neither figure is a
-    // regex that never matched.
+    // THIS COMMENT STATES NO POPULATION FIGURE, deliberately: a correctly tagged
+    // new write site (phase 3-iii's write-authority leg was one) falsifies any
+    // figure written here, and the arm does not need one. Regenerate the key's
+    // `.replace_controller(` members with
+    //   git grep -n '\.replace_controller(' -- crates/engine/src \
+    //     crates/phase-ai/src crates/manabrew-compat/src crates/phase-llm/src
+    // and corroborate them by partitioning `CTRL ` over the same four roots into
+    // `CTRL read ` and `CTRL write ` (whole-pattern control `CTRLZZ ` 0): the
+    // `CTRL write ` lines and the members correspond file by file, so neither
+    // command is a regex that never matched.
     //
     // THE ASSERTION IS A FLOOR AND DELIBERATELY NOT AN EXACT OCCUPANCY, and the
     // reason is a detection argument rather than a convenience: the loop above
     // already visits EVERY member and reds any new one that is untagged or
     // mistagged, so the GROWING direction is covered by the verdict itself. An
-    // `== 8` would therefore add no detection while reding on a correctly
-    // tagged NEW write site — a false red whose only available repair is to bump
-    // the number, which is the staleness treadmill this census exists to refuse.
+    // exact-occupancy assertion would therefore add no detection while reding on
+    // a correctly tagged NEW write site — a false red whose only available repair
+    // is to bump the number, which is the staleness treadmill this census exists
+    // to refuse.
     // Ways the population goes to ZERO, which the floor does catch:
     // `WRITER_KEY_TYPED_EXEMPT` growing; a rename or reshaping of
     // `replace_controller`; or the raw-write index/chain conjunct missing a new
     // spelling.
     assert!(
         writes > 0,
-        "reach-guard: this arm detected ZERO writer-key members over the four reader roots \
-         (measured floor at this candidate: 8). A zero here is an instrument that never \
-         fired, not a tree without writes — and it would leave charter limb (ii) asserted \
-         about nothing."
+        "reach-guard: this arm detected ZERO writer-key members over the four reader roots. \
+         A zero here is an instrument that never fired, not a tree without writes — and it \
+         would leave charter limb (ii) asserted about nothing."
     );
     assert!(
         failures.is_empty(),
@@ -6148,3 +6181,79 @@ fn planted_inputs_discriminate_every_arm() {
         "but a call of it is — the paired positive for the definition exclusion"
     );
 }
+
+// THE §(e) STANDING GATE: LEFT TO PARENT-CHARTER 3c, AND WHAT 3c NEEDS FROM HERE.
+//
+// `phase-3-planner-inputs` §(e): "If phase 3 wants this class gated rather than
+// audited by hand, the gate has to be built; it does not exist today." Phase 3-iii
+// decided not to build it. A site fails open only on a board that holds an entry with
+// no by-default controller, and before 3c no production path builds one:
+// `no_undeclared_controllerless_push_authority` reds every
+// `StackEntry::combat_damage(` call in a walked root that is neither a declared push
+// authority nor a rostered test fixture (its rustdoc names the spellings and positions
+// it does not see), `CONTROLLERLESS_PUSH_AUTHORITIES` is empty, and a decoded `null`
+// key reaches the engine only through restore or replay, whose admission gates are
+// phase 4's. A gate built now would be armed and vacuous, as
+// `CONTROLLERLESS_PUSH_AUTHORITIES` is. 3c lands the first production push, so 3c is
+// where the gate first has a population to refuse. What a 3c planner needs:
+//
+// 1. THE HAZARD. A site FAILS OPEN when the absent value satisfies the predicate the
+//    site asserts. Two mechanisms, and only two: (i) absence is an ACCEPTED value
+//    (`==` with both sides nullable, `!=` / `assert_ne!` against `Some(..)`,
+//    `is_none()`, a negated `is_some_and` or `matches!`, a `filter(..).count() == 0`);
+//    (ii) absence REMOVES THE SUBJECT (an `if let Some(..)` guarding an assertion, a
+//    `filter_map` into `is_empty()` or `all(..)`, a `flatten()` into an emptiness
+//    test), so a universal or emptiness claim passes over nothing. Mechanism (ii)
+//    changes behaviour silently; (i) mostly weakens tests.
+//
+// 2. THE EXCLUSION QUESTION IS CENTRALIZED. "Controlled by a seat other than X?" is
+//    answered by `types::game_state::controlled_by_other_seat`, whose absent verdict
+//    (false) is pinned by `controlled_by_other_seat_answers_false_for_an_absent_controller`.
+//    A site that spells the exclusion by hand instead is the shape to look for first;
+//    `git grep -n 'controlled_by_other_seat(' -- crates` lists every occurrence, the
+//    routed sites among them (it also returns the definition, its tests, comment lines
+//    that name it, and this line; read each hit).
+//
+// 3. THE CLASSIFIER, which partitions GREP LINES, NOT SITES (`rustfmt` splits one
+//    call across lines, so one site can land in two classes, and no class figure is a
+//    population). Its class-1 predicate is the free parameter, so it is stated:
+//
+//      git grep -n -F 'by_default_controller()' -- crates client | awk '
+//      { line = $0; sub(/^[^:]*:[0-9]+:/, "", line)
+//        n = split(line, ch, ""); inq = 0; code = ""
+//        for (i = 1; i <= n; i++) { c = ch[i]
+//          if (c == "\"" && (i == 1 || ch[i-1] != "\\")) inq = 1 - inq
+//          if (!inq && c == "/" && ch[i+1] == "/") break
+//          code = code c }
+//        in_code = (index(code, "by_default_controller()") > 0)
+//        is_str  = (line ~ /"[^"]*by_default_controller\(/)
+//        if (!in_code || is_str)                             c = "1-comment-or-constant"
+//        else if (code ~ /assert_(eq|ne)!/)                   c = "2-assert"
+//        else if (code ~ /\.expect\(|\.unwrap\(\)/)           c = "3-totaling"
+//        else if (code ~ /[!=]= *Some\(/)                     c = "4-eq-some"
+//        else if (code ~ /is_some_and/)                       c = "5-is_some_and"
+//        else if (code ~ /\.filter\(/)                        c = "6-filter"
+//        else if (code ~ /\.map\(|\.filter_map\(|\.collect/)  c = "7-derived"
+//        else if (code ~ /\.all\(/)                           c = "8-all"
+//        else                                                 c = "9-residue"
+//        cnt[c]++; total++ }
+//      END { for (k in cnt) printf "%-22s %d\n", k, cnt[k] | "sort"
+//            close("sort"); printf "TOTAL                  %d\n", total }'
+//
+//    The total is an identity of first-match-wins, not a closure check: read the
+//    cells. The DECISION-BEARING CELL is every assert-class line with no explicit
+//    `Some(` comparand:
+//
+//      git grep -n -F 'by_default_controller()' -- crates client \
+//        | grep -E 'assert_(eq|ne)!' | grep -v 'Some('
+//
+//    Each line it returns needs its comparand traced: one compared against a literal
+//    `None`, or against a value built from literals, asserts absence and does not fail
+//    open on it; one compared against another `Option`-returning read can (`None ==
+//    None`). The reader key's own population and its tags are this file's arms; this
+//    classifier is the wider grep a standing gate would start from.
+//
+// 4. THE PER-TERM LEGS ARE THE GATE'S PER-SHAPE PROOF. Phase 3-iii drove terms 1a,
+//    1b and 2 and both riders against an entry with no by-default controller (5-K is
+//    argued from its guards, 5-P is unreached, term 6 is structural); a gate should
+//    generalize those legs over the sites 3c's push makes reachable, not replace them.

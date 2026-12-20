@@ -1319,7 +1319,8 @@ fn remove_stack_objects_controlled_by_leaving_players(
             // rewritten to a negation. Absence ⇒ false ⇒ `position` yields `None`
             // for that entry ⇒ a CONTROLLERLESS ENTRY IS NOT SWEPT and SURVIVES
             // the player leaving, which is parent-charter row 1's behaviour.
-            // DEFERRED(phase 3): that row, which needs a controllerless object.
+            // Proved by `a_controllerless_stack_object_survives_a_player_leaving`
+            // (`tests/integration/stack_entry_controller_elimination.rs`).
             .position(|entry| super::stack::stack_object_controller(state, entry) == Some(player))
         {
             let removed = super::stack::remove_nonresolving_stack_entry_at(

@@ -59767,4 +59767,44 @@ mod by_default_controller_accessor_family {
              by-default answer, so this test cannot pass on a no-op write"
         );
     }
+
+    /// A combat-damage entry, from the one constructor that writes no controller.
+    /// CR 112.2 gives every spell a controller and CR 113.8 every activated and
+    /// triggered ability on the stack; combat damage is neither.
+    fn controllerless_entry() -> StackEntry {
+        StackEntry::combat_damage(
+            ObjectId(3),
+            ObjectId(4),
+            super::CombatDamageSubStep::Regular,
+            Vec::new(),
+        )
+    }
+
+    /// V-WA: the single write authority, driven against an entry of a kind no rule
+    /// gives a controller, records what it does today: it writes the seat. The written
+    /// entry equals the same kind built with that seat by `StackEntry::new`, which the
+    /// unwritten entry, having no seat, cannot equal. Refusing this write is phase 4's
+    /// (the marker is on `replace_controller`'s own rustdoc); when it lands, this
+    /// test's one assertion turns red and this leg is rewritten to assert the refusal.
+    #[test]
+    fn replace_controller_writes_a_seat_into_a_controllerless_kind_today() {
+        let mut written = controllerless_entry();
+        // CTRL write kind-warranted-write | absence=n/a | V-WA's unit leg: the
+        // authority driven against a kind no rule gives a controller, recording that
+        // it writes; the kind refusal is phase 4's
+        written.replace_controller(THEIRS);
+        assert_eq!(
+            written,
+            StackEntry::new(
+                ObjectId(3),
+                ObjectId(4),
+                THEIRS,
+                StackEntryKind::CombatDamage {
+                    sub_step: super::CombatDamageSubStep::Regular,
+                    assignments: Vec::new(),
+                },
+            ),
+            "today the authority writes the seat into a combat-damage entry, unrefused"
+        );
+    }
 }

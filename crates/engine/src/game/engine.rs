@@ -31548,3 +31548,224 @@ At the beginning of combat on your turn, you may choose two. Each mode must targ
         assert_eq!(remembered.state().loop_decision_tally.optional, 1);
     }
 }
+
+/// Phase 3-iii's legs for terms 1a and 1b at authorities no integration test can
+/// reach (private to this file, or `pub(crate)` in `game::priority`): the
+/// standing-pass rung, the turn-boundary auto-pass interrupt that reads it, and the
+/// announcement proposer. Each test pairs an entry with no by-default controller with
+/// controlled entries under the same game state.
+#[cfg(test)]
+mod controllerless_entry_vocabulary_tests {
+    use super::*;
+    use crate::game::priority::{holds_full_control, standing_priority_pass, StandingPriorityPass};
+    use crate::game::zones::create_object;
+    use crate::types::ability::{
+        Effect, KeywordAction, QuantityExpr, ResolvedAbility, TargetFilter,
+    };
+    use crate::types::game_state::{CombatDamageSubStep, TurnBoundary};
+
+    const MINE: PlayerId = PlayerId(0);
+    const THEIRS: PlayerId = PlayerId(1);
+
+    /// An entry with no by-default controller, from the constructor that writes none.
+    fn controllerless_entry(id: ObjectId) -> StackEntry {
+        StackEntry::combat_damage(id, id, CombatDamageSubStep::Regular, Vec::new())
+    }
+
+    /// An entry `controller` controls that carries no ability, so the standing-pass
+    /// rung can grant it but never hold it: the CR 117.1d hold asks what resolving the
+    /// entry's ability would do, and there is none. Hand-built: the equip names the
+    /// entry's own id as both equipment and target, and no object exists. Only the
+    /// entry's controller and its lack of an ability are under test.
+    fn keyword_action_entry(id: ObjectId, controller: PlayerId) -> StackEntry {
+        StackEntry::new(
+            id,
+            id,
+            controller,
+            StackEntryKind::KeywordAction {
+                action: KeywordAction::Equip {
+                    equipment_id: id,
+                    target_creature_id: id,
+                },
+            },
+        )
+    }
+
+    /// A triggered "draw a card" from `source_id`, controlled by `controller`
+    /// (CR 113.8). It announces no target and no optional choice.
+    fn draw_trigger(id: ObjectId, source_id: ObjectId, controller: PlayerId) -> StackEntry {
+        StackEntry::new(
+            id,
+            source_id,
+            controller,
+            StackEntryKind::TriggeredAbility {
+                source_id,
+                ability: Box::new(ResolvedAbility::new(
+                    Effect::Draw {
+                        count: QuantityExpr::Fixed { value: 1 },
+                        target: TargetFilter::Controller,
+                    },
+                    Vec::new(),
+                    source_id,
+                    controller,
+                )),
+                condition: None,
+                trigger_event: None,
+                description: None,
+                source_name: String::new(),
+                subject_match_count: None,
+                die_result: None,
+                provenance: None,
+            },
+        )
+    }
+
+    /// `entry` decoded from its own wire form with the controller key set to `null`,
+    /// which decodes to no by-default controller (3-ii-a's V-C2).
+    fn decoded_without_controller(entry: StackEntry) -> StackEntry {
+        let mut wire = serde_json::to_value(entry).expect("an entry serializes");
+        wire.as_object_mut()
+            .expect("an entry serializes as a JSON object")
+            .insert("controller".to_string(), serde_json::Value::Null);
+        serde_json::from_value(wire).expect("a `null` controller decodes")
+    }
+
+    fn turn_boundary_auto_pass(state: &mut GameState) {
+        state.auto_pass.insert(
+            MINE,
+            AutoPassMode::UntilTurnBoundary {
+                until: TurnBoundary::EndOfCurrentTurn,
+            },
+        );
+    }
+
+    /// V-1a: "is the window's top mine?" is false for an entry with no controller,
+    /// pinned in one assertion beside the same question being true for an entry I
+    /// control. Absent a yield (the earlier rung, which asks nothing of the
+    /// controller), the CR 117.3d standing pass is granted only on "mine", so the
+    /// controllerless top gets no standing answer.
+    ///
+    /// REVERT-FAILING: respell the rung's match guard in
+    /// `priority::standing_priority_pass` as `!= Some(player)` and both halves flip.
+    #[test]
+    fn a_controllerless_top_is_not_mine_and_gets_no_standing_pass() {
+        let state = GameState::new_two_player(42);
+        let absent = controllerless_entry(ObjectId(9_101));
+        let mine = keyword_action_entry(ObjectId(9_102), MINE);
+        assert_eq!(
+            (
+                standing_priority_pass(&state, MINE, Some(&absent)),
+                standing_priority_pass(&state, MINE, Some(&mine)),
+            ),
+            (
+                StandingPriorityPass::Undecided,
+                StandingPriorityPass::Granted
+            ),
+            "a top with no controller is not mine and gets no standing pass; my own top is \
+             granted one"
+        );
+    }
+
+    /// V-1b-A, in rev 5 §9/F2's measured polarity: under a turn-boundary auto-pass
+    /// (CR 117.3d), a top with no controller gets no standing pass, so the session
+    /// BREAKS for a fresh decision; my own top is granted one and the session passes;
+    /// an opponent's top breaks too. One board, three tops.
+    ///
+    /// Rev 5 §9/M5's two fixture exclusions are pinned first: no phase stop is hit
+    /// (or my own top would FINISH rather than pass), and my own top is not held (or
+    /// it would BREAK). Full Control is pinned off as well, because it
+    /// would answer every top before the rung is read (CR 117.1).
+    ///
+    /// REVERT-FAILING: the same `!= Some(player)` respelling as V-1a makes the
+    /// controllerless top pass and my own top break.
+    #[test]
+    fn turn_boundary_auto_pass_breaks_on_a_controllerless_top() {
+        let mut state = GameState::new_two_player(42);
+        turn_boundary_auto_pass(&mut state);
+        let tops = [
+            controllerless_entry(ObjectId(9_111)),
+            keyword_action_entry(ObjectId(9_112), MINE),
+            keyword_action_entry(ObjectId(9_113), THEIRS),
+        ];
+        assert!(
+            !holds_full_control(&state, MINE),
+            "fixture: Full Control is off"
+        );
+        assert!(
+            !state.phase_stop_hit(MINE),
+            "fixture (M5): no phase stop is hit"
+        );
+        assert_ne!(
+            standing_priority_pass(&state, MINE, Some(&tops[1])),
+            StandingPriorityPass::Held,
+            "fixture (M5): my own top is not held"
+        );
+        let decisions: Vec<&str> = tops
+            .iter()
+            .map(|top| {
+                let mut board = state.clone();
+                board.stack.push_back(top.clone());
+                match priority_auto_pass_decision(&board, MINE) {
+                    AutoPassDecision::Exit => "exit",
+                    AutoPassDecision::Finish => "finish",
+                    AutoPassDecision::Break => "break",
+                    AutoPassDecision::Pass => "pass",
+                }
+            })
+            .collect();
+        assert_eq!(
+            decisions,
+            ["break", "pass", "break"],
+            "a top with no controller breaks the session, my own top passes, an opponent's \
+             top breaks"
+        );
+    }
+
+    /// V-1b-B and V-RIDER-N: the announcement proposer keeps an entry with no
+    /// controller and drops an opponent's. Term 1b asks "is this entry controlled by a
+    /// seat other than the proposer?", and with no controller there is no other seat,
+    /// so the early `return None` is not taken and the entry is announced exactly as
+    /// my own is. That is the derivation `entry_announces`'s tag records for its
+    /// negated guard (V-RIDER-N).
+    ///
+    /// The entry with no controller is a decoded TRIGGERED ability (a payload no rule
+    /// produces; CR 113.8), not a combat-damage entry: the function's next statement
+    /// refuses every kind but a triggered ability, so a combat-damage entry would be
+    /// dropped whichever way the guard answered.
+    ///
+    /// REVERT-FAILING: respell the guard as the negation of "controlled by the
+    /// proposer", the spelling term 1b exists to forbid, and the controllerless entry
+    /// is dropped.
+    #[test]
+    fn announcement_keeps_a_controllerless_entry_and_drops_an_opponents() {
+        let mut state = GameState::new_two_player(42);
+        let source = create_object(
+            &mut state,
+            CardId(9_120),
+            MINE,
+            "Trigger Source".to_string(),
+            Zone::Battlefield,
+        );
+        let their_source = create_object(
+            &mut state,
+            CardId(9_124),
+            THEIRS,
+            "Their Trigger Source".to_string(),
+            Zone::Battlefield,
+        );
+        let entries = [
+            draw_trigger(ObjectId(9_121), source, MINE),
+            decoded_without_controller(draw_trigger(ObjectId(9_122), source, MINE)),
+            draw_trigger(ObjectId(9_123), their_source, THEIRS),
+        ];
+        assert_eq!(
+            entries
+                .iter()
+                .map(|entry| entry_announces(&state, entry, MINE).is_some())
+                .collect::<Vec<_>>(),
+            [true, true, false],
+            "my trigger and the trigger with no controller are announced; the opponent's \
+             trigger is dropped"
+        );
+    }
+}

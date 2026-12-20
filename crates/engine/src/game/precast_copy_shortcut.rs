@@ -830,3 +830,108 @@ fn is_fixed_magecraft_ability(ability: &ResolvedAbility) -> bool {
                 && !gain.forward_result
         })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{eligible_chain_spell, stack_contains_only_chain_and_magecraft};
+    use crate::game::scenario::{GameScenario, P0};
+    use crate::types::game_state::{GameState, PrecastShortcutOfferRuntime, StackEntry};
+    use crate::types::identifiers::ObjectId;
+    use crate::types::phase::Phase;
+
+    const CHAIN_OF_SMOG: &str = "Target player discards two cards. That player may copy this spell and may choose a new target for that copy.";
+
+    /// `entry` decoded from its own wire form with the controller key set to `null`,
+    /// which decodes to no by-default controller (3-ii-a's V-C2).
+    fn decoded_without_controller(entry: StackEntry) -> StackEntry {
+        let mut wire = serde_json::to_value(entry).expect("an entry serializes");
+        wire.as_object_mut()
+            .expect("an entry serializes as a JSON object")
+            .insert("controller".to_string(), serde_json::Value::Null);
+        serde_json::from_value(wire).expect("a `null` controller decodes")
+    }
+
+    /// Chain of Smog cast at its own caster through the cast pipeline, with no
+    /// Witherbloom Apprentice on the battlefield, so no shortcut is offered and the
+    /// stack holds the Chain alone.
+    fn chain_on_the_stack() -> (GameState, ObjectId) {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let chain = scenario
+            .add_spell_to_hand_from_oracle(P0, "Chain of Smog", false, CHAIN_OF_SMOG)
+            .id();
+        let mut runner = scenario.build();
+        let committed = runner.cast(chain).target_player(P0).commit();
+        (committed.state().clone(), chain)
+    }
+
+    /// V-RIDER-Q: the universally quantified affirmative "every entry is the caster's
+    /// Chain or Magecraft trigger" goes false the moment an entry with no controller
+    /// is on the stack. The rider's direction reversal is fail-closed: the shortcut is
+    /// not offered. The positive control is the same board without that entry.
+    ///
+    /// The entry with no controller is the Chain's own stack entry, cloned under a new
+    /// id with no object row and decoded with no controller, so every conjunct but the
+    /// controller one holds for it: a mutation that let absence count as the caster's
+    /// would make the check pass. A combat-damage entry would fail the ability
+    /// conjunct and prove nothing. No rule produces this entry (CR 112.2: every spell
+    /// has a controller; CR 707.10: a copy of a spell is controlled by the player under
+    /// whose control it was put on the stack). It is the decoded-payload shape phase
+    /// 4's restore gate must refuse, used here because only its controller is under
+    /// test.
+    ///
+    /// The existential sibling `eligible_chain_spell` is the asymmetry hostile: the
+    /// clone is put at the BOTTOM of the stack, where `find_map` meets it first, and the
+    /// lookup still answers the real Chain, because absence makes the clone's "is it
+    /// the caster's?" false and `find_map` moves on.
+    ///
+    /// REVERT-FAILING: let absence count as the caster's in the universal (`.is_none_or`)
+    /// and the second verdict turns true; in the existential, and the lookup answers
+    /// the clone.
+    #[test]
+    fn the_only_chain_and_magecraft_check_fails_closed_on_a_controllerless_entry() {
+        let (controlled, chain) = chain_on_the_stack();
+        let offer = PrecastShortcutOfferRuntime {
+            caster: P0,
+            spell_id: chain,
+            epoch: 0,
+            route_id: 0,
+            responders: Vec::new(),
+            transcript: Vec::new(),
+            breakpoints: Vec::new(),
+            shortened: None,
+        };
+        let clone_id = ObjectId(9_401);
+        let mut cloned = controlled
+            .stack
+            .iter()
+            .find(|entry| entry.id == chain)
+            .expect("reach: the Chain is on the stack")
+            .clone();
+        cloned.id = clone_id;
+        let mut with_controllerless = controlled.clone();
+        with_controllerless
+            .stack
+            .push_front(decoded_without_controller(cloned));
+        assert!(
+            !with_controllerless.objects.contains_key(&clone_id),
+            "reach: the clone has no object row"
+        );
+        assert_eq!(
+            [
+                stack_contains_only_chain_and_magecraft(&controlled, &offer),
+                stack_contains_only_chain_and_magecraft(&with_controllerless, &offer),
+            ],
+            [true, false],
+            "the all-controlled stack passes; one entry with no controller fails it"
+        );
+        assert_eq!(
+            [
+                eligible_chain_spell(&controlled, P0),
+                eligible_chain_spell(&with_controllerless, P0),
+            ],
+            [Some(chain), Some(chain)],
+            "the existential lookup skips the clone and still finds the caster's Chain"
+        );
+    }
+}

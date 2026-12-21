@@ -614,8 +614,9 @@ pub fn apply_resolved_stack_entry_finalize(
     // `apply_resolved_stack_push` never checked against its new kind (CR 112.2 +
     // CR 113.8), such as a controllerless combat-damage entry, which the push
     // admits, retagged as a spell with no controller. Checked after the
-    // position, identity and predecessor checks, so each still reports as
-    // itself, and before anything is written.
+    // position, identity and predecessor-kind checks, so each of those still
+    // reports as itself, and before the paid-facts and cast-occurrence checks
+    // and anything is written.
     let (from, to) = (entry.kind.class(), command.resulting_kind.class());
     if from != to {
         return Err(
@@ -2729,15 +2730,18 @@ pub fn resolve_top(state: &mut GameState, events: &mut Vec<GameEvent>) -> u32 {
         // kind gets a push authority when combat-damage-on-the-stack timing
         // lands, and at that point it gains its own early-return resolver ahead
         // of this match, exactly as `KeywordAction` has. Until then no
-        // production path reaches here, on two independent grounds, and the
-        // second is what an earlier revision of this arm was missing: no
-        // production code pushes this kind before that phase, AND
-        // `PersistedGameState::prepare_for_restore` refuses to admit a decoded
-        // state that carries one. Without that second guard a deserialized
-        // entry could reach here, which is why "nothing constructs one" was not
-        // sufficient on its own.
+        // production path reaches here: no production code pushes this kind
+        // before that phase, and both doors that install a decoded stack refuse
+        // one there or in the resolving slot, through
+        // `GameState::live_stack_holds_combat_damage`:
+        // `PersistedGameState::prepare_for_restore`, and the cast-undo decode
+        // in `engine_casting::restore_sparse_cast_fields`. Without those guards a
+        // deserialized entry could reach here, which is why "nothing constructs
+        // one" was not sufficient on its own. Journal replay may admit a
+        // controllerless combat-damage push, but nothing replays into a live
+        // resolution.
         StackEntryKind::CombatDamage { .. } => unreachable!(
-            "CombatDamage stack entries are refused at persisted admission and never pushed in this phase"
+            "CombatDamage stack entries are refused at persisted admission and cast undo, and never pushed in this phase"
         ),
     };
 

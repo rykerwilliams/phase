@@ -66,14 +66,17 @@ they touch stay as reviewed.
    peer receives the changed shape immediately. No emitted byte changed: a
    present controller still serializes as the bare seat number under a key that
    is always emitted, and no production path builds a stack entry with no
-   controller. What widened is acceptance: an omitted or `null` controller now
-   decodes, to `None`. Bump #1 is therefore a pre-emptive, acceptance-widening
-   bump, the class of entry 77 in `crates/lobby-broker/src/protocol.rs`'s
-   history ("Prospective: no `GameState` or `GameAction` shape change lands in
-   this commit"), and its `protocol/changes/` record says so.
-2. **§3 and §9 count the callers of one helper.** The live-controller authorities
-   are four: `StackEntry::by_default_controller`,
-   `game::stack::stack_object_controller`,
+   controller. What widened is acceptance: an omitted or `null` stack-entry
+   controller now decodes, to `None`, and so does a `null` resolution-fence
+   controller (item 3), though an omitted one is still refused at decode. Bump #1
+   is therefore a pre-emptive, acceptance-widening bump, the class of entry 77
+   in `crates/lobby-broker/src/protocol.rs`'s history ("Prospective: no
+   `GameState` or `GameAction` shape change lands in this commit"), and its
+   `protocol/changes/` record says so.
+2. **§3 and §9 count the callers of one helper.** The stack-entry controller
+   authorities are four: the by-default reader
+   `StackEntry::by_default_controller`, and the readers of the current
+   controller `game::stack::stack_object_controller`,
    `game::derived_views::announcement_window_controller` and
    `game::stack::resolving_object_controller`. Their callers are not restated
    here; regenerate them with
@@ -95,7 +98,7 @@ they touch stay as reviewed.
    resolve one before the phase that pushes combat damage, and it applies the
    restore's fence check to a fence an undo installs. The fence check does not
    refuse a combat-damage fence that carries a seat: every combat-damage entry
-   on the stack is already refused.
+   on the stack or in the resolving slot is already refused.
 5. **Rules decisions §3 does not make.** The controller is a private field read
    through named accessors and is not carried in `StackObjectClass` (§11's C5
    row). Its one write path, `StackEntry::replace_controller` (the CR 901.10b

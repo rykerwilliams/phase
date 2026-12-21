@@ -35389,8 +35389,10 @@ impl GameState {
         self.stack.iter().chain(self.resolving_stack_entry.iter())
     }
 
-    /// CR 608.2h: the entries of both departed-stack tables, each a spell or an
-    /// activated ability as it last existed on the stack.
+    /// CR 608.2h: the entries of both departed-stack tables, each an entry as it
+    /// last existed on the stack. Production records only spell and
+    /// activated-ability entries in them (`stack::record_departed_stack_spell` and
+    /// `stack::record_departed_stack_entry`); a decoded state may hold any kind.
     pub(crate) fn departed_stack_entries(&self) -> impl Iterator<Item = &StackEntry> {
         self.departed_stack_spells
             .values()

@@ -5,8 +5,7 @@
 //! restore rows at the end show the other side: a persisted spell or ability
 //! entry, or a fence capturing one, with no controller decodes and is then
 //! refused by `PersistedGameState::prepare_for_restore`, and a persisted cast's
-//! undo record that would put one on the stack is refused when the cancel
-//! replays it.
+//! undo record that would restore one is refused when the cancel replays it.
 
 use std::collections::{BTreeMap, BTreeSet};
 

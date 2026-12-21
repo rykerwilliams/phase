@@ -31,20 +31,21 @@
 
 use engine::game::game_object::ObjectIncarnationRefExt;
 use engine::game::scenario::{GameRunner, GameScenario, P0};
-use engine::game::stack::apply_resolved_stack_push;
+use engine::game::stack::{apply_resolved_stack_entry_finalize, apply_resolved_stack_push};
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
 use engine::types::game_state::{
-    CastPaymentMode, CombatDamageSubStep, GameState, StackEntry, StackEntryKind, WaitingFor,
+    CastPaymentMode, CombatDamageSubStep, GameState, StackEntry, StackEntryKind, StackObjectClass,
+    WaitingFor,
 };
 use engine::types::identifiers::{ObjectId, ObjectIncarnationRef};
 use engine::types::mana::{ManaColor, ManaCost};
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
 use engine::types::resolved_commands::{
-    ResolvedRulesCommand, ResolvedStackPushCommand, ResolvedStackPushOrigin,
-    ResolvedStackPushReplayInvariantError,
+    ResolvedRulesCommand, ResolvedStackEntryFinalizeReplayInvariantError, ResolvedStackPushCommand,
+    ResolvedStackPushOrigin, ResolvedStackPushReplayInvariantError,
 };
 
 // Verbatim Oracle text (Scryfall, 2026-07-25). The first ability is the one
@@ -240,8 +241,8 @@ fn real_cast_journals_an_exact_put_stack_push() {
     // Fail-closed: the recorded controller must still be in the game.
     let mut stranger = push.clone();
     // Routed through the single write authority. This fixture seats a stranger
-    // and is NOT a CR 901.10b planar handoff, so it carries no call-site kind
-    // guard — the authority's own DEFERRED(phase 4) population.
+    // and is NOT a CR 901.10b planar handoff; the entry is a spell, so the
+    // authority's own kind match admits the write.
     stranger.entry.replace_controller(PlayerId(99));
     let mut fresh = runner.state().clone();
     fresh.stack.clear();
@@ -258,18 +259,35 @@ fn real_cast_journals_an_exact_put_stack_push() {
     // variant. `UnknownController`'s payload widened to `Option<PlayerId>` in
     // phase 3-i, and its `#[error("… {0:?}")]` template renders the payload's
     // `Debug`, so the widening moved this string. Pinned here so a change to
-    // either the template or the payload's render reds this test. The
-    // `UnknownController(None)` leg follows: a push whose entry
-    // `StackEntry::combat_damage` built records no controller, and the applier
-    // refuses it the same way.
+    // either the template or the payload's render reds this test. The legs
+    // after it are parent-charter row 3's: a controllerless combat-damage push is
+    // admitted, and a push whose controller's presence disagrees with its kind
+    // is refused as `KindControllerMismatch`.
     assert_eq!(
         refusal.unwrap_err().to_string(),
         "stack-push command references an unknown controller Some(PlayerId(99))",
         "the replay refusal's rendered text is operator-facing and pinned"
     );
 
-    // V-RC, absent leg: the same push, its entry rebuilt controllerless at the
-    // same id and source, on a fresh state with the stack cleared.
+    // `entry` decoded from its own wire form with its controller key set to
+    // `controller`. No constructor builds a spell with no controller and the
+    // write authority writes only a seat, so decoding is the only way to get that
+    // leg's entry; a combat-damage entry with a seat could also come from
+    // `StackEntry::new`, which takes any kind, but both legs decode so each push
+    // differs from its source entry in the controller key alone.
+    let with_controller = |entry: &StackEntry, controller: serde_json::Value| -> StackEntry {
+        let mut wire = serde_json::to_value(entry).expect("the entry serializes");
+        wire.as_object_mut()
+            .expect("an entry serializes as a JSON object")
+            .insert("controller".to_string(), controller);
+        serde_json::from_value(wire).expect("the edited entry decodes")
+    };
+
+    // Row 3, leg 1: a controllerless combat-damage push is ADMITTED. The same
+    // push, its entry rebuilt at the same id and source by the constructor that
+    // writes no controller, on a fresh state with the stack cleared. CR 112.2 and
+    // CR 113.8 give a controller only to a spell or an ability; combat damage is
+    // neither.
     let mut absent = push.clone();
     *absent.entry = StackEntry::combat_damage(
         push.entry.id,
@@ -279,20 +297,185 @@ fn real_cast_journals_an_exact_put_stack_push() {
     );
     let mut fresh = runner.state().clone();
     fresh.stack.clear();
-    let refusal = apply_resolved_stack_push(&mut fresh, &absent);
-    assert!(
-        matches!(
-            &refusal,
-            Err(ResolvedStackPushReplayInvariantError::UnknownController(
-                None
-            ))
+    apply_resolved_stack_push(&mut fresh, &absent)
+        .expect("row 3: a controllerless combat-damage push is admitted");
+    assert_eq!(
+        fresh.stack.len(),
+        1,
+        "reach guard: the admitted push installed one entry"
+    );
+    assert_eq!(
+        fresh.stack[0], *absent.entry,
+        "the admitted entry is installed verbatim, still with no controller"
+    );
+
+    // Row 3, finalize leg (review round 4's F1). A replayed CR 601.2i finalize
+    // cannot retag that admitted entry as a spell, which would leave a spell with
+    // no controller on the stack that the push gate never checked. Paired
+    // positive first: the real cast's own journaled finalize replays on its own
+    // predecessor, so the class check admits a spell's ordinary retag.
+    let finalizes: Vec<_> = runner
+        .state()
+        .resolved_rules_journal
+        .entries()
+        .iter()
+        .skip(journal_start)
+        .filter_map(|entry| match entry.command.as_ref() {
+            Some(ResolvedRulesCommand::StackEntryFinalize(command)) if command.object == spell => {
+                Some(command.as_ref().clone())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        finalizes.len(),
+        1,
+        "reach guard: the real cast journals one finalize for the spell"
+    );
+    let finalize = &finalizes[0];
+    let mut predecessor = runner.state().clone();
+    predecessor
+        .stack
+        .get_mut(finalize.entry_position)
+        .expect("reach guard: the finalized entry is live at its recorded position")
+        .kind = finalize.expected_old_kind.as_ref().clone();
+    match finalize.expected_old_paid_facts.as_deref() {
+        Some(previous) => {
+            predecessor.stack_paid_facts.insert(spell, previous.clone());
+        }
+        None => {
+            predecessor.stack_paid_facts.remove(&spell);
+        }
+    }
+    predecessor
+        .objects
+        .get_mut(&spell)
+        .expect("the spell object is live")
+        .cast_occurrence = finalize.expected_old_cast_occurrence;
+    apply_resolved_stack_entry_finalize(&mut predecessor, finalize)
+        .expect("the real finalize replays on its own predecessor");
+    assert_eq!(
+        predecessor.stack[finalize.entry_position].kind, *finalize.resulting_kind,
+        "the real finalize installs its recorded spell"
+    );
+
+    // The forged finalize: every predecessor fact is the admitted entry's, and the
+    // result is the real cast's finalized spell, with no cast occurrence to check.
+    let mut retag = finalize.clone();
+    retag.entry_position = 0;
+    *retag.expected_old_kind = absent.entry.kind.clone();
+    retag.expected_old_paid_facts = fresh.stack_paid_facts.get(&spell).cloned().map(Box::new);
+    retag.expected_old_cast_occurrence = fresh.objects[&spell].cast_occurrence;
+    retag.resulting_cast_occurrence = None;
+    assert_eq!(
+        apply_resolved_stack_entry_finalize(&mut fresh, &retag),
+        Err(
+            ResolvedStackEntryFinalizeReplayInvariantError::ClassChange {
+                position: 0,
+                from: StackObjectClass::CombatDamage,
+                to: StackObjectClass::Spell,
+            }
         ),
-        "the applier must refuse a push whose entry records no controller"
+        "a replayed finalize cannot change the entry's class"
+    );
+    assert_eq!(
+        fresh.stack[0], *absent.entry,
+        "a refused finalize leaves the controllerless combat-damage entry as it was"
+    );
+
+    // Row 3, leg 2: a controllerless SPELL push is refused, by the kind agreement.
+    let mut controllerless_spell = push.clone();
+    *controllerless_spell.entry = with_controller(push.entry.as_ref(), serde_json::Value::Null);
+    let mut fresh = runner.state().clone();
+    fresh.stack.clear();
+    let refusal = apply_resolved_stack_push(&mut fresh, &controllerless_spell);
+    assert_eq!(
+        refusal,
+        Err(
+            ResolvedStackPushReplayInvariantError::KindControllerMismatch {
+                class: StackObjectClass::Spell,
+                controller: None,
+            }
+        ),
+        "row 3: a spell push with no controller is refused"
     );
     assert_eq!(
         refusal.unwrap_err().to_string(),
-        "stack-push command references an unknown controller None",
-        "the absent leg's rendered text is operator-facing and pinned"
+        "stack-push command's Spell entry has controller None, which its kind does not admit",
+        "the kind refusal's rendered text is operator-facing and pinned"
+    );
+    assert!(fresh.stack.is_empty(), "a refused push installs nothing");
+
+    // Leg 2, omitted shape: the same spell push with its controller key removed.
+    let mut omitted_spell = push.clone();
+    *omitted_spell.entry = {
+        let mut wire = serde_json::to_value(push.entry.as_ref()).expect("the entry serializes");
+        wire.as_object_mut()
+            .expect("an entry serializes as a JSON object")
+            .remove("controller")
+            .expect("reach guard: the entry carried a controller key");
+        serde_json::from_value(wire).expect("the edited entry decodes")
+    };
+    let mut fresh = runner.state().clone();
+    fresh.stack.clear();
+    assert_eq!(
+        apply_resolved_stack_push(&mut fresh, &omitted_spell),
+        Err(
+            ResolvedStackPushReplayInvariantError::KindControllerMismatch {
+                class: StackObjectClass::Spell,
+                controller: None,
+            }
+        ),
+        "row 3: a spell push whose controller key is omitted is refused"
+    );
+
+    // Sibling negative: that same command at a wrong depth still reports the
+    // depth invariant, so the kind agreement is not checked ahead of it.
+    let mut misplaced = controllerless_spell.clone();
+    misplaced.resulting_position = 1;
+    assert_eq!(
+        apply_resolved_stack_push(&mut fresh, &misplaced),
+        Err(ResolvedStackPushReplayInvariantError::StackDepthMismatch {
+            expected: 1,
+            found: 0,
+        }),
+        "the depth invariant still reports as itself"
+    );
+
+    // Row 3, leg 4: a combat-damage push that CARRIES a controller is refused by
+    // the symmetric half. Seat 0 is a player in this game, so the seated check
+    // passes and the kind agreement is what refuses.
+    let mut seated_damage = absent.clone();
+    *seated_damage.entry = with_controller(absent.entry.as_ref(), serde_json::json!(0));
+    assert_eq!(
+        seated_damage.entry.by_default_controller(),
+        Some(PlayerId(0)),
+        "reach guard: the decoded combat-damage entry carries seat 0"
+    );
+    let mut fresh = runner.state().clone();
+    fresh.stack.clear();
+    assert_eq!(
+        apply_resolved_stack_push(&mut fresh, &seated_damage),
+        Err(
+            ResolvedStackPushReplayInvariantError::KindControllerMismatch {
+                class: StackObjectClass::CombatDamage,
+                controller: Some(PlayerId(0)),
+            }
+        ),
+        "row 3: a combat-damage push with a controller is refused"
+    );
+
+    // Ordering: a combat-damage push whose controller is NOT a player in the game
+    // reports the seat refusal, which this applier checks before the kind
+    // agreement.
+    let mut unseated_damage = absent.clone();
+    *unseated_damage.entry = with_controller(absent.entry.as_ref(), serde_json::json!(99));
+    assert_eq!(
+        apply_resolved_stack_push(&mut fresh, &unseated_damage),
+        Err(ResolvedStackPushReplayInvariantError::UnknownController(
+            Some(PlayerId(99))
+        )),
+        "the seat refusal still reports as itself"
     );
 }
 

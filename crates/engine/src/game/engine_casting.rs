@@ -10,7 +10,7 @@ use crate::types::actions::GameAction;
 use crate::types::events::GameEvent;
 use crate::types::game_state::{
     CollectEvidenceResume, GameState, PendingCast, PendingManaAbility, PlayerDeckPool,
-    SpellCastReversal, SpellCastUndo, WaitingFor,
+    SpellCastReversal, SpellCastUndo, StackEntry, WaitingFor,
 };
 use crate::types::identifiers::ObjectId;
 use crate::types::mana::ManaCost;
@@ -482,6 +482,39 @@ fn restore_sparse_cast_fields(
         .collect::<Result<Vec<_>, EngineError>>()?;
     let mut restored: GameState = serde_json::from_value(value)
         .map_err(|error| EngineError::InvalidAction(format!("Invalid cast undo state: {error}")))?;
+    // The undo list is serialized state that a persisted restore installs
+    // unread (`PersistedGameState::prepare_for_restore` checks the state, not
+    // the edits it carries), so the state an undo rebuilds is checked here, by
+    // the restore's own members, before any field of it is installed.
+    //
+    // No build before the one that pushes combat damage can resolve it
+    // (`stack::resolve_top`'s combat-damage arm is `unreachable!`), so a
+    // combat-damage entry on the stack or in the resolving slot is refused, as
+    // the restore refuses it.
+    if restored.live_stack_holds_combat_damage() {
+        return Err(EngineError::InvalidAction(
+            "Cast undo would restore combat damage on the stack".into(),
+        ));
+    }
+    // CR 112.2 + CR 113.8: every spell and every activated or triggered ability
+    // has a controller.
+    if !restored
+        .live_stack_entries()
+        .chain(restored.departed_stack_entries())
+        .all(StackEntry::names_a_controller_if_its_kind_has_one)
+    {
+        return Err(EngineError::InvalidAction(
+            "Cast undo would restore a spell or ability with no controller".into(),
+        ));
+    }
+    // D-FENCE-ADMIT: a resolution fence the undo installs is checked as at
+    // restore.
+    if !restored.resolution_fences_name_a_controller_if_their_kind_has_one() {
+        return Err(EngineError::InvalidAction(
+            "Cast undo would restore a fence capturing a spell or ability with no controller"
+                .into(),
+        ));
+    }
     for (id, rules) in carried {
         restored
             .objects

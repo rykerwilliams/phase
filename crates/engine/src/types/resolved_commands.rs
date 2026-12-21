@@ -18,8 +18,8 @@ use super::card::TokenImageRef;
 use super::card_type::CoreType;
 use super::counter::CounterType;
 use super::game_state::{
-    CastOccurrence, DelayedTrigger, SpellCastRecord, StackEntry, StackEntryKind, StackPaidSnapshot,
-    TransientContinuousEffect, ZoneChangeRecord,
+    CastOccurrence, DelayedTrigger, SpellCastRecord, StackEntry, StackEntryKind, StackObjectClass,
+    StackPaidSnapshot, TransientContinuousEffect, ZoneChangeRecord,
 };
 use super::identifiers::{
     DelayedTriggerInstanceId, DelayedTriggerOrigin, DelayedTriggerToken, ObjectId,
@@ -1401,6 +1401,21 @@ pub enum ResolvedStackPushReplayInvariantError {
     UnknownController(Option<PlayerId>),
     #[error("stack-push trigger firing does not match entry kind")]
     TriggerFiringShapeMismatch,
+    /// CR 112.2 + CR 113.8: the entry's controller presence disagrees with its
+    /// kind. Either a spell (CR 112.2: "Every spell has a controller") or an
+    /// activated or triggered ability (CR 113.8, with CR 603.7d-g for a delayed
+    /// trigger's) is recorded with no controller, or a combat-damage entry, which
+    /// neither rule gives a controller, is recorded with one. One variant covers
+    /// both directions, parameterized by the entry's class and the controller it
+    /// carries. It is not folded into `UnknownController`, whose subject is a
+    /// present seat that is not a player in the game.
+    #[error(
+        "stack-push command's {class:?} entry has controller {controller:?}, which its kind does not admit"
+    )]
+    KindControllerMismatch {
+        class: StackObjectClass,
+        controller: Option<PlayerId>,
+    },
 }
 
 /// One exact CR 601.2i cast finalization, retagging an announced stack entry.
@@ -1477,6 +1492,21 @@ pub enum ResolvedStackEntryFinalizeReplayInvariantError {
     PaidFactsMismatch(ObjectId),
     #[error("stack-entry finalize expected different cast provenance for {0:?}")]
     CastOccurrenceMismatch(ObjectId),
+    /// CR 601.2i: finalizing a cast makes the spell already on the stack become
+    /// cast; it never changes what class of stack object the entry is. A retag
+    /// across classes would install an entry whose controller's presence the
+    /// push gate (CR 112.2 + CR 113.8) never checked against its new kind: a
+    /// controllerless combat-damage entry, which a replayed push admits, retagged
+    /// as a spell with no controller. Not folded into `EntryKindMismatch`, whose
+    /// subject is the recorded predecessor, not the result.
+    #[error(
+        "stack-entry finalize at position {position} would change a {from:?} entry into a {to:?}"
+    )]
+    ClassChange {
+        position: usize,
+        from: StackObjectClass,
+        to: StackObjectClass,
+    },
 }
 
 /// One exact CR 603.3d removal of an uncommitted triggered ability.
@@ -3677,9 +3707,12 @@ impl ResolvedRulesJournal {
                 // arms. There is no allocator receipt to cross-check: neither
                 // stack authority draws an id or a timestamp, so this record
                 // holds no high-water that could be forged past. Its remaining
-                // preconditions (CR 405.2 depth, duplicate entry id, live
-                // controller) are all state-dependent and are enforced by
-                // `stack::apply_resolved_stack_push` where the state exists.
+                // preconditions are all enforced by `stack::apply_resolved_stack_push`,
+                // each in that one place: the trigger-firing shape, CR 405.2 depth,
+                // duplicate entry id, a present controller's seat, and whether the
+                // controller's presence agrees with the entry's kind (CR 112.2 /
+                // CR 113.8). Depth, duplicate and seat need the state, which does not
+                // exist here.
                 if entry.node != command.cause {
                     return Err(ResolvedRulesJournalError::InvalidSerializedAuthority(
                         "stack-push command has an unrelated cause".to_string(),

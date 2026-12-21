@@ -60,6 +60,52 @@ Phase 3a fixes the doc comment. The merged design documents stay as reviewed,
 per `IMPLEMENTATION_PLAN.md`'s convention, and this document records the
 corrections.
 
+**Corrections and additions recorded by Phase 3a-II, as shipped.** The sections
+they touch stay as reviewed.
+1. **§4's matrix states the wrong reason for Bump #1.** Its 3a-II row says every
+   peer receives the changed shape immediately. No emitted byte changed: a
+   present controller still serializes as the bare seat number under a key that
+   is always emitted, and no production path builds a stack entry with no
+   controller. What widened is acceptance: an omitted or `null` controller now
+   decodes, to `None`. Bump #1 is therefore a pre-emptive, acceptance-widening
+   bump, the class of entry 77 in `crates/lobby-broker/src/protocol.rs`'s
+   history ("Prospective: no `GameState` or `GameAction` shape change lands in
+   this commit"), and its `protocol/changes/` record says so.
+2. **§3 and §9 count the callers of one helper.** The live-controller authorities
+   are four: `StackEntry::by_default_controller`,
+   `game::stack::stack_object_controller`,
+   `game::derived_views::announcement_window_controller` and
+   `game::stack::resolving_object_controller`. Their callers are not restated
+   here; regenerate them with
+   `git grep -n -e 'by_default_controller(' -e 'stack_object_controller(' -e 'announcement_window_controller(' -e 'resolving_object_controller(' -- crates`.
+3. **Two scope additions the type change forces.** The resolution fence's captured
+   controller (`StackResolutionEntryFence.controller`) and the seat label in
+   `crates/phase-llm` are not in §9's Phase 3a-II list; widening the field to
+   `Option` breaks both at compile time.
+4. **Scope additions that are new enforcement.**
+   `PersistedGameState::prepare_for_restore` refuses a spell or ability entry
+   with no controller, on the stack, in the resolving slot or in a
+   departed-stack record, and a resolution fence capturing one. The cast-undo
+   decode in `game::engine_casting` refuses an undo that would restore such an
+   entry, because a persisted open cast carries its undo record as serialized
+   state that the restore installs unread. No compiler error forces either; both
+   exist because an omitted or `null` controller decodes (item 1). The
+   cast-undo decode also refuses a combat-damage entry on the stack or in the
+   resolving slot, as the restore already did, because `resolve_top` cannot
+   resolve one before the phase that pushes combat damage, and it applies the
+   restore's fence check to a fence an undo installs. The fence check does not
+   refuse a combat-damage fence that carries a seat: every combat-damage entry
+   on the stack is already refused.
+5. **Rules decisions §3 does not make.** The controller is a private field read
+   through named accessors and is not carried in `StackObjectClass` (§11's C5
+   row). Its one write path, `StackEntry::replace_controller` (the CR 901.10b
+   handoff), refuses a seat for a combat-damage entry by an exhaustive kind match
+   (CR 112.2, CR 113.8), and journal replay refuses a push whose controller's
+   presence disagrees with its kind and a cast finalize (CR 601.2i) that would
+   change an entry's class. The resolving-spell snapshot authorities
+   narrow the propagated caster with an assertion on a named warrant rather than
+   a fallback seat.
+
 ---
 
 ## 1. The rule being implemented

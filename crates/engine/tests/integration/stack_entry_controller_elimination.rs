@@ -1,8 +1,8 @@
 //! Phase 3-iii's elimination legs for a stack object with no by-default
 //! controller: parent-charter row 1 (CR 800.4a's stack sweep) and its
-//! resolution-frame leg.
+//! resolution-frame leg; and phase 4's planar-handoff row (CR 901.10b).
 //!
-//! Both call `elimination::eliminate_player` directly; neither is a cast-pipeline
+//! Each calls `elimination::eliminate_player` directly; none is a cast-pipeline
 //! test. They assert which stack objects and which resolution frame survive a
 //! departure, and how the objects reached the stack does not bear on that.
 
@@ -15,6 +15,7 @@ use engine::types::ability::{
     ContinuousModification, Duration, Effect, QuantityExpr, ResolvedAbility, TargetFilter,
 };
 use engine::types::card_type::CoreType;
+use engine::types::format::FormatConfig;
 use engine::types::game_state::{
     CastingVariant, CombatDamageSubStep, GameState, PendingSpellResolution, StackEntry,
     StackEntryKind,
@@ -280,5 +281,81 @@ fn the_resolution_frame_follows_its_caster_beside_a_controllerless_entry() {
         [on_stack(&thief_leaves), on_stack(&caster_leaves)],
         [vec![(absent, None)], vec![(absent, None)]],
         "the entry with no controller survives both departures"
+    );
+}
+
+/// The planar-handoff row, CR 901.10b: "Abilities from phenomena owned by a player
+/// who left the game remain on the stack controlled by the new planar controller."
+/// The phenomenon's own triggered ability RECEIVES the new planar controller, which
+/// is the reach guard. A combat-damage entry from the same source, which no rule
+/// gives a controller (CR 112.2, CR 113.8), keeps none, because the write
+/// authority refuses the seat. The board is synthetic: a phenomenon deals no combat
+/// damage, and the entry is there only so the handoff's write meets a kind with no
+/// controller. The row runs the production departure, `eliminate_player`, which
+/// calls the handoff between its own steps; the sweep after it (CR 800.4a) keeps
+/// both entries, the trigger because P1 now controls it and the combat-damage
+/// entry because it has no controller.
+///
+/// REVERT-FAILING: make `StackEntry::replace_controller` write the seat for
+/// combat damage too, and the controllerless entry is handed P1.
+#[test]
+fn the_planar_handoff_moves_a_phenomenon_ability_and_gives_a_controllerless_entry_no_seat() {
+    let mut state = four_seat_state(0x0901_010B);
+    state.format_config = FormatConfig::planechase();
+    let phenomenon = create_object(
+        &mut state,
+        CardId(9_801),
+        P0,
+        "Fixture Phenomenon".to_string(),
+        Zone::Command,
+    );
+    state
+        .objects
+        .get_mut(&phenomenon)
+        .expect("the phenomenon exists")
+        .card_types
+        .core_types
+        .push(CoreType::Phenomenon);
+    state.planar_controller = Some(P0);
+    state
+        .stack
+        .push_back(triggered_entry(ObjectId(9_802), phenomenon, P0));
+    state.stack.push_back(StackEntry::combat_damage(
+        ObjectId(9_803),
+        phenomenon,
+        CombatDamageSubStep::Regular,
+        Vec::new(),
+    ));
+    let damage_before = state.stack[1].clone();
+
+    eliminate_player(&mut state, P0, &mut Vec::new());
+
+    let entry = |id: ObjectId| {
+        state
+            .stack
+            .iter()
+            .find(|entry| entry.id == id)
+            .cloned()
+            .unwrap_or_else(|| panic!("entry {id:?} is still on the stack"))
+    };
+    assert_eq!(
+        state.planar_controller,
+        Some(P1),
+        "reach guard: P1, the next seat, is the new planar controller"
+    );
+    assert_eq!(
+        entry(ObjectId(9_802)).by_default_controller(),
+        Some(P1),
+        "reach guard: the phenomenon's triggered ability is handed to P1"
+    );
+    assert_eq!(
+        entry(ObjectId(9_803)),
+        damage_before,
+        "the combat-damage entry is untouched by the handoff"
+    );
+    assert_eq!(
+        entry(ObjectId(9_803)).by_default_controller(),
+        None,
+        "and still has no controller"
     );
 }

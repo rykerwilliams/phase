@@ -33,7 +33,7 @@ use crate::game::game_object::GameObject;
 use crate::game::turn_control;
 use crate::types::card_type::CoreType;
 use crate::types::events::GameEvent;
-use crate::types::game_state::{GameState, ManaAbilityResume, StackEntryKind, WaitingFor};
+use crate::types::game_state::{GameState, ManaAbilityResume, WaitingFor};
 use crate::types::identifiers::ObjectId;
 use crate::types::mana::ManaCost;
 use crate::types::player::PlayerId;
@@ -754,18 +754,18 @@ pub fn preserve_phenomenon_stack_abilities_for_handoff(
     if !is_phenomenon {
         return;
     }
-    // CR 901.10b: phenomenon abilities owned by a player who left remain on
-    // the stack controlled by the new planar controller.
+    // CR 901.10b: "Abilities from phenomena owned by a player who left the game
+    // remain on the stack controlled by the new planar controller." Every stack
+    // object from the phenomenon is handed to the write authority. A phenomenon
+    // can't be cast (CR 312.2), so none is a spell, and the authority refuses a
+    // seat for a combat-damage entry.
     for entry in state.stack.iter_mut() {
-        if entry.source_id == active
-            && matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })
-        {
+        if entry.source_id == active {
             // CTRL write kind-warranted-write | absence=n/a | CR 901.10b planar
-            // handoff; the kind guard is the enclosing
-            // `matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })`
-            // immediately above, under `entry.source_id == active` and the
-            // `is_phenomenon` check before this loop. DEFERRED(phase 4): the
-            // exhaustive kind match moves INSIDE the authority there.
+            // handoff, under `entry.source_id == active` and the `is_phenomenon`
+            // check before this loop; the kind warrant is the authority's own
+            // exhaustive `StackObjectClass` match, which writes the seat for an
+            // ability and refuses it for combat damage.
             entry.replace_controller(new_controller);
         }
     }

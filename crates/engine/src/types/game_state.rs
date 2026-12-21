@@ -16734,12 +16734,7 @@ impl PersistedGameState {
             .format_config
             .reject_unimplemented_range_of_influence()
             .map_err(PersistedRestoreError::UnsupportedFormat)?;
-        if state
-            .stack
-            .iter()
-            .chain(state.resolving_stack_entry.iter())
-            .any(|entry| matches!(entry.kind, StackEntryKind::CombatDamage { .. }))
-        {
+        if state.live_stack_holds_combat_damage() {
             return Err(PersistedRestoreError::UnsupportedStackObject(
                 "combat damage on the stack is not resolvable in this build",
             ));
@@ -16754,6 +16749,43 @@ impl PersistedGameState {
         // production restore funnels through (WASM `prepare_restored_game_state`,
         // `server-core`'s `from_persisted`, and offline tooling), rather than at
         // each caller.
+        //
+        // CR 112.2: "Every spell has a controller." CR 113.8 gives one to every
+        // activated or triggered ability on the stack, with CR 603.7d-g for a
+        // delayed trigger's. A decoded entry of those kinds whose controller key
+        // was omitted or `null` names none, which no rule produces, so the load is
+        // refused. `StackEntry::names_a_controller_if_its_kind_has_one` decides
+        // it, here for the stack, the resolving slot and the two departed-stack
+        // tables, and in the cast-undo decode (`game::engine_casting`) for the
+        // state an undo rebuilds, which this check does not see: the undo record
+        // is installed unread.
+        if !state
+            .live_stack_entries()
+            .all(StackEntry::names_a_controller_if_its_kind_has_one)
+        {
+            return Err(PersistedRestoreError::UnsupportedStackObject(
+                "a spell or ability on the stack has no controller",
+            ));
+        }
+        // CR 608.2h: a departed-stack record is the entry as it last existed on
+        // the stack, consulted for "that spell" or "that ability" and copied back
+        // onto the stack by `copy_spell`. A record of a spell or ability with no
+        // controller describes an object no rule produces, the same as one on the
+        // stack.
+        if !state
+            .departed_stack_entries()
+            .all(StackEntry::names_a_controller_if_its_kind_has_one)
+        {
+            return Err(PersistedRestoreError::UnsupportedStackObject(
+                "a spell or ability that left the stack is recorded with no controller",
+            ));
+        }
+        // D-FENCE-ADMIT's enforcing gate, shared with the cast-undo decode.
+        if !state.resolution_fences_name_a_controller_if_their_kind_has_one() {
+            return Err(PersistedRestoreError::UnsupportedStackObject(
+                "a spell or ability a resolution fence captures has no controller",
+            ));
+        }
         let recovered_terminal_rest =
             crate::game::engine::recover_terminal_resolution_rest_on_restore(&mut state)?;
         // Priority-time recovery gets first chance to retire the exact terminal
@@ -21368,7 +21400,11 @@ impl<'de> Deserialize<'de> for StackResolutionBudget {
 ///
 /// D-FENCE-ADMIT branch (γ): the MISSING-key admission is PRESERVED; the `null`
 /// admission widens, and that is phase 3-i's one stated decode widening. The
-/// enforcing restore-admission gate is DEFERRED(phase 4).
+/// enforcing gate is `GameState::resolution_fences_name_a_controller_if_their_kind_has_one`,
+/// applied by `PersistedGameState::prepare_for_restore` and by the cast-undo
+/// decode in `game::engine_casting`: each refuses a resolution session whose
+/// fence captures a spell or ability with a `null` controller. A combat-damage
+/// fence's `null` is the legitimate capture and is admitted.
 fn deserialize_fence_controller<'de, D>(deserializer: D) -> Result<Option<PlayerId>, D::Error>
 where
     D: Deserializer<'de>,
@@ -21825,8 +21861,8 @@ pub struct StackEntry {
     /// `StackEntry::combat_damage` writes `None`. An omitted or `null` key also
     /// decodes to `None`, deliberately unlike `StackResolutionEntryFence`'s
     /// controller, which refuses the omitted key; whether a decoded `None`
-    /// agrees with the entry's kind is the phase-4 restore gate already named
-    /// on `StackEntry::new`.
+    /// agrees with the entry's kind is decided at the admission boundaries
+    /// named on `StackEntry::new`.
     controller: Option<PlayerId>,
     pub kind: StackEntryKind,
 }
@@ -21893,19 +21929,27 @@ impl StackEntry {
     /// NOT the single RUNTIME construction authority, and that is a limit rather
     /// than an oversight: `StackEntry`'s derived `Deserialize` expands inside
     /// this module, where the field's privacy does not bind, so a decoded
-    /// payload assigns the field without passing through here. Closing that is
-    /// DEFERRED(phase 4) — the persisted-restore refusal and the replay-journal
-    /// kind<->controller gate. `ActiveLibrarySearch` in this file shows the
-    /// shape that closes it (a `*Wire` struct plus a hand-written
-    /// `impl Deserialize` routing through the constructor); adopting it here
-    /// would change how a serialized payload is admitted, which is the phase-4
-    /// restore gate's to decide.
+    /// payload assigns the field without passing through here. A decoded entry
+    /// is checked instead at these admission boundaries, each for what it
+    /// refuses. `PersistedGameState::prepare_for_restore` refuses a spell or
+    /// ability entry with no controller, and the cast-undo decode in
+    /// `game::engine_casting` refuses an undo that would restore one, each with
+    /// `names_a_controller_if_its_kind_has_one`; and
+    /// `game::stack::apply_resolved_stack_push` refuses a replayed push whose
+    /// controller's presence disagrees with its kind, and
+    /// `game::stack::apply_resolved_stack_entry_finalize` refuses a replayed
+    /// finalize that would change the entry's class. A further decode site that
+    /// installs serialized stack entries owes the same check. `ActiveLibrarySearch`
+    /// in this file shows the shape that would check it at decode instead (a
+    /// `*Wire` struct plus a hand-written `impl Deserialize` routing through the
+    /// constructor); it is not adopted, because it would change whether a
+    /// serialized payload decodes.
     ///
-    /// Infallible BY DESIGN. The kind<->controller agreement is an invariant, and
-    /// DEFERRED(phase 4) owns it at the write authority and at the two admission
-    /// boundaries. A fallible constructor here would push an error return into
-    /// every call site — judgement phase 2's construction sweep was chartered to
-    /// carry none of.
+    /// Infallible BY DESIGN. The kind<->controller agreement is an invariant,
+    /// enforced at the write authority (`replace_controller`) and at those
+    /// admission boundaries, not here. A fallible constructor here would push an
+    /// error return into every call site — judgement phase 2's construction
+    /// sweep was chartered to carry none of.
     pub fn new(
         id: ObjectId,
         source_id: ObjectId,
@@ -21922,8 +21966,9 @@ impl StackEntry {
 
     /// The CONTROLLERLESS construction authority, and the only CONSTRUCTOR that writes an
     /// absent by-default controller: a pre-M10 combat-damage object. (Decoding a payload
-    /// whose key is omitted or `null` also yields `None`; checking that it agrees with
-    /// the entry's kind is the phase-4 restore gate's job.)
+    /// whose key is omitted or `null` also yields `None`;
+    /// `PersistedGameState::prepare_for_restore` refuses that `None` on a spell or
+    /// ability entry.)
     ///
     /// CR 112.1: "A spell is a card on the stack." CR 113.3b: "Activated abilities
     /// have a cost and an effect." CR 113.3c: "Triggered abilities have a trigger
@@ -21997,11 +22042,11 @@ impl StackEntry {
     /// CR 613.1b control-changing effect. For "who controls this right now", use
     /// `game::stack::stack_object_controller`.
     ///
-    /// It answers `None` for an entry built by `StackEntry::combat_damage` (until
-    /// `replace_controller` writes a seat to it; refusing that write by kind is
-    /// deferred to phase 4),
-    /// and for a decoded payload whose key is omitted or `null` (the restore gate's
-    /// concern, already deferred on `new`). No other constructor writes `None`.
+    /// It answers `None` for an entry built by `StackEntry::combat_damage`, to
+    /// which `replace_controller` refuses to write a seat, and for a decoded
+    /// payload whose key is omitted or `null` (restore, cast undo and replay
+    /// refuse that `None` on a spell or ability entry; see `new`). No other
+    /// constructor writes `None`.
     pub fn by_default_controller(&self) -> Option<PlayerId> {
         self.controller
     }
@@ -22013,18 +22058,20 @@ impl StackEntry {
     /// The only write path after construction. A write asks nothing of a
     /// controller; it sets one, so it takes no term from the narrowing vocabulary.
     ///
-    /// DEFERRED(phase 4): the exhaustive `StackEntryKind` match that refuses a
-    /// write for a kind whose existence warrant forbids a controller. Until
-    /// phase 4 the kind warrant lives at the production call site
-    /// (`game::planechase`'s phenomenon handoff, guarded on
-    /// `StackEntryKind::TriggeredAbility`), and **that handoff is the ONLY routed
-    /// call site that carries a call-site kind guard — every other routed site
-    /// has none.** The rest are test-only — each a fixture shaper or a unit
-    /// assertion, `#[cfg(test)]`-gated (at its own module or at its module
-    /// declaration) where it sits in a library target, and a plain `#[test]`
-    /// where it sits in an integration binary, which needs no such gate.
-    /// **THAT POPULATION IS STATED AS A RULE HERE AND IS NEITHER ENUMERATED NOR
-    /// COUNTED.** Regenerate its members with
+    /// KIND-WARRANTED, by the exhaustive `StackObjectClass` match below. CR 112.2
+    /// ("Every spell has a controller") and CR 113.8 (with CR 603.7d-g for a
+    /// delayed trigger's) give a controller to every spell and to every activated
+    /// or triggered ability, so for those classes the seat is written. A
+    /// combat-damage object is neither a spell (CR 112.1) nor an ability, so no
+    /// rule gives it a controller, and the write is refused: the entry is left
+    /// unchanged. The refusal is silent rather than an error because no caller
+    /// has anything to do on it: the planar handoff moves every phenomenon
+    /// ability to the new planar controller and must touch nothing else. So the
+    /// signature stays infallible, as `new`'s does.
+    ///
+    /// The warrant lives here and not at the call sites, so no caller carries a
+    /// kind guard of its own. The callers are stated as a rule and neither
+    /// enumerated nor counted: regenerate them with
     /// `git grep -n "replace_controller(" -- crates`, discarding this
     /// definition and the census module's prose and constant lines, and read
     /// each site's own classification comment at the call — a write-key
@@ -22032,28 +22079,57 @@ impl StackEntry {
     /// naming this authority outside one. (The tag token is deliberately not
     /// spelled here: this file is itself a walked root, so spelling it in prose
     /// would plant a classification tag and the census would count this
-    /// rustdoc as a site.) Note that an unguarded site may still
-    /// carry a guard of a DIFFERENT kind — `epic_tests` is inside an
-    /// `if let Some(seat) = from.by_default_controller()`, a controller-PRESENCE
-    /// test — which is not a kind warrant and does not substitute for one. So
-    /// phase 4's move-inside is a real change rather than a restatement, and it
-    /// is one for the whole unguarded population rather than for a single
-    /// second site.
-    ///
-    /// Stated as a population with its one exception rather than as a count,
-    /// deliberately and per this run's standing convention: any figure here goes
-    /// stale the moment a routed site is added. An earlier draft of this
-    /// paragraph named "the second routed call site" as though the unguarded
-    /// population were a single site — a count without its population, the shape
-    /// repaired elsewhere in this run. **A LATER DRAFT THEN SUPPLIED AN
-    /// ENUMERATION OF THE UNGUARDED POPULATION, WHICH IS A COUNT IN LIST FORM,
-    /// AND PHASE 1'S OWN ROUTING ROUND FALSIFIED IT** by routing sites the
-    /// list did not name — which is why the population above is now a rule plus
-    /// the command that regenerates it, and carries neither a list nor a figure.
-    /// The conclusion those drafts drew is unchanged and holds all the more
-    /// strongly across every unguarded site.
+    /// rustdoc as a site.) The production caller is `game::planechase`'s
+    /// phenomenon handoff; the rest are test-only — each a fixture shaper or a
+    /// unit assertion, `#[cfg(test)]`-gated (at its own module or at its module
+    /// declaration) where it sits in a library target, and a plain `#[test]`
+    /// where it sits in an integration binary, which needs no such gate.
     pub fn replace_controller(&mut self, controller: PlayerId) {
-        self.controller = Some(controller);
+        match self.kind.class() {
+            StackObjectClass::Spell | StackObjectClass::Ability(_) => {
+                self.controller = Some(controller);
+            }
+            StackObjectClass::CombatDamage => {
+                // CR 112.2 + CR 113.8: neither rule gives a combat-damage object a
+                // controller, so no seat is written to one.
+            }
+        }
+    }
+
+    /// Whether this entry names a controller if its kind has one. CR 112.2
+    /// ("Every spell has a controller") and CR 113.8 (with CR 603.7d-g for a
+    /// delayed trigger's) give a controller to every spell and to every activated
+    /// or triggered ability, so for those classes the answer is whether one is
+    /// named. A combat-damage object is neither a spell (CR 112.1) nor an
+    /// ability, so no rule gives it one, and an absent one agrees with its kind.
+    ///
+    /// Two decode boundaries apply it: `PersistedGameState::prepare_for_restore`,
+    /// to the stack, the resolving slot and both departed-stack tables, and the
+    /// cast-undo decode in `game::engine_casting`, to the state an undo
+    /// rebuilds.
+    pub(crate) fn names_a_controller_if_its_kind_has_one(&self) -> bool {
+        match self.kind.class() {
+            StackObjectClass::Spell | StackObjectClass::Ability(_) => {
+                // CTRL read 1a | absence=false | "does this spell or ability
+                // name a controller?" Absence ⇒ `is_some` is false ⇒ the
+                // predicate is false ⇒ the boundary applying it REFUSES the
+                // state, which is the fail-closed direction.
+                self.by_default_controller().is_some()
+            }
+            // No controller to name. Whether a combat-damage entry may be
+            // installed at all is a separate question this predicate does not
+            // answer: a persisted restore and the cast-undo decode refuse every
+            // one on the stack and in the resolving slot
+            // (`GameState::live_stack_holds_combat_damage`). Production
+            // records none in a departed table
+            // (`stack::record_departed_stack_entry` and
+            // `stack::record_departed_stack_spell` record only spell and
+            // activated-ability entries); a decoded one is admitted, and
+            // `copy_spell` refuses to copy combat damage
+            // (`stack_entry_cant_be_copied`), so it never returns to the
+            // stack.
+            StackObjectClass::CombatDamage => true,
+        }
     }
 }
 
@@ -35306,6 +35382,54 @@ impl GameState {
     pub(crate) fn clear_departed_stack_records(&mut self) {
         self.departed_stack_spells.clear();
         self.departed_activated_abilities.clear();
+    }
+
+    /// The entries on the stack, then the entry popped for resolution, if any.
+    pub(crate) fn live_stack_entries(&self) -> impl Iterator<Item = &StackEntry> {
+        self.stack.iter().chain(self.resolving_stack_entry.iter())
+    }
+
+    /// CR 608.2h: the entries of both departed-stack tables, each a spell or an
+    /// activated ability as it last existed on the stack.
+    pub(crate) fn departed_stack_entries(&self) -> impl Iterator<Item = &StackEntry> {
+        self.departed_stack_spells
+            .values()
+            .flat_map(|records| records.values().map(|record| &record.entry))
+            .chain(self.departed_activated_abilities.values())
+    }
+
+    /// Whether the stack or the resolving slot holds a combat-damage entry. No
+    /// build before the one that pushes combat damage (parent-charter 3c) can
+    /// resolve one: `stack::resolve_top`'s combat-damage arm is `unreachable!`.
+    /// `PersistedGameState::prepare_for_restore` and the cast-undo decode in
+    /// `game::engine_casting` each refuse a state for which this holds.
+    pub(crate) fn live_stack_holds_combat_damage(&self) -> bool {
+        self.live_stack_entries()
+            .any(|entry| matches!(entry.kind, StackEntryKind::CombatDamage { .. }))
+    }
+
+    /// D-FENCE-ADMIT: whether every fence of the resolution session, if one is
+    /// open, names a controller when the entry it captured is a spell or an
+    /// ability (CR 112.2, CR 113.8). `deserialize_fence_controller` admits a
+    /// `null` fence controller, which is what `capture` records for a
+    /// combat-damage entry; on a fence capturing a spell or ability it names an
+    /// object no rule produces. `PersistedGameState::prepare_for_restore` and the
+    /// cast-undo decode in `game::engine_casting` each refuse a state for which
+    /// this is false.
+    pub(crate) fn resolution_fences_name_a_controller_if_their_kind_has_one(&self) -> bool {
+        self.stack_resolution_session
+            .as_ref()
+            .is_none_or(|session| {
+                session.entries.iter().all(|fence| match fence.provenance {
+                    StackResolutionEntryProvenance::Spell { .. }
+                    | StackResolutionEntryProvenance::ActivatedAbility { .. }
+                    | StackResolutionEntryProvenance::TriggeredAbility(_)
+                    | StackResolutionEntryProvenance::KeywordAction { .. } => {
+                        fence.controller.is_some()
+                    }
+                    StackResolutionEntryProvenance::CombatDamage { .. } => true,
+                })
+            })
     }
 
     /// CR 104.4b: renumbers spell announcements (CR 601.2a) and incarnations (CR 400.7) by
@@ -59676,16 +59800,15 @@ mod by_default_controller_accessor_family {
     }
 
     /// The single write authority writes the same value a raw field assignment
-    /// did, and the by-default reader sees it afterwards.
-    ///
-    /// DEFERRED(phase 4): the exhaustive `StackEntryKind` match that refuses a
-    /// write for a kind whose existence warrant forbids a controller.
+    /// did, and the by-default reader sees it afterwards. Its refusal for a kind
+    /// no rule gives a controller is
+    /// `replace_controller_refuses_a_seat_for_a_controllerless_kind` below.
     #[test]
     fn replace_controller_is_the_only_write_path_and_is_value_identical() {
         let mut e = entry(MINE);
         // CTRL write kind-warranted-write | absence=n/a | the unit assertion on the
-        // write authority itself; no call-site kind guard, which is the shape
-        // phase 4's move-inside changes
+        // write authority itself; no call-site kind guard, and the authority's own
+        // kind match admits this activated-ability entry
         e.replace_controller(THEIRS);
         // CTRL read 1a | absence=false | the write is visible to the reader
         assert_eq!(e.by_default_controller(), Some(THEIRS));
@@ -59781,30 +59904,22 @@ mod by_default_controller_accessor_family {
     }
 
     /// V-WA: the single write authority, driven against an entry of a kind no rule
-    /// gives a controller, records what it does today: it writes the seat. The written
-    /// entry equals the same kind built with that seat by `StackEntry::new`, which the
-    /// unwritten entry, having no seat, cannot equal. Refusing this write is phase 4's
-    /// (the marker is on `replace_controller`'s own rustdoc); when it lands, this
-    /// test's one assertion turns red and this leg is rewritten to assert the refusal.
+    /// gives a controller, refuses the write: the entry is unchanged, so it still
+    /// has no by-default controller. The paired positive is
+    /// `replace_controller_is_the_only_write_path_and_is_value_identical` above,
+    /// where the same call on an activated-ability entry writes the seat, so the
+    /// two tests cannot both pass on an authority that writes nothing for any kind.
     #[test]
-    fn replace_controller_writes_a_seat_into_a_controllerless_kind_today() {
+    fn replace_controller_refuses_a_seat_for_a_controllerless_kind() {
         let mut written = controllerless_entry();
         // CTRL write kind-warranted-write | absence=n/a | V-WA's unit leg: the
-        // authority driven against a kind no rule gives a controller, recording that
-        // it writes; the kind refusal is phase 4's
+        // authority driven against a kind no rule gives a controller; its own
+        // kind match refuses the write
         written.replace_controller(THEIRS);
         assert_eq!(
             written,
-            StackEntry::new(
-                ObjectId(3),
-                ObjectId(4),
-                THEIRS,
-                StackEntryKind::CombatDamage {
-                    sub_step: super::CombatDamageSubStep::Regular,
-                    assignments: Vec::new(),
-                },
-            ),
-            "today the authority writes the seat into a combat-damage entry, unrefused"
+            controllerless_entry(),
+            "the authority refuses a seat for a combat-damage entry and leaves it unchanged"
         );
     }
 }

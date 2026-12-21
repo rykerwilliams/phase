@@ -3902,9 +3902,10 @@ fn derive_layer_characteristics(state: &mut GameState) -> Vec<ObjectId> {
                 // represents a combat-damage object, so neither reaches that
                 // clause. So the pass writes no seat for an entry that has none.
                 // The first production push of a combat-damage entry is
-                // PARENT-CHARTER 3c's. A decoded state can supply a spell entry
-                // with no by-default controller before then, because an omitted
-                // or `null` controller decodes to `None`; that window is phase 4's.
+                // PARENT-CHARTER 3c's. A spell entry with no by-default
+                // controller is refused at restore
+                // (`PersistedGameState::prepare_for_restore`) and when a cast undo
+                // is replayed (the cast-undo decode in `game::engine_casting`).
                 if let Some(base) = base {
                     obj.controller = base; // NEW
                 }

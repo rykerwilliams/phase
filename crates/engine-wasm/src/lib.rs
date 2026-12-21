@@ -4321,9 +4321,8 @@ mod restored_card_db_requirements_tests {
             .expect("legacy Ready has a stack entry");
         let source = entry.source_id;
         // Routed through the single write authority. This legacy-state fixture
-        // builder is NOT a CR 901.10b planar handoff, so it carries no
-        // call-site kind guard — the authority's own DEFERRED(phase 4)
-        // population.
+        // builder is NOT a CR 901.10b planar handoff; the entry is an activated
+        // ability, so the authority's own kind match admits the write.
         entry.replace_controller(PlayerId(0));
         entry.kind = engine::types::game_state::StackEntryKind::ActivatedAbility {
             source_id: source,

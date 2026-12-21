@@ -12,8 +12,8 @@ use crate::types::events::GameEvent;
 use crate::types::game_state::{
     AutoMayChoice, CastOfferKind, CastingVariant, DepartedStackSpell, ExileLink, ExileLinkKind,
     GameState, MayTriggerAutoChoiceKey, OwedSpellFinalPart, PendingCounterPostAction,
-    PendingSpellResolution, StackEntry, StackEntryKind, StackPaidSnapshot, TriggerSourceContext,
-    WaitingFor,
+    PendingSpellResolution, StackEntry, StackEntryKind, StackObjectClass, StackPaidSnapshot,
+    TriggerSourceContext, WaitingFor,
 };
 use crate::types::identifiers::{ObjectId, ObjectIncarnationRef, TriggerFiring};
 use crate::types::player::PlayerId;
@@ -437,27 +437,59 @@ pub fn apply_resolved_stack_push(
             command.entry.id,
         ));
     }
-    if !state
-        .players
-        .iter()
-        // CTRL read 1a | absence=false | "is this entry's named controller a seated
-        // player?" The `players` iterator is existentially quantified and the read is
-        // its comparand, so absence ⇒ `any` goes false ⇒ the negation is true ⇒ the
-        // replay REFUSES the push, which is the fail-closed direction.
-        .any(|player| Some(player.id) == command.entry.by_default_controller())
-    {
-        return Err(ResolvedStackPushReplayInvariantError::UnknownController(
-            // CTRL read 3 | absence=n/a | → ResolvedStackPushReplayInvariantError::
-            // UnknownController(Option<PlayerId>); a DIAGNOSTIC that must
-            // SHOW absence rather than decide with it — it reports WHICH seat the
-            // replay could not seat, so inventing one misreports the player. The
-            // payload IS the `Option`, so no absence spelling is owed here: the
-            // derived `{0:?}` render shows `None` on the absent arm and
-            // `Some(PlayerId(n))` on the present one. Paired with the term-1a guard
-            // above, which has already refused the push. Widened in
-            // phase 3-i, with D3's other six destinations.
-            command.entry.by_default_controller(),
-        ));
+    // CTRL read 1a | absence=false | "is this entry's named controller a seated
+    // player?" An absent controller names no seat, so none is invented for it and
+    // the seated check does not run on it: the `None` arm decides by the entry's
+    // kind instead. CR 112.2: "Every spell has a controller." CR 113.8 gives one to
+    // every activated or triggered ability on the stack, with CR 603.7d-g for a
+    // delayed trigger's. A combat-damage object is neither a spell (CR 112.1) nor
+    // an ability, so neither rule gives it one. The trigger-firing-shape, depth
+    // and duplicate checks above run first, and a present controller's seat is
+    // checked before its kind agreement, so each of those refusals still reports
+    // as itself. An absent controller is no longer a seat failure: it is decided
+    // by kind. The seat bound here also reaches two diagnostics,
+    // `UnknownController(Some(..))` and `KindControllerMismatch`'s `controller`;
+    // each carries the `Option` as read and invents no seat, and the `None` arm's
+    // `KindControllerMismatch { controller: None }` renders absence as `None`
+    // through the derived `{controller:?}`, the rendering phase 3-i chose for
+    // `UnknownController`'s payload, reused for this new destination.
+    // `UnknownController` is no longer built with `None`.
+    match command.entry.by_default_controller() {
+        Some(controller) => {
+            if !state.players.iter().any(|player| player.id == controller) {
+                return Err(ResolvedStackPushReplayInvariantError::UnknownController(
+                    Some(controller),
+                ));
+            }
+            match command.entry.kind.class() {
+                StackObjectClass::Spell | StackObjectClass::Ability(_) => {
+                    // CR 112.2 + CR 113.8: a spell or ability has a controller,
+                    // and this one's is seated.
+                }
+                class @ StackObjectClass::CombatDamage => {
+                    return Err(
+                        ResolvedStackPushReplayInvariantError::KindControllerMismatch {
+                            class,
+                            controller: Some(controller),
+                        },
+                    );
+                }
+            }
+        }
+        None => match command.entry.kind.class() {
+            StackObjectClass::CombatDamage => {
+                // Not a spell (CR 112.1) and not an ability: no rule gives it a
+                // controller, so an absent one agrees with its kind.
+            }
+            class @ (StackObjectClass::Spell | StackObjectClass::Ability(_)) => {
+                return Err(
+                    ResolvedStackPushReplayInvariantError::KindControllerMismatch {
+                        class,
+                        controller: None,
+                    },
+                );
+            }
+        },
     }
 
     state.stack.push_back(command.entry.as_ref().clone());
@@ -546,7 +578,9 @@ pub(crate) fn rewrite_stack_object_x(
 ///
 /// Fails closed on any disagreement with the predecessor state: a position past
 /// the stack depth, a different entry at that position, a pre-finalize entry
-/// that is not the one recorded, or different pre-existing paid facts.
+/// that is not the one recorded, or different pre-existing paid facts. It also
+/// refuses, CR 601.2i, a result of another class than the entry it retags
+/// (`ClassChange`).
 pub fn apply_resolved_stack_entry_finalize(
     state: &mut GameState,
     command: &ResolvedStackEntryFinalizeCommand,
@@ -572,6 +606,24 @@ pub fn apply_resolved_stack_entry_finalize(
             ResolvedStackEntryFinalizeReplayInvariantError::EntryKindMismatch(
                 command.entry_position,
             ),
+        );
+    }
+    // CR 601.2i: finalizing a cast makes the spell already on the stack become
+    // cast; it never changes what class of stack object the entry is. A retag
+    // across classes would install an entry whose controller's presence
+    // `apply_resolved_stack_push` never checked against its new kind (CR 112.2 +
+    // CR 113.8), such as a controllerless combat-damage entry, which the push
+    // admits, retagged as a spell with no controller. Checked after the
+    // position, identity and predecessor checks, so each still reports as
+    // itself, and before anything is written.
+    let (from, to) = (entry.kind.class(), command.resulting_kind.class());
+    if from != to {
+        return Err(
+            ResolvedStackEntryFinalizeReplayInvariantError::ClassChange {
+                position: command.entry_position,
+                from,
+                to,
+            },
         );
     }
     // CR 601.2i settles the entry retag and the paid-facts snapshot together, so
@@ -1532,9 +1584,15 @@ pub(crate) fn resolving_object_controller(state: &GameState, entry: &StackEntry)
             // is never used. That narrows what parent-charter 3c inherits to
             // exactly the expression the warrant covers. The `expect` fires only
             // for an entry with no by-default controller, and no production code
-            // pushes one before parent-charter 3c (the warrant above). A decoded
-            // state can still hold one, because an omitted or `null` controller
-            // decodes to `None`; that window is phase 4's.
+            // pushes one before parent-charter 3c (the warrant above). Of the
+            // decode boundaries that install serialized stack entries,
+            // `PersistedGameState::prepare_for_restore` refuses a spell or ability
+            // entry with no controller and every combat-damage entry, on the stack
+            // and in the resolving slot alike, and the cast-undo decode in
+            // `game::engine_casting` refuses an undo that would restore either.
+            // Journal replay admits a controllerless combat-damage push
+            // (`stack::apply_resolved_stack_push`), but it has no production
+            // caller.
             state
                 .resolving_stack_object
                 .filter(|object| object.object_id == entry.id)

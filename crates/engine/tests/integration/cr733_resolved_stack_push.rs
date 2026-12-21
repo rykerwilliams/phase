@@ -251,21 +251,21 @@ fn real_cast_journals_an_exact_put_stack_push() {
         matches!(
             &refusal,
             Err(ResolvedStackPushReplayInvariantError::UnknownController(p))
-                if *p == Some(PlayerId(99))
+                if *p == PlayerId(99)
         ),
         "the applier must refuse a controller that is not a player in this game"
     );
     // V-RC, rendered leg: the OPERATOR-FACING refusal text, not just the
-    // variant. `UnknownController`'s payload widened to `Option<PlayerId>` in
-    // phase 3-i, and its `#[error("… {0:?}")]` template renders the payload's
-    // `Debug`, so the widening moved this string. Pinned here so a change to
-    // either the template or the payload's render reds this test. The legs
+    // variant. `UnknownController`'s `#[error("… {0:?}")]` template renders its
+    // payload's `Debug`, and the payload is the seat itself (a `PlayerId`), so the
+    // text carries no `Option` wrapper. Pinned here so a change to either the
+    // template or the payload's render reds this test. The legs
     // after it are parent-charter row 3's: a controllerless combat-damage push is
     // admitted, and a push whose controller's presence disagrees with its kind
     // is refused as `KindControllerMismatch`.
     assert_eq!(
         refusal.unwrap_err().to_string(),
-        "stack-push command references an unknown controller Some(PlayerId(99))",
+        "stack-push command references an unknown controller PlayerId(99)",
         "the replay refusal's rendered text is operator-facing and pinned"
     );
 
@@ -473,7 +473,7 @@ fn real_cast_journals_an_exact_put_stack_push() {
     assert_eq!(
         apply_resolved_stack_push(&mut fresh, &unseated_damage),
         Err(ResolvedStackPushReplayInvariantError::UnknownController(
-            Some(PlayerId(99))
+            PlayerId(99)
         )),
         "the seat refusal still reports as itself"
     );

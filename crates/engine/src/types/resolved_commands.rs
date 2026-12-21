@@ -1397,8 +1397,11 @@ pub enum ResolvedStackPushReplayInvariantError {
     StackDepthMismatch { expected: usize, found: usize },
     #[error("stack-push command would duplicate stack entry {0:?}")]
     DuplicateStackEntry(ObjectId),
+    /// A present controller that is not a player in the game. Its payload is
+    /// that seat. An absent controller is decided by the entry's kind instead
+    /// (`KindControllerMismatch`).
     #[error("stack-push command references an unknown controller {0:?}")]
-    UnknownController(Option<PlayerId>),
+    UnknownController(PlayerId),
     #[error("stack-push trigger firing does not match entry kind")]
     TriggerFiringShapeMismatch,
     /// CR 112.2 + CR 113.8: the entry's controller presence disagrees with its

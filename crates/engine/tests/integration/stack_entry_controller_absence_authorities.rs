@@ -368,8 +368,16 @@ fn ward_triggers(state: &GameState, warded: ObjectId) -> usize {
 }
 
 /// `entry` decoded from its own wire form with the controller key set to
-/// `null`, which decodes to no by-default controller (3-ii-a's V-C2).
-/// Admitting such a state on restore is phase 4's question.
+/// `null`, which decodes to no by-default controller (3-ii-a's V-C2). A spell
+/// or ability with no controller is an object no rule produces (CR 112.2 +
+/// CR 113.8). Journal replay refuses a push of one (`apply_resolved_stack_push`,
+/// `KindControllerMismatch`), and a persisted restore
+/// (`PersistedGameState::prepare_for_restore`, `UnsupportedStackObject`) and the
+/// cast-undo decode refuse a state with one on the stack, in the resolving slot
+/// or in a departed-stack record, or with a resolution fence capturing one. Its
+/// caller, `ward_reads_a_controllerless_spell_or_ability_from_its_own_row`,
+/// pushes the decoded entry onto `board.stack` directly, to exercise the read
+/// authorities past those gates.
 fn decoded_without_controller(entry: StackEntry) -> StackEntry {
     let mut wire = serde_json::to_value(entry).expect("an entry serializes");
     wire.as_object_mut()
@@ -537,9 +545,21 @@ fn ward_reads_a_controllerless_spell_or_ability_from_its_own_row() {
     );
 }
 
-/// A combat-damage entry with a by-default controller written in.
-/// `StackEntry::new` takes any kind; refusing a controller for this kind is
-/// phase 4's.
+/// A combat-damage entry with a by-default controller written in. No production
+/// constructor or write builds such an entry: `StackEntry::combat_damage` writes
+/// no controller, and `replace_controller` writes no seat into a combat-damage
+/// entry. `StackEntry::new` takes any kind. Journal replay refuses a push of one
+/// (`apply_resolved_stack_push`: `UnknownController` when its seat is not a
+/// player in the game, otherwise `KindControllerMismatch`), and a persisted
+/// restore (`PersistedGameState::prepare_for_restore`) and the cast-undo decode
+/// refuse every combat-damage entry on the stack or in the resolving slot
+/// (`GameState::live_stack_holds_combat_damage`). A departed-stack record
+/// holding one, or a resolution fence capturing one with a seat, is still
+/// admitted; neither is used here. Its caller,
+/// `ward_never_takes_a_controlled_combat_damage_entry_as_the_targeter`, pushes
+/// the entry onto `board.stack` directly, on purpose: it proves that
+/// `targeting_source_controller` passes over a combat-damage entry by its kind,
+/// not by a missing controller.
 fn controlled_combat_damage_entry(
     id: ObjectId,
     source: ObjectId,

@@ -447,18 +447,17 @@ pub fn apply_resolved_stack_push(
     // and duplicate checks above run first, and a present controller's seat is
     // checked before its kind agreement, so each of those refusals still reports
     // as itself. An absent controller is no longer a seat failure: it is decided
-    // by kind. The seat bound here also reaches two diagnostics,
-    // `UnknownController(Some(..))` and `KindControllerMismatch`'s `controller`;
-    // each carries the `Option` as read and invents no seat, and the `None` arm's
-    // `KindControllerMismatch { controller: None }` renders absence as `None`
-    // through the derived `{controller:?}`, the rendering phase 3-i chose for
-    // `UnknownController`'s payload, reused for this new destination.
-    // `UnknownController` is no longer built with `None`.
+    // by kind. The controller this match reads reaches two diagnostics. In the
+    // `Some` arm, `UnknownController` carries the seat itself: that variant's
+    // subject is a present seat that is not a player in the game.
+    // `KindControllerMismatch`'s `controller` carries the `Option` as read and
+    // invents no seat: the `None` arm's `KindControllerMismatch { controller: None }`
+    // renders absence as `None` through the derived `{controller:?}`.
     match command.entry.by_default_controller() {
         Some(controller) => {
             if !state.players.iter().any(|player| player.id == controller) {
                 return Err(ResolvedStackPushReplayInvariantError::UnknownController(
-                    Some(controller),
+                    controller,
                 ));
             }
             match command.entry.kind.class() {

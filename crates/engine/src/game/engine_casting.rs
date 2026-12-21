@@ -447,7 +447,7 @@ fn restore_sparse_cast_fields(
     state: &mut GameState,
     reversal: &crate::types::game_state::SpellCastReversal,
 ) -> Result<(), EngineError> {
-    // CR 733.1: cancellation applies the restoration list only.
+    // CR 734.1: cancellation applies the restoration list only.
     let mut value = cast_undo_value(state, CastUndoForm::Exact)?;
     let mut changed = std::collections::BTreeSet::new();
     for edit in reversal.undo.iter().rev() {
